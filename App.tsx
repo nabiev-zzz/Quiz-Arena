@@ -561,7 +561,7 @@ function AppContent() {
           <>
             <View style={styles.homeSectionHeader}>
               <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>BARCHA IMKONIYATLAR</LocalizedText>
-              <View style={styles.homeXpChip}>
+              <View style={styles.homeXpChip}>
                 <Ionicons name="star" size={13} color="#F5C451" />
                 <LocalizedText style={styles.homeXpText}>{user?.xp ?? 0} XP</LocalizedText>
               </View>
@@ -1173,7 +1173,7 @@ const styles = StyleSheet.create({
   drawerProfileCopy: { flex: 1, minWidth: 0, gap: 3 },
   drawerUserName: { fontSize: 14, fontWeight: '900' },
   drawerUsername: { fontSize: 10, fontWeight: '600' },
-  drawerStats: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
+  drawerStats: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
   drawerStatText: { color: '#A995FF', fontSize: 9, fontWeight: '900' },
   drawerStatDivider: { color: '#8A839C', fontSize: 10 },
   drawerScroll: { flex: 1 },
