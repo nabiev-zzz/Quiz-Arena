@@ -299,7 +299,7 @@ function ReelVideoPlayer({ clipId, player, thumbnailUrl, active, preload, muted,
       const playback = await getCommunityClipPlayback(clipId);
       if (!mountedRef.current) return;
       player.bufferOptions = { preferredForwardBufferDuration: active ? 8 : 3, minBufferForPlayback: 0.5 };
-      await player.replaceAsync(playback.url);
+      await player.replaceAsync({ uri: playback.url, useCaching: true });
       loadedClipIdRef.current = clipId;
       if (mountedRef.current) setPlaybackReady(true);
     } catch {
