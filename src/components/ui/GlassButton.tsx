@@ -1,111 +1,22 @@
-import { LocalizedText } from '../../i18n/LocalizedText';
-ï»¿import React from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleProp,
-  StyleSheet,
-  Text as NativeText,
-  ViewStyle,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme } from '../../theme/ThemeContext';
+zv›•çZ[\ÜÈØØ[^™Y^Hœ›ÛH	Ë‹‹Ë‹‹ÚLN‹ÓØØ[^™Y^	ÎÂ»îïÚ[\Ü™XXİœ›ÛH	Ü™XXİ	ÎÂš[\ÜÂˆXİ]š]R[™XØ]Ü‹ˆ™\ÜØX›Kˆİ[T›Üˆİ[TÚY]ˆ^\È˜]]™U^ˆšY]Ôİ[KŸHœ›ÛH	Ü™XXİ[˜]]™IÎÂš[\ÜÈ[™X\‘Ü˜YY[Hœ›ÛH	Ù^Ë[[™X\‹YÜ˜YY[	ÎÂš[\ÜÈ\ÙU[YHHœ›ÛH	Ë‹‹Ë‹‹İ[YKÕ[YPÛÛ^	ÎÂ‚\H›ÜÈHÂˆ]Nˆİš[™ÎÂˆÛ”™\ÜÎˆ
 
-type Props = {
-  title: string;
-  onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline';
-  disabled?: boolean;
-  loading?: boolean;
-  style?: StyleProp<ViewStyle>;
-};
-
-export default function GlassButton({
-  title,
-  onPress,
-  variant = 'primary',
-  disabled = false,
-  loading = false,
-  style,
-}: Props) {
-  const { isDark, isLiquidGlass, tokens } = useTheme();
-  const inactive = disabled || loading;
-
-  const contentColor = isLiquidGlass
-    ? (isDark ? '#F4F8FC' : '#172638')
-    : variant === 'primary' ? '#FFFFFF' : tokens.colors.text;
-  const glassButtonBackground = isDark ? 'rgba(225,238,250,0.16)' : 'rgba(255,255,255,0.88)';
-  const glassButtonBorder = isDark ? 'rgba(220,236,250,0.34)' : 'rgba(255,255,255,0.96)';
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: inactive, busy: loading }}
-      disabled={inactive}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.wrapper,
-        {
-          minHeight: tokens.component.buttonHeight,
-          borderRadius: tokens.radius.lg,
-          opacity: inactive ? tokens.opacity.disabled : 1,
-          transform: [{ scale: pressed && !inactive ? 0.985 : 1 }],
-          borderWidth: variant === 'outline' ? 1 : 0,
-          backgroundColor: isLiquidGlass
-            ? glassButtonBackground
-            : variant === 'secondary' ? tokens.colors.surfaceElevated : 'transparent',
-          borderColor: isLiquidGlass ? glassButtonBorder : tokens.colors.borderStrong,
-          shadowColor: isLiquidGlass ? (isDark ? '#000000' : '#6C8BA8') : 'transparent',
-          shadowOpacity: isLiquidGlass ? (isDark ? 0.32 : 0.20) : 0,
-          shadowRadius: isLiquidGlass ? 16 : 0,
-          shadowOffset: { width: 0, height: isLiquidGlass ? 7 : 0 },
-          elevation: isLiquidGlass ? 4 : 0,
-        },
-        style,
-      ]}
-    >
-      {variant === 'primary' && !isLiquidGlass ? (
-        <LinearGradient
-          colors={[...tokens.gradients.primary]}
-          style={styles.gradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <LocalizedText style={[styles.label, { color: contentColor }]}>
-              {title}
-            </LocalizedText>
-          )}
-        </LinearGradient>
-      ) : loading ? (
-        <ActivityIndicator color={tokens.colors.primary} />
-      ) : (
-        <LocalizedText style={[styles.label, { color: contentColor }]}>
-          {title}
-        </LocalizedText>
-      )}
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  wrapper: {
-    overflow: 'hidden',
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gradient: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: {
-    fontSize: 15,
-    letterSpacing: 0.15,
-    fontWeight: '800',
-  },
-});
+HOˆ›ÚYÂˆ˜\šX[Îˆ	Üš[X\IÈ	ÜÙXÛÛ™\IÈ	Ûİ][™IÎÂˆ\ØX›YÎˆ›ÛÛX[ÂˆØY[™ÏÎˆ›ÛÛX[Âˆİ[OÎˆİ[T›ÜšY]Ôİ[OÂŸNÂ‚™^ÜY˜][[˜İ[ÛˆÛ\ÜĞ]ÛŠÂˆ]KˆÛ”™\ÜËˆ˜\šX[H	Üš[X\IËˆ\ØX›YH˜[ÙKˆØY[™ÈH˜[ÙKˆİ[KŸNˆ›ÜÊHÂˆÛÛœİÈ\Ñ\šË\Ó\]ZYÛ\ÜËÚÙ[œÈHH\ÙU[YJ
+NÂˆÛÛœİ[˜Xİ]™HH\ØX›YØY[™ÎÂ‚ˆÛÛœİÛÛ[ÛÛÜˆH\Ó\]ZYÛ\ÜÂˆÈ
+\Ñ\šÈÈ	ÈÑÉÈˆ	ÈÌMÌŒÎ	ÊBˆˆ˜\šX[OOH	Üš[X\IÈÈ	ÈÑ‘‘‘‘‘‰ÈˆÚÙ[œË˜ÛÛÜœË^ÂˆÛÛœİÛ\ÜĞ]Û˜XÚÙÜ›İ[™H\Ñ\šÈÈ	Ü™Ø˜JŒKŒÎLŒŒŠIÈˆ	Ü™Ø˜JMKMKMK
+IÎÂˆÛÛœİÛ\ÜĞ]Û›Ü™\ˆH\Ñ\šÈÈ	Ü™Ø˜JŒŒŒÍ‹LŒÍ
+IÈˆ	Ü™Ø˜JMKMKMKMŠIÎÂ‚ˆ™]\›ˆ
+ˆ™\ÜØX›BˆXØÙ\ÜÚXš[]T›ÛOH˜]Ûˆ‚ˆXØÙ\ÜÚXš[]Tİ]O^ŞÈ\ØX›Yˆ[˜Xİ]™K\ŞNˆØY[™È_Bˆ\ØX›Y^Ú[˜Xİ]™_BˆÛ”™\ÜÏ^ÛÛ”™\ÜßBˆİ[O^ÊÈ™\ÜÙYJHOˆÂˆİ[\ËÜ˜\\‹ˆÂˆZ[’ZYÚˆÚÙ[œË˜ÛÛ\Û™[˜]Û’ZYÚˆ›Ü™\”˜Y]\ÎˆÚÙ[œËœ˜Y]\Ë›ËˆÜXÚ]Nˆ[˜Xİ]™HÈÚÙ[œË›ÜXÚ]K™\ØX›YˆKˆ˜[œÙ›Ü›NˆŞÈØØ[Nˆ™\ÜÙY	‰ˆZ[˜Xİ]™HÈNHˆHWKˆ›Ü™\•ÚYˆ˜\šX[OOH	Ûİ][™IÈÈHˆˆ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÂˆÈÛ\ÜĞ]Û˜XÚÙÜ›İ[™ˆˆ˜\šX[OOH	ÜÙXÛÛ™\IÈÈÚÙ[œË˜ÛÛÜœËœİ\™˜XÙQ[]˜]Yˆ	İ˜[œÜ\™[	Ëˆ›Ü™\ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈÛ\ÜĞ]Û›Ü™\ˆˆÚÙ[œË˜ÛÛÜœË˜›Ü™\”İ›Û™ËˆÚYİĞÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	ÈÌ	Èˆ	ÈÍÎN	ÊHˆ	İ˜[œÜ\™[	ËˆÚYİÓÜXÚ]Nˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈŒÌˆˆŒŒ
+HˆˆÚYİÔ˜Y]\Îˆ\Ó\]ZYÛ\ÜÈÈMˆˆˆÚYİÓÙ™œÙ]ˆÈÚYˆZYÚˆ\Ó\]ZYÛ\ÜÈÈÈˆKˆ[]˜][Ûˆ\Ó\]ZYÛ\ÜÈÈˆˆKˆİ[Kˆ_Bˆ‚ˆİ˜\šX[OOH	Üš[X\IÈ	‰ˆZ\Ó\]ZYÛ\ÜÈÈ
+ˆ[™X\‘Ü˜YY[ˆÛÛÜœÏ^ÖË‹‹ÚÙ[œË™Ü˜YY[Ëœš[X\W_Bˆİ[O^Üİ[\Ë™Ü˜YY[Bˆİ\^ŞÈˆNˆ_Bˆ[™^ŞÈˆKNˆH_Bˆ‚ˆÛØY[™ÈÈ
+ˆXİ]š]R[™XØ]ÜˆÛÛÜHˆÑ‘‘‘‘‘ˆˆÏ‚ˆ
+Hˆ
+ˆØØ[^™Y^İ[O^ÖÜİ[\Ë›X™[ÈÛÛÜˆÛÛ[ÛÛÜˆW_O‚ˆİ]_BˆÓØØ[^™Y^‚ˆ
+_BˆÓ[™X\‘Ü˜YY[‚ˆ
+HˆØY[™ÈÈ
+ˆXİ]š]R[™XØ]ÜˆÛÛÜ^İÚÙ[œË˜ÛÛÜœËœš[X\_HÏ‚ˆ
+Hˆ
+ˆØØ[^™Y^İ[O^ÖÜİ[\Ë›X™[ÈÛÛÜˆÛÛ[ÛÛÜˆW_O‚ˆİ]_BˆÓØØ[^™Y^‚ˆ
+_BˆÔ™\ÜØX›O‚ˆ
+NÂŸB‚˜ÛÛœİİ[\ÈHİ[TÚY]˜Ü™X]JÂˆÜ˜\\ˆÂˆİ™\™›İÎˆ	ÚY[‰Ëˆ›Ü™\•ÚYˆKˆ[YÛ’][\Îˆ	ØÙ[\‰Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰ËˆKˆÜ˜YY[ˆÂˆÚYˆ	ÌL	IËˆZYÚˆ	ÌL	IËˆ[YÛ’][\Îˆ	ØÙ[\‰Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰ËˆKˆX™[ˆÂˆ›ÛÚ^™NˆMKˆ]\”ÜXÚ[™ÎˆŒMKˆ›ÛÙZYÚˆ	Î	ËˆKŸJNÂ

@@ -1,56 +1,9 @@
-import React from 'react';
-import { BlurView } from 'expo-blur';
-import {
-  StyleProp,
-  StyleSheet,
-  View,
-  ViewStyle,
-} from 'react-native';
-import { useTheme } from '../../theme/ThemeContext';
-
-type Props = {
-  children: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
-  intensity?: number;
-  bordered?: boolean;
-};
-
-export default function GlassSurface({
-  children,
-  style,
-  intensity,
-  bordered = true,
-}: Props) {
-  const { tokens, isLiquidGlass, isDark } = useTheme();
-
-  return (
-    <View
-      style={[
-        styles.container,
-        {
-          backgroundColor: tokens.colors.surfaceGlass,
-          borderColor: bordered
-            ? tokens.colors.glassBorder
-            : 'transparent',
-          borderWidth: bordered ? 1 : 0,
-        },
-        style,
-      ]}
-    >
-      {isLiquidGlass ? (
-        <BlurView pointerEvents="none" intensity={intensity ?? 42} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-      ) : null}
-      <View style={styles.content}>{children}</View>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    overflow: 'hidden',
-    borderRadius: 22,
-  },
-  content: {
-    zIndex: 1,
-  },
-});
+zv›•çZ[\Ü™XXİœ›ÛH	Ü™XXİ	ÎÂš[\ÜÈ›\•šY]ÈHœ›ÛH	Ù^ËX›\‰ÎÂš[\ÜÂˆİ[T›Üˆİ[TÚY]ˆšY]ËˆšY]Ôİ[KŸHœ›ÛH	Ü™XXİ[˜]]™IÎÂš[\ÜÈ\ÙU[YHHœ›ÛH	Ë‹‹Ë‹‹İ[YKÕ[YPÛÛ^	ÎÂ‚\H›ÜÈHÂˆÚ[™[ˆ™XXİ”™XXİ›ÙNÂˆİ[OÎˆİ[T›ÜšY]Ôİ[OÂˆ[[œÚ]OÎˆ[X™\Âˆ›Ü™\™YÎˆ›ÛÛX[ÂŸNÂ‚™^ÜY˜][[˜İ[ÛˆÛ\ÜÔİ\™˜XÙJÂˆÚ[™[‹ˆİ[Kˆ[[œÚ]Kˆ›Ü™\™YHYKŸNˆ›ÜÊHÂˆÛÛœİÈÚÙ[œË\Ó\]ZYÛ\ÜË\Ñ\šÈHH\ÙU[YJ
+NÂ‚ˆ™]\›ˆ
+ˆšY]Âˆİ[O^ÖÂˆİ[\Ë˜ÛÛZ[™\‹ˆÂˆ˜XÚÙÜ›İ[™ÛÛÜˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙQÛ\ÜËˆ‹‹Š\Ó\]ZYÛ\ÜÈÈÂˆÚYİĞÛÛÜˆ\Ñ\šÈÈ	ÈÌ	Èˆ	ÈÍPMIËˆÚYİÓÜXÚ]Nˆ\Ñ\šÈÈŒˆŒL‹ˆÚYİÔ˜Y]\ÎˆŒ‹ˆÚYİÓÙ™œÙ]ˆÈÚYˆZYÚˆLKˆ[]˜][ÛˆKˆHˆßJKˆ›Ü™\ÛÛÜˆ›Ü™\™YÈÚÙ[œË˜ÛÛÜœË™Û\ÜĞ›Ü™\ˆˆ	İ˜[œÜ\™[	Ëˆ›Ü™\•ÚYˆ›Ü™\™YÈHˆˆKˆİ[Kˆ_Bˆ‚ˆÚ\Ó\]ZYÛ\ÜÈÈ
+ˆ›\•šY]ÂˆÚ[\‘]™[ÏH››Û™H‚ˆ[[œÚ]O^Ú[[œÚ]HÏÈNBˆ[^Ú\Ñ\šÈÈ	Ù\šÉÈˆ	ÛYÚ	ßBˆİ[O^Ôİ[TÚY]˜XœÛÛ]Qš[BˆÏ‚ˆ
+Hˆ[BˆÚ\Ó\]ZYÛ\ÜÈÈ
+ˆšY]ÈÚ[\‘]™[ÏH››Û™Hˆİ[O^ÖÔİ[TÚY]˜XœÛÛ]Qš[İ[\ËšYÚYÚ_HÏ‚ˆ
+Hˆ[BˆšY]Èİ[O^Üİ[\Ë˜ÛÛ[OØÚ[™[ŸOÕšY]Ï‚ˆÕšY]Ï‚ˆ
+NÂŸB‚˜ÛÛœİİ[\ÈHİ[TÚY]˜Ü™X]JÂˆÛÛZ[™\ˆÂˆİ™\™›İÎˆ	ÚY[‰Ëˆ›Ü™\”˜Y]\ÎˆŒ‹ˆKˆYÚYÚˆÂˆZYÚˆ	ÍL‰IËˆ˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JMKMKMKŒJIËˆ›Ü™\›İÛUÚYˆİ[TÚY]šZ\›[™UÚYˆ›Ü™\›İÛPÛÛÜˆ	Ü™Ø˜JMKMKMKŒL
+IËˆKˆÛÛ[ˆÂˆ’[™^ˆKˆKŸJNÂ

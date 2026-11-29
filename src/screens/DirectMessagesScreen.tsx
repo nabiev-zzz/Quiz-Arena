@@ -1,735 +1,620 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
-import * as DocumentPicker from 'expo-document-picker';
-import type { Socket } from 'socket.io-client';
-import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
-import { uploadCommunityMedia } from '../services/communityService';
-import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
-import { useTheme } from '../theme/ThemeContext';
-import { communityTokens, type CommunityColors } from '../theme/communityTokens';
-import {
-  createDirectSocket, getDirectConversations, getDirectMessages, markDirectRead, editDirectMessage, deleteDirectMessage, getDirectMessageHistory,
-  sendDirectMessage, sendDirectVoiceMessage, getDirectAttachmentUrl, sendDirectAttachmentMessage, startDirectConversation,
-  type DirectConversation, type DirectMessage, type DirectPerson,
-} from '../services/directMessagesService';
+zv›•çZ[\Ü™XXİÈ\ÙPØ[˜XÚË\ÙQY™™Xİ\ÙSY[[Ë\ÙT™Y‹\ÙTİ]HHœ›ÛH	Ü™XXİ	ÎÂš[\ÜÈXİ]š]R[™XØ]Ü‹[\\İ]K›]\İ[XYÙKÙ^X›Ø\™]›ÚY[™ÕšY]Ë[šÚ[™Ë]›Ü›K™\ÜØX›KØÜ›ÛšY]Ëİ[TÚY]^[œ]šY]ÈHœ›ÛH	Ü™XXİ[˜]]™IÎÂš[\ÜÈ[ÛšXÛÛœÈHœ›ÛH	Ğ^Ëİ™XİÜ‹ZXÛÛœÉÎÂš[\Ü
+ˆ\È[XYÙTXÚÙ\ˆœ›ÛH	Ù^ËZ[XYÙK\XÚÙ\‰ÎÂš[\Ü
+ˆ\ÈØİ[Y[XÚÙ\ˆœ›ÛH	Ù^ËYØİ[Y[\XÚÙ\‰ÎÂš[\Ü\HÈÛØÚÙ]Hœ›ÛH	ÜÛØÚÙ]š[ËXÛY[	ÎÂš[\ÜÈ]Y[Ó[Ù[K™XÛÜ™[™Ô™\Ù]ËÙ]]Y[Ó[ÙP\Ş[˜Ë\ÙP]Y[Ô^Y\‹\ÙP]Y[Ô^Y\”İ]\Ë\ÙP]Y[Ô™XÛÜ™\‹\ÙP]Y[Ô™XÛÜ™\”İ]HHœ›ÛH	Ù^ËX]Y[ÉÎÂš[\ÜÈ\ØYÛÛ[][š]SYYXHHœ›ÛH	Ë‹‹ÜÙ\šXÙ\ËØÛÛ[][š]TÙ\šXÙIÎÂš[\ÜÈØØ[^™Y^ÚİÓØØ[^™Y[\Hœ›ÛH	Ë‹‹ÚLN‹ÓØØ[^™Y^	ÎÂš[\ÜÈ\ÙU[YHHœ›ÛH	Ë‹‹İ[YKÕ[YPÛÛ^	ÎÂš[\ÜÈÙ]ÛÛ[][š]UÚÙ[œË\HÛÛ[][š]PÛÛÜœÈHœ›ÛH	Ë‹‹İ[YKØÛÛ[][š]UÚÙ[œÉÎÂš[\ÜÂˆÜ™X]Q\™XİÛØÚÙ]Ù]\™XİÛÛ™\œØ][ÛœËÙ]\™XİY\ÜØYÙ\ËX\šÑ\™Xİ™XYY]\™XİY\ÜØYÙK[]Q\™XİY\ÜØYÙKÙ]\™XİY\ÜØYÙR\İÜKˆÙ[™\™XİY\ÜØYÙKÙ[™\™Xİ›ÚXÙSY\ÜØYÙKÙ]\™Xİ]XÚY[\›Ù[™\™Xİ]XÚY[Y\ÜØYÙKİ\\™XİÛÛ™\œØ][Û‹ˆ\H\™XİÛÛ™\œØ][Û‹\H\™XİY\ÜØYÙK\H\™Xİ\œÛÛ‹ŸHœ›ÛH	Ë‹‹ÜÙ\šXÙ\ËÙ\™XİY\ÜØYÙ\ÔÙ\šXÙIÎÂ‚š[\™˜XÙH›ÜÈÈÛ˜XÚÎˆ
 
-interface Props { onBack: () => void; initialUserId?: string | null; }
-function initials(name: string) { return name.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'Z'; }
-function timeLabel(value: string) { return new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
-function conversationTime(value: string) {
-  if (!value) return '';
-  const date = new Date(value);
-  const now = new Date();
-  if (date.toDateString() === now.toDateString()) return timeLabel(value);
-  const days = Math.floor((now.getTime() - date.getTime()) / 86400000);
-  if (days < 7) return date.toLocaleDateString([], { weekday: 'short' });
-  return date.toLocaleDateString([], { day: 'numeric', month: 'short' });
-}
+HOˆ›ÚYÈ[š]X[\Ù\’YÎˆİš[™È[ÈB™[˜İ[Ûˆ[š]X[Ê˜[YNˆİš[™ÊHÈ™]\›ˆ˜[YKœÜ]
+	È	ÊK™š[\Š›ÛÛX[ŠK›X\
 
-function VoiceMessageBubble({ message, conversationId, isMine, colors, styles }: { message: DirectMessage; conversationId: string; isMine: boolean; colors: CommunityColors; styles: ReturnType<typeof makeStyles> }) {
-  const player = useAudioPlayer(null);
-  const status = useAudioPlayerStatus(player);
-  const [loading, setLoading] = useState(false);
-  const total = message.durationSeconds || status.duration || 0;
-  const current = status.currentTime || 0;
-  const progress = total > 0 ? Math.min(100, Math.max(0, (current / total) * 100)) : 0;
-  const toggle = async () => {
-    if (status.playing) { player.pause(); return; }
-    if (loading) return;
-    setLoading(true);
-    try {
-      const playback = await getDirectAttachmentUrl(conversationId, message.id);
-      player.replace(playback.url);
-      player.play();
-    } catch (error) {
-      showLocalizedAlert('Ovozli xabar', error instanceof Error ? error.message : 'Ovozli xabarni ochib boâ€˜lmadi');
-    } finally { setLoading(false); }
-  };
-  return (
-    <View style={styles.voiceMessage}>
-      <Pressable onPress={() => void toggle()} disabled={loading} style={[styles.voicePlay, isMine && styles.voicePlayMine]} accessibilityRole="button" accessibilityLabel={status.playing ? 'Ovozli xabarni toâ€˜xtatish' : 'Ovozli xabarni tinglash'}>
-        <Ionicons name={loading ? 'hourglass' : status.playing ? 'pause' : 'play'} size={17} color={isMine ? '#FFFFFF' : colors.primary} />
-      </Pressable>
-      <View style={styles.voiceTrackWrap}>
-        <View style={styles.voiceTrack}><View style={[styles.voiceProgress, { width: `${progress}%` }]} /></View>
-        <LocalizedText style={[styles.voiceDuration, isMine && styles.myMessageTime]}>{Math.floor(((current > 0 && !status.didJustFinish) ? current : total) / 60)}:{String(Math.floor(((current > 0 && !status.didJustFinish) ? current : total) % 60)).padStart(2, '0')}</LocalizedText>
-      </View>
-      <Ionicons name="mic" size={17} color={isMine ? 'rgba(255,255,255,0.85)' : colors.primary} />
-    </View>
-  );
-}
+\
+HOˆ\ÌJKš›Ú[Š	ÉÊKœÛXÙJŠKÕ\\Ø\ÙJ
+H	Ö‰ÎÈB™[˜İ[Ûˆ[YSX™[
+˜[YNˆİš[™ÊHÈ™]\›ˆ™]È]J˜[YJKÓØØ[U[YTİš[™Ê×KÈİ\ˆ	Ì‹YYÚ]	ËZ[]Nˆ	Ì‹YYÚ]	ÈJNÈB™[˜İ[ÛˆÛÛ™\œØ][Û•[YJ˜[YNˆİš[™ÊHÂˆYˆ
+]˜[YJH™]\›ˆ	ÉÎÂˆÛÛœİ]HH™]È]J˜[YJNÂˆÛÛœİ›İÈH™]È]J
+NÂˆYˆ
+]KÑ]Tİš[™Ê
+HOOH›İËÑ]Tİš[™Ê
+JH™]\›ˆ[YSX™[
+˜[YJNÂˆÛÛœİ^\ÈHX]™›ÛÜŠ
+›İË™Ù][YJ
+HH]K™Ù][YJ
+JHÈ
+NÂˆYˆ
+^\ÈÊH™]\›ˆ]KÓØØ[Q]Tİš[™Ê×KÈÙYZÙ^Nˆ	ÜÚÜ	ÈJNÂˆ™]\›ˆ]KÓØØ[Q]Tİš[™Ê×KÈ^Nˆ	Û[Y\šXÉË[Ûˆ	ÜÚÜ	ÈJNÂŸB‚™[˜İ[Ûˆ›ÚXÙSY\ÜØYÙPX˜›JÈY\ÜØYÙKÛÛ™\œØ][Û’Y\ÓZ[™KÛÛÜœËİ[\ÈNˆÈY\ÜØYÙNˆ\™XİY\ÜØYÙNÈÛÛ™\œØ][Û’Yˆİš[™ÎÈ\ÓZ[™Nˆ›ÛÛX[ÈÛÛÜœÎˆÛÛ[][š]PÛÛÜœÎÈİ[\Îˆ™]\›•\O\[ÙˆXZÙTİ[\ÏˆJHÂˆÛÛœİ^Y\ˆH\ÙP]Y[Ô^Y\Š[
+NÂˆÛÛœİİ]\ÈH\ÙP]Y[Ô^Y\”İ]\Ê^Y\ŠNÂˆÛÛœİÛØY[™ËÙ]ØY[™×HH\ÙTİ]J˜[ÙJNÂˆÛÛœİİ[HY\ÜØYÙK™\˜][Û”ÙXÛÛ™Èİ]\Ë™\˜][ÛˆÂˆÛÛœİİ\œ™[Hİ]\Ë˜İ\œ™[[YHÂˆÛÛœİ›ÙÜ™\ÜÈHİ[ˆÈX]›Z[ŠLX]›X^
+
+İ\œ™[Èİ[
+H
+ˆL
+JHˆÂˆÛÛœİÙÙÛHH\Ş[˜È
 
-function newDirectMessageKey() {
-  return `dm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
-}
+HOˆÂˆYˆ
+İ]\Ëœ^Z[™ÊHÈ^Y\‹œ]\ÙJ
+NÈ™]\›ÈBˆYˆ
+ØY[™ÊH™]\›ÂˆÙ]ØY[™ÊYJNÂˆHÂˆÛÛœİ^X˜XÚÈH]ØZ]Ù]\™Xİ]XÚY[\›
+ÛÛ™\œØ][Û’YY\ÜØYÙKšY
+NÂˆ^Y\‹œ™\XÙJ^X˜XÚË\›
+NÂˆ^Y\‹œ^J
+NÂˆHØ]Ú
+\œ›ÜŠHÂˆÚİÓØØ[^™Y[\
+	Óİ›Ş›HX˜\‰Ë\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	Óİ›Ş›HX˜\›šHØÚXˆ›ø &XYIÊNÂˆHš[˜[HÈÙ]ØY[™Ê˜[ÙJNÈBˆNÂˆ™]\›ˆ
+ˆšY]Èİ[O^Üİ[\Ë›ÚXÙSY\ÜØYÙ_O‚ˆ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆ›ÚYÙÙÛJ
+_H\ØX›Y^ÛØY[™ßHİ[O^ÖÜİ[\Ë›ÚXÙT^K\ÓZ[™H	‰ˆİ[\Ë›ÚXÙT^SZ[™W_HXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[^Üİ]\Ëœ^Z[™ÈÈ	Óİ›Ş›HX˜\›šHø &]\Ú	Èˆ	Óİ›Ş›HX˜\›šH[™Û\Ú	ßO‚ˆ[ÛšXÛÛœÈ˜[YO^ÛØY[™ÈÈ	Úİ\™Û\ÜÉÈˆİ]\Ëœ^Z[™ÈÈ	Ü]\ÙIÈˆ	Ü^IßHÚ^™O^ÌMßHÛÛÜ^Ú\ÓZ[™HÈ	ÈÑ‘‘‘‘‘‰ÈˆÛÛÜœËœš[X\_HÏ‚ˆÔ™\ÜØX›O‚ˆšY]Èİ[O^Üİ[\Ë›ÚXÙU˜XÚÕÜ˜\O‚ˆšY]Èİ[O^Üİ[\Ë›ÚXÙU˜XÚßOšY]Èİ[O^ÖÜİ[\Ë›ÚXÙT›ÙÜ™\ÜËÈÚYˆ	Ü›ÙÜ™\ÜßIXW_HÏÕšY]Ï‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë›ÚXÙQ\˜][Û‹\ÓZ[™H	‰ˆİ[\Ë›^SY\ÜØYÙU[YW_OÓX]™›ÛÜŠ
 
-function AttachmentBubble({ message, conversationId, isMine, colors, styles }: { message: DirectMessage; conversationId: string; isMine: boolean; colors: CommunityColors; styles: ReturnType<typeof makeStyles> }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const isImage = Boolean(message.mediaType?.startsWith('image/'));
-  useEffect(() => {
-    let alive = true;
-    getDirectAttachmentUrl(conversationId, message.id).then((result) => { if (alive) setUrl(result.url); })
-      .catch((error) => { if (alive) showLocalizedAlert('Faylni ochib boâ€˜lmadi', error instanceof Error ? error.message : 'Qayta urinib koâ€˜ring'); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-  }, [conversationId, message.id]);
-  const open = async () => {
-    if (!url) return;
-    try { await Linking.openURL(url); }
-    catch { showLocalizedAlert('Fayl', 'Faylni ochish uchun mos ilova topilmadi.'); }
-  };
-  if (isImage) return (
-    <Pressable onPress={() => void open()} disabled={!url} accessibilityRole="button" accessibilityLabel="Rasmni toâ€˜liq ochish" style={styles.imageAttachment}>
-      {url ? <Image source={{ uri: url }} style={styles.attachmentImage} resizeMode="cover" /> : <View style={styles.attachmentLoading}><ActivityIndicator color={isMine ? '#FFFFFF' : colors.primary} /></View>}
-      <LocalizedText style={[styles.attachmentName, isMine && styles.myMessageTime]} numberOfLines={1}>{message.content || 'Rasm'}</LocalizedText>
-    </Pressable>
-  );
-  const extension = message.content.includes('.') ? message.content.split('.').pop()?.toUpperCase() : 'FILE';
-  return (
-    <Pressable onPress={() => void open()} disabled={!url} style={styles.documentAttachment} accessibilityRole="button" accessibilityLabel="Hujjatni ochish">
-      <View style={[styles.documentIcon, isMine && styles.documentIconMine]}><Ionicons name={message.mediaType === 'application/pdf' ? 'document-text' : 'document-outline'} size={22} color={isMine ? '#FFFFFF' : colors.primary} /></View>
-      <View style={styles.documentCopy}>
-        <LocalizedText style={[styles.attachmentName, isMine && styles.myMessageText]} numberOfLines={2}>{message.content || 'Hujjat'}</LocalizedText>
-        <LocalizedText style={[styles.documentType, isMine && styles.myMessageTime]}>{loading ? 'Yuklanmoqda...' : url ? `${extension || 'FILE'} Â· Ochish` : 'Ochib boâ€˜lmadi'}</LocalizedText>
-      </View>
-      <Ionicons name={loading ? 'hourglass-outline' : 'open-outline'} size={17} color={isMine ? '#FFFFFF' : colors.primary} />
-    </Pressable>
-  );
-}
+İ\œ™[ˆ	‰ˆ\İ]\Ë™Y\İš[š\Ú
+HÈİ\œ™[ˆİ[
+HÈŒ
+_NÔİš[™ÊX]™›ÛÜŠ
 
-export default function DirectMessagesScreen({ onBack, initialUserId }: Props) {
-  const { mode, isDark } = useTheme();
-  const c = communityTokens[mode].colors;
-  const styles = makeStyles(c, isDark);
-  const [conversations, setConversations] = useState<DirectConversation[]>([]);
-  const [active, setActive] = useState<DirectConversation | null>(null);
-  const [messages, setMessages] = useState<DirectMessage[]>([]);
-  const [draft, setDraft] = useState('');
-  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [chatLoading, setChatLoading] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [recordingSession, setRecordingSession] = useState(false);
-  const [voiceUploading, setVoiceUploading] = useState(false);
-  const [attachmentUploading, setAttachmentUploading] = useState(false);
-  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const recorderState = useAudioRecorderState(audioRecorder);
-  const socketRef = useRef<Socket | null>(null);
-  const messageListRef = useRef<FlatList<DirectMessage>>(null);
-  const messageRequestRef = useRef(0);
-  const realtimeMessageVersionRef = useRef(0);
-  const recordingConversationRef = useRef<string | null>(null);
-  const stickToBottomRef = useRef(true);
-  const activeConversationRef = useRef<DirectConversation | null>(null);
-  const pendingTextAttemptRef = useRef<{ conversationId: string; content: string; key: string } | null>(null);
-  const sendLockRef = useRef(false);
-  const mediaSendLockRef = useRef(false);
+İ\œ™[ˆ	‰ˆ\İ]\Ë™Y\İš[š\Ú
+HÈİ\œ™[ˆİ[
+H	HŒ
+JKœYİ\
+‹	Ì	Ê_OÓØØ[^™Y^‚ˆÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YOH›ZXÈˆÚ^™O^ÌMßHÛÛÜ^Ú\ÓZ[™HÈ	Ü™Ø˜JMKMKMKJIÈˆÛÛÜœËœš[X\_HÏ‚ˆÕšY]Ï‚ˆ
+NÂŸB‚™[˜İ[Ûˆ™]Ñ\™XİY\ÜØYÙRÙ^J
+HÂˆ™]\›ˆKIÑ]K››İÊ
+KÔİš[™ÊÍŠ_KIÓX]œ˜[™ÛJ
+KÔİš[™ÊÍŠKœÛXÙJ‹M
+_XÂŸB‚™[˜İ[Ûˆ]XÚY[X˜›JÈY\ÜØYÙKÛÛ™\œØ][Û’Y\ÓZ[™KÛÛÜœËİ[\ÈNˆÈY\ÜØYÙNˆ\™XİY\ÜØYÙNÈÛÛ™\œØ][Û’Yˆİš[™ÎÈ\ÓZ[™Nˆ›ÛÛX[ÈÛÛÜœÎˆÛÛ[][š]PÛÛÜœÎÈİ[\Îˆ™]\›•\O\[ÙˆXZÙTİ[\ÏˆJHÂˆÛÛœİİ\›Ù]\›HH\ÙTİ]Oİš[™È[Š[
+NÂˆÛÛœİÛØY[™ËÙ]ØY[™×HH\ÙTİ]JYJNÂˆÛÛœİ\Ò[XYÙHH›ÛÛX[ŠY\ÜØYÙK›YYXU\OËœİ\ÕÚ]
+	Ú[XYÙKÉÊJNÂˆ\ÙQY™™Xİ
 
-  useEffect(() => { activeConversationRef.current = active; }, [active]);
 
-  const loadConversations = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
-    setLoadError(false);
-    try { setConversations(await getDirectConversations()); }
-    catch { setLoadError(true); }
-    finally { if (!quiet) setLoading(false); }
-  }, []);
+HOˆÂˆ][]™HHYNÂˆÙ]\™Xİ]XÚY[\›
+ÛÛ™\œØ][Û’YY\ÜØYÙKšY
+K[Š
+™\İ[
+HOˆÈYˆ
+[]™JHÙ]\›
+™\İ[\›
+NÈJBˆ˜Ø]Ú
 
-  const loadMessages = useCallback(async (conversationId: string, requestId = ++messageRequestRef.current) => {
-    const observedRealtimeVersion = realtimeMessageVersionRef.current;
-    try {
-      const rows = await getDirectMessages(conversationId);
-      if (requestId !== messageRequestRef.current) return;
-      // If a socket event arrived while this snapshot was in flight, fetch again before
-      // applying it so an older response cannot overwrite a new message or moderation event.
-      if (observedRealtimeVersion !== realtimeMessageVersionRef.current) {
-        void loadMessages(conversationId, requestId);
-        return;
-      }
-      setMessages((current) => [
-        ...current.filter((item) => item.conversationId !== conversationId),
-        ...rows,
-      ].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()));
-      // The server snapshot is authoritative for this conversation: messages deleted
-      // for this participant while offline must not be reintroduced from stale local state.
-      try {
-        await markDirectRead(conversationId);
-        if (requestId === messageRequestRef.current) {
-          setConversations((current) => current.map((item) => item.id === conversationId ? { ...item, unreadCount: 0 } : item));
-        }
-      } catch { /* Message history is still usable when the read receipt endpoint is offline. */ }
-    } catch (error) {
-      if (requestId === messageRequestRef.current) showLocalizedAlert('Chat', error instanceof Error ? error.message : 'Xabarlar yuklanmadi');
-    }
-  }, []);
+\œ›ÜŠHOˆÈYˆ
+[]™JHÚİÓØØ[^™Y[\
+	Ñ˜^[šHØÚXˆ›ø &XYIË\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	ÔX^]H\š[šXˆÛø &š[™ÉÊNÈJBˆ™š[˜[J
 
-  useEffect(() => { void loadConversations(); }, [loadConversations]);
+HOˆÈYˆ
+[]™JHÙ]ØY[™Ê˜[ÙJNÈJNÂˆ™]\›ˆ
 
-  useEffect(() => {
-    let alive = true;
-    createDirectSocket().then((client) => {
-      if (!alive) { client.disconnect(); return; }
-      socketRef.current = client;
-      client.on('connect', () => {
-        void loadConversations(true);
-        const current = activeConversationRef.current;
-        if (current) void loadMessages(current.id);
-      });
-      client.on('direct:message', (message: DirectMessage) => {
-        realtimeMessageVersionRef.current += 1;
-        void loadConversations(true);
-        setActive((current) => {
-          if (current?.id === message.conversationId) {
-            setMessages((rows) => rows.some((row) => row.id === message.id) ? rows : [...rows, message]);
-            if (stickToBottomRef.current) requestAnimationFrame(() => messageListRef.current?.scrollToEnd({ animated: true }));
-            if (!message.isMine) {
-              void markDirectRead(message.conversationId).then(() => {
-                setConversations((items) => items.map((item) => item.id === message.conversationId ? { ...item, unreadCount: 0 } : item));
-              }).catch(() => undefined);
-            }
-          }
-          return current;
-        });
-      });
-      client.on('direct:message-updated', (message: DirectMessage) => {
-        realtimeMessageVersionRef.current += 1;
-        setMessages((rows) => rows.map((row) => row.id === message.id ? message : row));
-        void loadConversations(true);
-      });
-      client.on('direct:message-deleted', (message: DirectMessage) => {
-        realtimeMessageVersionRef.current += 1;
-        setMessages((rows) => message.deletedForMe ? rows.filter((row) => row.id !== message.id) : rows.map((row) => row.id === message.id ? message : row));
-        void loadConversations(true);
-      });
-      client.on('direct:read', (event: { conversationId: string }) => {
-        void loadConversations(true);
-        setMessages((rows) => rows.map((row) => row.conversationId === event.conversationId && row.isMine ? { ...row, readAt: new Date().toISOString() } : row));
-      });
-    }).catch(() => undefined);
-    return () => { alive = false; socketRef.current?.disconnect(); socketRef.current = null; };
-  // Socket is created once per screen mount.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+HOˆÈ[]™HH˜[ÙNÈNÂˆKØÛÛ™\œØ][Û’YY\ÜØYÙKšYJNÂˆÛÛœİÜ[ˆH\Ş[˜È
 
-  useEffect(() => {
-    let previousState = AppState.currentState;
-    const subscription = AppState.addEventListener('change', (nextState) => {
-      const returnedToForeground = Boolean(previousState && previousState.match(/inactive|background/)) && nextState === 'active';
-      previousState = nextState;
-      if (!returnedToForeground) return;
-      void loadConversations(true);
-      const current = activeConversationRef.current;
-      if (current) void loadMessages(current.id);
-    });
-    return () => subscription.remove();
-  }, [loadConversations, loadMessages]);
+HOˆÂˆYˆ
+]\›
+H™]\›ÂˆHÈ]ØZ][šÚ[™Ë›Ü[•T“
+\›
+NÈBˆØ]ÚÈÚİÓØØ[^™Y[\
+	Ñ˜^[	Ë	Ñ˜^[šHØÚ\ÚXÚ[ˆ[ÜÈ[İ˜HÜ[XYK‰ÊNÈBˆNÂˆYˆ
+\Ò[XYÙJH™]\›ˆ
+ˆ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆ›ÚYÜ[Š
+_H\ØX›Y^È]\›HXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[H”˜\Û[šHø &\HØÚ\Úˆİ[O^Üİ[\Ëš[XYÙP]XÚY[O‚ˆİ\›È[XYÙHÛİ\˜ÙO^ŞÈ\šNˆ\›_Hİ[O^Üİ[\Ë˜]XÚY[[XYÙ_H™\Ú^™S[ÙOH˜Ûİ™\ˆˆÏˆˆšY]Èİ[O^Üİ[\Ë˜]XÚY[ØY[™ßOXİ]š]R[™XØ]ÜˆÛÛÜ^Ú\ÓZ[™HÈ	ÈÑ‘‘‘‘‘‰ÈˆÛÛÜœËœš[X\_HÏÕšY]ÏŸBˆØØ[^™Y^İ[O^ÖÜİ[\Ë˜]XÚY[˜[YK\ÓZ[™H	‰ˆİ[\Ë›^SY\ÜØYÙU[YW_H[X™\“Ù“[™\Ï^Ì_OÛY\ÜØYÙK˜ÛÛ[	Ô˜\ÛIßOÓØØ[^™Y^‚ˆÔ™\ÜØX›O‚ˆ
+NÂˆÛÛœİ^[œÚ[ÛˆHY\ÜØYÙK˜ÛÛ[š[˜ÛY\Ê	Ë‰ÊHÈY\ÜØYÙK˜ÛÛ[œÜ]
+	Ë‰ÊKœÜ
 
-  useEffect(() => {
-    // Active conversations are updated through the authenticated Socket.IO channel.
-    // Poll only the conversation list, and only while the list is visible.
-    if (active) return;
-    const timer = setInterval(() => {
-      void loadConversations(true);
-    }, 30_000);
-    return () => clearInterval(timer);
-  }, [active?.id, loadConversations]);
+OËÕ\\Ø\ÙJ
+Hˆ	Ñ’SIÎÂˆ™]\›ˆ
+ˆ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆ›ÚYÜ[Š
+_H\ØX›Y^È]\›Hİ[O^Üİ[\Ë™Øİ[Y[]XÚY[HXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[H’Zš˜]šHØÚ\Ú‚ˆšY]Èİ[O^ÖÜİ[\Ë™Øİ[Y[XÛÛ‹\ÓZ[™H	‰ˆİ[\Ë™Øİ[Y[XÛÛ“Z[™W_O[ÛšXÛÛœÈ˜[YO^ÛY\ÜØYÙK›YYXU\HOOH	Ø\XØ][Û‹Ü‰ÈÈ	ÙØİ[Y[]^	Èˆ	ÙØİ[Y[[İ][™IßHÚ^™O^ÌŒŸHÛÛÜ^Ú\ÓZ[™HÈ	ÈÑ‘‘‘‘‘‰ÈˆÛÛÜœËœš[X\_HÏÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë™Øİ[Y[ÛÜ_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë˜]XÚY[˜[YK\ÓZ[™H	‰ˆİ[\Ë›^SY\ÜØYÙU^_H[X™\“Ù“[™\Ï^ÌŸOÛY\ÜØYÙK˜ÛÛ[	ÒZš˜]	ßOÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™Øİ[Y[\K\ÓZ[™H	‰ˆİ[\Ë›^SY\ÜØYÙU[YW_OÛØY[™ÈÈ	Ö]ZÛ[›[ÜYK‹‹‰Èˆ\›È	Ù^[œÚ[Ûˆ	Ñ’SIßH0­ÈØÚ\Úˆ	ÓØÚXˆ›ø &XYIßOÓØØ[^™Y^‚ˆÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YO^ÛØY[™ÈÈ	Úİ\™Û\ÜË[İ][™IÈˆ	ÛÜ[‹[İ][™IßHÚ^™O^ÌMßHÛÛÜ^Ú\ÓZ[™HÈ	ÈÑ‘‘‘‘‘‰ÈˆÛÛÜœËœš[X\_HÏ‚ˆÔ™\ÜØX›O‚ˆ
+NÂŸB‚™^ÜY˜][[˜İ[Ûˆ\™XİY\ÜØYÙ\ÔØÜ™Y[ŠÈÛ˜XÚË[š]X[\Ù\’YNˆ›ÜÊHÂˆÛÛœİÈ[ÙK\Ñ\šË\Ó\]ZYÛ\ÜÈHH\ÙU[YJ
+NÂˆÛÛœİÈHÙ]ÛÛ[][š]UÚÙ[œÊ[ÙK\Ó\]ZYÛ\ÜÊK˜ÛÛÜœÎÂˆÛÛœİİ[\ÈHXZÙTİ[\ÊË\Ñ\šÊNÂˆÛÛœİØÛÛ™\œØ][ÛœËÙ]ÛÛ™\œØ][Ûœ×HH\ÙTİ]O\™XİÛÛ™\œØ][Û–×OŠ×JNÂˆÛÛœİØXİ]™KÙ]Xİ]™WHH\ÙTİ]O\™XİÛÛ™\œØ][Ûˆ[Š[
+NÂˆÛÛœİÛY\ÜØYÙ\ËÙ]Y\ÜØYÙ\×HH\ÙTİ]O\™XİY\ÜØYÙV×OŠ×JNÂˆÛÛœİÙ˜YÙ]˜YHH\ÙTİ]J	ÉÊNÂˆÛÛœİÙY][™ÓY\ÜØYÙRYÙ]Y][™ÓY\ÜØYÙRYHH\ÙTİ]Oİš[™È[Š[
+NÂˆÛÛœİÜÙX\˜ÚÙ]ÙX\˜ÚHH\ÙTİ]J	ÉÊNÂˆÛÛœİÛØY[™ËÙ]ØY[™×HH\ÙTİ]JYJNÂˆÛÛœİÛØY\œ›Ü‹Ù]ØY\œ›Ü—HH\ÙTİ]J˜[ÙJNÂˆÛÛœİØÚ]ØY[™ËÙ]Ú]ØY[™×HH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÙ[™[™ËÙ]Ù[™[™×HH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜ™XÛÜ™[™ÔÙ\ÜÚ[Û‹Ù]™XÛÜ™[™ÔÙ\ÜÚ[Û—HH\ÙTİ]J˜[ÙJNÂˆÛÛœİİ›ÚXÙU\ØY[™ËÙ]›ÚXÙU\ØY[™×HH\ÙTİ]J˜[ÙJNÂˆÛÛœİØ]XÚY[\ØY[™ËÙ]]XÚY[\ØY[™×HH\ÙTİ]J˜[ÙJNÂˆÛÛœİ]Y[Ô™XÛÜ™\ˆH\ÙP]Y[Ô™XÛÜ™\Š™XÛÜ™[™Ô™\Ù]Ë’QÒÔUPSUJNÂˆÛÛœİ™XÛÜ™\”İ]HH\ÙP]Y[Ô™XÛÜ™\”İ]J]Y[Ô™XÛÜ™\ŠNÂˆÛÛœİÛØÚÙ]™YˆH\ÙT™YÛØÚÙ][Š[
+NÂˆÛÛœİY\ÜØYÙS\İ™YˆH\ÙT™Y›]\İ\™XİY\ÜØYÙOŠ[
+NÂˆÛÛœİY\ÜØYÙT™\]Y\İ™YˆH\ÙT™YŠ
+NÂˆÛÛœİ™X[[YSY\ÜØYÙU™\œÚ[Û”™YˆH\ÙT™YŠ
+NÂˆÛÛœİ™XÛÜ™[™ĞÛÛ™\œØ][Û”™YˆH\ÙT™Yİš[™È[Š[
+NÂˆÛÛœİİXÚÕĞ›İÛT™YˆH\ÙT™YŠYJNÂˆÛÛœİXİ]™PÛÛ™\œØ][Û”™YˆH\ÙT™Y\™XİÛÛ™\œØ][Ûˆ[Š[
+NÂˆÛÛœİ[™[™Õ^][\™YˆH\ÙT™YÈÛÛ™\œØ][Û’Yˆİš[™ÎÈÛÛ[ˆİš[™ÎÈÙ^Nˆİš[™ÈH[Š[
+NÂˆÛÛœİÙ[™ØÚÔ™YˆH\ÙT™YŠ˜[ÙJNÂˆÛÛœİYYXTÙ[™ØÚÔ™YˆH\ÙT™YŠ˜[ÙJNÂ‚ˆ\ÙQY™™Xİ
 
-  useEffect(() => {
-    if (!initialUserId) return;
-    let alive = true;
-    setChatLoading(true);
-    startDirectConversation(initialUserId).then((conversation) => {
-      if (!alive) return;
-      setActive(conversation);
-      setConversations((rows) => [conversation, ...rows.filter((row) => row.id !== conversation.id)]);
-    }).catch((error) => showLocalizedAlert('Chat', error instanceof Error ? error.message : 'Suhbat ochilmadi'))
-      .finally(() => { if (alive) setChatLoading(false); });
-    return () => { alive = false; };
-  }, [initialUserId]);
 
-  useEffect(() => {
-    // Clear the previous conversation immediately and ignore late responses from older requests.
-    const requestId = ++messageRequestRef.current;
-    setEditingMessageId(null);
-    setDraft('');
-    setMessages([]);
-    stickToBottomRef.current = true;
-    if (!active) { setChatLoading(false); return; }
-    setChatLoading(true);
-    void loadMessages(active.id, requestId).finally(() => {
-      if (requestId === messageRequestRef.current) setChatLoading(false);
-    });
-  }, [active?.id, loadMessages]);
+HOˆÈXİ]™PÛÛ™\œØ][Û”™Y‹˜İ\œ™[HXİ]™NÈKØXİ]™WJNÂ‚ˆÛÛœİØYÛÛ™\œØ][ÛœÈH\ÙPØ[˜XÚÊ\Ş[˜È
+]ZY]H˜[ÙJHOˆÂˆYˆ
+\]ZY]
+HÙ]ØY[™ÊYJNÂˆÙ]ØY\œ›ÜŠ˜[ÙJNÂˆHÈÙ]ÛÛ™\œØ][ÛœÊ]ØZ]Ù]\™XİÛÛ™\œØ][ÛœÊ
+JNÈBˆØ]ÚÈÙ]ØY\œ›ÜŠYJNÈBˆš[˜[HÈYˆ
+\]ZY]
+HÙ]ØY[™Ê˜[ÙJNÈBˆK×JNÂ‚ˆÛÛœİØYY\ÜØYÙ\ÈH\ÙPØ[˜XÚÊ\Ş[˜È
+ÛÛ™\œØ][Û’Yˆİš[™Ë™\]Y\İYH
+ÊÛY\ÜØYÙT™\]Y\İ™Y‹˜İ\œ™[
+HOˆÂˆÛÛœİØœÙ\™Y™X[[YU™\œÚ[ÛˆH™X[[YSY\ÜØYÙU™\œÚ[Û”™Y‹˜İ\œ™[ÂˆHÂˆÛÛœİ›İÜÈH]ØZ]Ù]\™XİY\ÜØYÙ\ÊÛÛ™\œØ][Û’Y
+NÂˆYˆ
+™\]Y\İYOOHY\ÜØYÙT™\]Y\İ™Y‹˜İ\œ™[
+H™]\›ÂˆËÈYˆHÛØÚÙ]]™[\œš]™YÚ[H\ÈÛ˜\ÚİØ\È[ˆ›YÚ™]ÚYØZ[ˆ™Y›Ü™BˆËÈ\Z[™È]ÛÈ[ˆÛ\ˆ™\ÜÛœÙHØ[››İİ™\Üš]HH™]ÈY\ÜØYÙHÜˆ[Ù\˜][Ûˆ]™[‚ˆYˆ
+ØœÙ\™Y™X[[YU™\œÚ[ÛˆOOH™X[[YSY\ÜØYÙU™\œÚ[Û”™Y‹˜İ\œ™[
+HÂˆ›ÚYØYY\ÜØYÙ\ÊÛÛ™\œØ][Û’Y™\]Y\İY
+NÂˆ™]\›ÂˆBˆÙ]Y\ÜØYÙ\Ê
+İ\œ™[
+HOˆÂˆ‹‹˜İ\œ™[™š[\Š
+][JHOˆ][K˜ÛÛ™\œØ][Û’YOOHÛÛ™\œØ][Û’Y
+Kˆ‹‹œ›İÜËˆKœÛÜ
 
-  const filteredConversations = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
-    if (!query) return conversations;
-    return conversations.filter((item) =>
-      [item.otherUser.displayName, item.otherUser.username, item.lastMessage?.content || '']
-        .some((value) => value.toLocaleLowerCase().includes(query)),
-    );
-  }, [conversations, search]);
+KŠHOˆ™]È]JK˜Ü™X]Y]
+K™Ù][YJ
+HH™]È]J‹˜Ü™X]Y]
+K™Ù][YJ
+JJNÂˆËÈHÙ\™\ˆÛ˜\Úİ\È]]Üš]]]™H›Üˆ\ÈÛÛ™\œØ][ÛˆY\ÜØYÙ\È[]YˆËÈ›Üˆ\È\XÚ\[Ú[HÙ™›[™H]\İ›İ™H™Z[›ÙXÙYœ›ÛHİ[HØØ[İ]K‚ˆHÂˆ]ØZ]X\šÑ\™Xİ™XY
+ÛÛ™\œØ][Û’Y
+NÂˆYˆ
+™\]Y\İYOOHY\ÜØYÙT™\]Y\İ™Y‹˜İ\œ™[
+HÂˆÙ]ÛÛ™\œØ][ÛœÊ
+İ\œ™[
+HOˆİ\œ™[›X\
 
-  const openConversation = (conversation: DirectConversation) => setActive(conversation);
-  const send = async () => {
-    const text = draft.trim();
-    const conversationId = active?.id;
-    if (!conversationId || !text || sending || sendLockRef.current) return;
-    if (editingMessageId) {
-      sendLockRef.current = true; setSending(true);
-      try {
-        const updated = await editDirectMessage(conversationId, editingMessageId, text);
-        setMessages((rows) => rows.map((row) => row.id === updated.id ? updated : row));
-        if (active?.id === conversationId) { setDraft(''); setEditingMessageId(null); }
-        void loadConversations(true);
-      } catch (error) { showLocalizedAlert('Xabar tahrirlanmadi', error instanceof Error ? error.message : 'Qayta urinib koâ€˜ring'); }
-      finally { sendLockRef.current = false; setSending(false); }
-      return;
-    }
-    const pending = pendingTextAttemptRef.current;
-    const clientMessageId = pending?.conversationId === conversationId && pending.content === text ? pending.key : newDirectMessageKey();
-    pendingTextAttemptRef.current = { conversationId, content: text, key: clientMessageId };
-    sendLockRef.current = true;
-    setSending(true);
-    try {
-      const message = await sendDirectMessage(conversationId, text, clientMessageId);
-      if (pendingTextAttemptRef.current?.key === clientMessageId) pendingTextAttemptRef.current = null;
-      // A slow send must never leak a message into a different conversation.
-      if (active?.id === conversationId) {
-        setMessages((rows) => rows.some((row) => row.id === message.id) ? rows : [...rows, message]);
-        requestAnimationFrame(() => messageListRef.current?.scrollToEnd({ animated: true }));
-        setDraft((current) => current === text ? '' : current);
-      }
-      void loadConversations(true);
-    } catch (error) {
-      if (active?.id === conversationId) showLocalizedAlert('Xabar yuborilmadi', error instanceof Error ? error.message : 'Qayta urinib koâ€˜ring');
-    } finally { sendLockRef.current = false; setSending(false); }
-  };
+][JHOˆ][KšYOOHÛÛ™\œØ][Û’YÈÈ‹‹š][K[œ™XYÛİ[ˆHˆ][JJNÂˆBˆHØ]ÚÈÊˆY\ÜØYÙH\İÜH\Èİ[\ØX›HÚ[ˆH™XY™XÙZ\[™Ú[\ÈÙ™›[™Kˆ
+‹ÈBˆHØ]Ú
+\œ›ÜŠHÂˆYˆ
+™\]Y\İYOOHY\ÜØYÙT™\]Y\İ™Y‹˜İ\œ™[
+HÚİÓØØ[^™Y[\
+	ĞÚ]	Ë\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	ÖX˜\›\ˆ]ZÛ[›XYIÊNÂˆBˆK×JNÂ‚ˆ\ÙQY™™Xİ
 
-  const showMessageHistory = async (message: DirectMessage) => {
-    if (!active || !message.isMine) return;
-    try {
-      const history = await getDirectMessageHistory(active.id, message.id);
-      if (!history.entries.length) { showLocalizedAlert('Xabar tarixi', 'Bu xabarda avvalgi tahrirlar yoâ€˜q.'); return; }
-      const lines = history.entries.map((entry, index) => `${index + 1}. ${entry.action === 'edited' ? 'Avvalgi matn' : entry.action === 'deleted_for_everyone' ? 'Hamma uchun oâ€˜chirilgan matn' : 'Oâ€˜chirish hodisasi'}\n${entry.content || 'Matn saqlanmagan'}\n${new Date(entry.at).toLocaleString()}`);
-      showLocalizedAlert('Xabar tarixi', lines.join('\n\n'));
-    } catch (error) { showLocalizedAlert('Xabar tarixi', error instanceof Error ? error.message : 'Tarixni yuklab boâ€˜lmadi'); }
-  };
 
-  const removeMessage = async (message: DirectMessage, scope: 'me' | 'everyone') => {
-    if (!active) return;
-    try {
-      const result = await deleteDirectMessage(active.id, message.id, scope);
-      if (scope === 'me') setMessages((rows) => rows.filter((row) => row.id !== message.id));
-      else setMessages((rows) => rows.map((row) => row.id === result.id ? result : row));
-      void loadConversations(true);
-    } catch (error) { showLocalizedAlert('Xabar oâ€˜chirilmadi', error instanceof Error ? error.message : 'Qayta urinib koâ€˜ring'); }
-  };
+HOˆÈ›ÚYØYÛÛ™\œØ][ÛœÊ
+NÈKÛØYÛÛ™\œØ][Ûœ×JNÂ‚ˆ\ÙQY™™Xİ
 
-  const showMessageActions = (message: DirectMessage) => {
-    const canDeleteEveryone = message.isMine && Date.now() - new Date(message.createdAt).getTime() <= 60 * 60 * 1000;
-    if (message.isDeleted) {
-      const options = [] as Array<{ text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }>;
-      if (message.isMine) options.push({ text: 'Xabar tarixini koâ€˜rish', onPress: () => void showMessageHistory(message) });
-      options.push({ text: 'Faqat mendan olib tashlash', style: 'destructive', onPress: () => void removeMessage(message, 'me') });
-      options.push({ text: 'Yopish', style: 'cancel' });
-      Alert.alert('Oâ€˜chirilgan xabar', 'Xabar mazmuni chatda koâ€˜rsatilmaydi.', options);
-      return;
-    }
-    const options = [] as Array<{ text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }>;
-    if (message.isMine && !message.mediaType && Date.now() - new Date(message.createdAt).getTime() <= 15 * 60 * 1000) {
-      options.push({ text: 'Tahrirlash', onPress: () => { setEditingMessageId(message.id); setDraft(message.content); } });
-    }
-    options.push({ text: 'Oâ€˜chirish', style: 'destructive', onPress: () => {
-      const deleteOptions: Array<{ text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }> = [
-        { text: 'Faqat mendan', style: 'destructive', onPress: () => void removeMessage(message, 'me') },
-      ];
-      if (canDeleteEveryone) deleteOptions.push({ text: 'Hamma uchun', style: 'destructive', onPress: () => void removeMessage(message, 'everyone') });
-      deleteOptions.push({ text: 'Bekor qilish', style: 'cancel' });
-      Alert.alert('Xabarni oâ€˜chirish', canDeleteEveryone ? 'Xabarni faqat sizdan yoki ikkala ishtirokchidan ham oâ€˜chirish mumkin.' : 'Bu xabar faqat sizning chat roâ€˜yxatingizdan olib tashlanadi.', deleteOptions);
-    } });
-    if (message.isMine) options.push({ text: 'Xabar tarixini koâ€˜rish', onPress: () => void showMessageHistory(message) });
-    else options.push({ text: 'Yopish', style: 'cancel' });
-    Alert.alert('Xabar amallari', 'Kerakli amalni tanlang.', options);
-  };
 
-  const uploadAndSendAttachment = async (uri: string, fileName: string, contentType: string, fileSize?: number, sourceFile?: Blob) => {
-    const conversationId = active?.id;
-    if (!conversationId || attachmentUploading || voiceUploading || recordingSession || mediaSendLockRef.current) return;
-    const safeName = fileName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 240) || 'attachment';
-    mediaSendLockRef.current = true;
-    setAttachmentUploading(true);
-    try {
-      const uploaded = await uploadCommunityMedia(uri, contentType, undefined, fileSize, sourceFile);
-      if (active?.id !== conversationId) return;
-      const message = await sendDirectAttachmentMessage(conversationId, safeName, {
-        mediaKey: uploaded.mediaKey, mediaType: uploaded.mediaType, mediaSize: uploaded.size,
-      }, newDirectMessageKey());
-      if (active?.id === conversationId) {
-        setMessages((rows) => rows.some((row) => row.id === message.id) ? rows : [...rows, message]);
-        requestAnimationFrame(() => messageListRef.current?.scrollToEnd({ animated: true }));
-        void loadConversations(true);
-      }
-    } catch (error) {
-      if (active?.id === conversationId) showLocalizedAlert('Fayl yuborilmadi', error instanceof Error ? error.message : 'Qayta urinib koâ€˜ring');
-    } finally { mediaSendLockRef.current = false; setAttachmentUploading(false); }
-  };
+HOˆÂˆ][]™HHYNÂˆÜ™X]Q\™XİÛØÚÙ]
 
-  const chooseImage = async () => {
-    if (!active || attachmentUploading || voiceUploading || recordingSession || mediaSendLockRef.current) return;
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.88, preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible });
-      if (result.canceled || !result.assets[0]) return;
-      const asset = result.assets[0];
-      const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-      const fileExtension = asset.fileName?.split('.').pop()?.toLowerCase();
-      const inferredType = fileExtension === 'png' ? 'image/png' : fileExtension === 'webp' ? 'image/webp' : ['jpg', 'jpeg'].includes(fileExtension || '') ? 'image/jpeg' : '';
-      const contentType = imageTypes.includes(asset.mimeType || '') ? asset.mimeType! : inferredType;
-      if (!contentType) { showLocalizedAlert('Rasm formati', 'JPG, PNG yoki WEBP rasm yuborish mumkin.'); return; }
-      const extension = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
-      await uploadAndSendAttachment(asset.uri, asset.fileName || `rasm.${extension}`, contentType, asset.fileSize, asset.file);
-    } catch (error) { showLocalizedAlert('Rasm tanlanmadi', error instanceof Error ? error.message : 'Galereyani ochib boâ€˜lmadi'); }
-  };
+K[Š
+ÛY[
+HOˆÂˆYˆ
+X[]™JHÈÛY[™\ØÛÛ›™Xİ
 
-  const chooseDocument = async () => {
-    if (!active || attachmentUploading || voiceUploading || recordingSession || mediaSendLockRef.current) return;
-    try {
-      const result = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], copyToCacheDirectory: true, multiple: false });
-      if (result.canceled || !result.assets[0]) return;
-      const asset = result.assets[0];
-      const lower = asset.name.toLowerCase();
-      const allowedDocuments = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-      const inferredType = lower.endsWith('.pdf') ? 'application/pdf' : lower.endsWith('.doc') ? 'application/msword' : lower.endsWith('.docx') ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : '';
-      const contentType = allowedDocuments.includes(asset.mimeType || '') ? asset.mimeType! : inferredType;
-      if (!['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'].includes(contentType)) {
-        showLocalizedAlert('Hujjat formati', 'Faqat PDF, DOC va DOCX hujjatlar yuboriladi.'); return;
-      }
-      await uploadAndSendAttachment(asset.uri, asset.name, contentType, asset.size, asset.file);
-    } catch (error) { showLocalizedAlert('Hujjat tanlanmadi', error instanceof Error ? error.message : 'Faylni tanlab boâ€˜lmadi'); }
-  };
+NÈ™]\›ÈBˆÛØÚÙ]™Y‹˜İ\œ™[HÛY[ÂˆÛY[›ÛŠ	ØÛÛ›™Xİ	Ë
 
-  const startVoiceRecording = async () => {
-    if (!active || sending || voiceUploading || recordingSession || mediaSendLockRef.current) return;
-    try {
-      const permission = await AudioModule.requestRecordingPermissionsAsync();
-      if (!permission.granted) { showLocalizedAlert('Mikrofon ruxsati', 'Ovozli xabar yozish uchun mikrofon ruxsatini bering.'); return; }
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-      await audioRecorder.prepareToRecordAsync();
-      recordingConversationRef.current = active.id;
-      audioRecorder.record({ forDuration: 120 });
-      setRecordingSession(true);
-    } catch (error) {
-      showLocalizedAlert('Ovoz yozilmadi', error instanceof Error ? error.message : 'Mikrofonni ishga tushirib boâ€˜lmadi');
-    }
-  };
+HOˆÂˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆÛÛœİİ\œ™[HXİ]™PÛÛ™\œØ][Û”™Y‹˜İ\œ™[ÂˆYˆ
+İ\œ™[
+H›ÚYØYY\ÜØYÙ\Êİ\œ™[šY
+NÂˆJNÂˆÛY[›ÛŠ	Ù\™Xİ›Y\ÜØYÙIË
+Y\ÜØYÙNˆ\™XİY\ÜØYÙJHOˆÂˆ™X[[YSY\ÜØYÙU™\œÚ[Û”™Y‹˜İ\œ™[
+ÏHNÂˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆÙ]Xİ]™J
+İ\œ™[
+HOˆÂˆYˆ
+İ\œ™[ËšYOOHY\ÜØYÙK˜ÛÛ™\œØ][Û’Y
+HÂˆÙ]Y\ÜØYÙ\Ê
+›İÜÊHOˆ›İÜËœÛÛYJ
+›İÊHOˆ›İËšYOOHY\ÜØYÙKšY
+HÈ›İÜÈˆË‹‹œ›İÜËY\ÜØYÙWJNÂˆYˆ
+İXÚÕĞ›İÛT™Y‹˜İ\œ™[
+H™\]Y\İ[š[X][Û‘œ˜[YJ
 
-  const stopAndSendVoice = async () => {
-    const conversationId = recordingConversationRef.current;
-    if (!conversationId || active?.id !== conversationId || voiceUploading) {
-      if (audioRecorder.isRecording) await audioRecorder.stop().catch(() => undefined);
-      recordingConversationRef.current = null;
-      setRecordingSession(false);
-      return;
-    }
-    if (mediaSendLockRef.current) return;
-    const durationSeconds = Math.min(120, Math.max(0, Math.round(audioRecorder.currentTime)));
-    mediaSendLockRef.current = true;
-    setVoiceUploading(true);
-    try {
-      if (audioRecorder.isRecording) await audioRecorder.stop();
-      const uri = audioRecorder.uri;
-      if (!uri || durationSeconds < 1) throw new Error('Ovozli xabar juda qisqa yoki boâ€˜sh. Qayta yozib koâ€˜ring.');
-      const contentType = Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4';
-      const webBlob = Platform.OS === 'web' ? await (await fetch(uri)).blob() : undefined;
-      const uploaded = await uploadCommunityMedia(uri, contentType, undefined, undefined, webBlob);
-      if (active?.id !== conversationId) return;
-      const message = await sendDirectVoiceMessage(conversationId, {
-        mediaKey: uploaded.mediaKey, mediaType: uploaded.mediaType, mediaSize: uploaded.size, durationSeconds,
-      }, newDirectMessageKey());
-      if (active?.id === conversationId) {
-        setMessages((rows) => rows.some((row) => row.id === message.id) ? rows : [...rows, message]);
-        requestAnimationFrame(() => messageListRef.current?.scrollToEnd({ animated: true }));
-        void loadConversations(true);
-      }
-    } catch (error) {
-      if (active?.id === conversationId) showLocalizedAlert('Ovozli xabar yuborilmadi', error instanceof Error ? error.message : 'Qayta urinib koâ€˜ring');
-    } finally {
-      recordingConversationRef.current = null;
-      setRecordingSession(false);
-      setVoiceUploading(false);
-      mediaSendLockRef.current = false;
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
-    }
-  };
+HOˆY\ÜØYÙS\İ™Y‹˜İ\œ™[ËœØÜ›ÛÑ[™
+È[š[X]YˆYHJJNÂˆYˆ
+[Y\ÜØYÙKš\ÓZ[™JHÂˆ›ÚYX\šÑ\™Xİ™XY
+Y\ÜØYÙK˜ÛÛ™\œØ][Û’Y
+K[Š
 
-  useEffect(() => {
-    if (!recordingSession || !recordingConversationRef.current || active?.id === recordingConversationRef.current) return;
-    if (audioRecorder.isRecording) void audioRecorder.stop().catch(() => undefined);
-    recordingConversationRef.current = null;
-    setRecordingSession(false);
-    void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
-  }, [active?.id, audioRecorder, recordingSession]);
+HOˆÂˆÙ]ÛÛ™\œØ][ÛœÊ
+][\ÊHOˆ][\Ë›X\
 
-  useEffect(() => () => {
-    if (audioRecorder.isRecording) void audioRecorder.stop().catch(() => undefined);
-    recordingConversationRef.current = null;
-    void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
-  }, [audioRecorder]);
+][JHOˆ][KšYOOHY\ÜØYÙK˜ÛÛ™\œØ][Û’YÈÈ‹‹š][K[œ™XYÛİ[ˆHˆ][JJNÂˆJK˜Ø]Ú
 
-  const personAvatar = (person: DirectPerson, size = 48) => (
-    <View style={[styles.avatarShell, { width: size, height: size, borderRadius: size / 2 }]}>
-      {person.avatarUrl
-        ? <Image source={{ uri: person.avatarUrl }} style={{ width: size, height: size, borderRadius: size / 2 }} />
-        : <View style={[styles.avatarFallback, { width: size, height: size, borderRadius: size / 2 }]}><LocalizedText style={[styles.avatarInitial, { fontSize: Math.max(12, size * 0.28) }]}>{initials(person.displayName)}</LocalizedText></View>}
-    </View>
-  );
 
-  return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}>
-      <View style={styles.header}>
-        <Pressable onPress={active ? () => setActive(null) : onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={active ? 'Suhbatlar roâ€˜yxatiga qaytish' : 'Orqaga'}>
-          <Ionicons name={active ? 'chevron-back' : 'close'} size={22} color={c.text} />
-        </Pressable>
-        {active ? (
-          <>
-            {personAvatar(active.otherUser, 42)}
-            <View style={styles.headerIdentity}>
-              <LocalizedText style={styles.title} numberOfLines={1}>{active.otherUser.displayName}</LocalizedText>
-              <LocalizedText style={styles.personHandle}>@{active.otherUser.username}</LocalizedText>
-            </View>
-            <View style={styles.headerChatMark}><Ionicons name="chatbubble-ellipses-outline" size={18} color={c.primary} /></View>
-          </>
-        ) : (
-          <>
-            <View style={styles.headerIdentity}>
-              <LocalizedText style={styles.eyebrow}>ZELQEN CORE</LocalizedText>
-              <LocalizedText style={styles.title}>Xabarlar</LocalizedText>
-            </View>
-            <View style={styles.headerChatMark}><Ionicons name="paper-plane" size={18} color={c.primary} /></View>
-          </>
-        )}
-      </View>
+HOˆ[™Yš[™Y
+NÂˆBˆBˆ™]\›ˆİ\œ™[ÂˆJNÂˆJNÂˆÛY[›ÛŠ	Ù\™Xİ›Y\ÜØYÙK]\]Y	Ë
+Y\ÜØYÙNˆ\™XİY\ÜØYÙJHOˆÂˆ™X[[YSY\ÜØYÙU™\œÚ[Û”™Y‹˜İ\œ™[
+ÏHNÂˆÙ]Y\ÜØYÙ\Ê
+›İÜÊHOˆ›İÜË›X\
 
-      {active ? (
-        <>
-          <View style={styles.messagesArea}>
-          <View pointerEvents="none" style={styles.wallpaper}>{[['happy-outline','4%','8%'],['game-controller-outline','28%','16%'],['planet-outline','72%','7%'],['heart-outline','88%','24%'],['musical-notes-outline','12%','39%'],['moon-outline','58%','34%'],['leaf-outline','82%','49%'],['star-outline','30%','57%'],['cafe-outline','7%','72%'],['paw-outline','68%','78%'],['gift-outline','91%','88%'],['sunny-outline','40%','91%']].map(([name,left,top],i)=><View key={i} style={[styles.wallpaperIcon,{left:left as `${number}%`,top:top as `${number}%` }]}><Ionicons name={name as any} size={24} color={isDark?'#8AA4B8':'#5B7D91'} /></View>)}</View>
-          {chatLoading && messages.length === 0 ? <ActivityIndicator color={c.primary} style={{ flex: 1 }} /> : (
-            <FlatList
-              ref={messageListRef}
-              style={styles.messageList}
-              contentContainerStyle={[styles.messageContent, messages.length === 0 && { flexGrow: 1 }]}
-              data={messages}
-              keyExtractor={(message) => message.id}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-              initialNumToRender={30}
-              windowSize={9}
-              onScroll={(event) => {
-                const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-                stickToBottomRef.current = contentSize.height - (contentOffset.y + layoutMeasurement.height) < 120;
-              }}
-              scrollEventThrottle={16}
-              onContentSizeChange={() => {
-                if (stickToBottomRef.current) messageListRef.current?.scrollToEnd({ animated: false });
-              }}
-              ListEmptyComponent={
-                <View style={styles.firstMessage}>
-                  <View style={styles.firstIcon}><Ionicons name="chatbubble-ellipses-outline" size={27} color={c.primary} /></View>
-                  <LocalizedText style={styles.firstTitle}>Suhbatni boshlang</LocalizedText>
-                  <LocalizedText style={styles.firstHint}>Salom deb yozing â€” muloqot shu yerdan boshlanadi.</LocalizedText>
-                </View>
-              }
-              renderItem={({ item: message }) => (
-                <View style={[styles.messageRow, message.isMine ? styles.myRow : styles.theirRow]}>
-                  <Pressable onLongPress={() => showMessageActions(message)} delayLongPress={350} style={[styles.bubble, message.isMine ? styles.myBubble : styles.theirBubble]}>
-                    {message.isDeleted
-                      ? <LocalizedText style={[styles.messageText, styles.deletedMessageText, message.isMine && styles.myMessageTime]}>Bu xabar oâ€˜chirildi</LocalizedText>
-                      : message.mediaType?.startsWith('audio/')
-                      ? <VoiceMessageBubble message={message} conversationId={active.id} isMine={message.isMine} colors={c} styles={styles} />
-                      : message.mediaType
-                        ? <AttachmentBubble message={message} conversationId={active.id} isMine={message.isMine} colors={c} styles={styles} />
-                        : <LocalizedText style={[styles.messageText, message.isMine && styles.myMessageText]}>{message.content}</LocalizedText>}
-                    <View style={styles.messageMeta}>
-                      <LocalizedText style={[styles.messageTime, message.isMine && styles.myMessageTime]}>{timeLabel(message.createdAt)}</LocalizedText>
-                      {message.isEdited && <LocalizedText style={[styles.messageTime, message.isMine && styles.myMessageTime]}>tahrirlangan</LocalizedText>}
-                      {message.isMine && <Ionicons name={message.readAt ? 'checkmark-done' : 'checkmark'} size={14} color={message.readAt ? '#A7F3D0' : 'rgba(255,255,255,0.72)'} />}
-                    </View>
-                    </Pressable>
-                </View>
-              )}
-            />
-          )}
-          </View>
-          <View style={styles.composer}>
-            {editingMessageId && <View style={styles.editingBanner}><LocalizedText style={styles.editingLabel}>Xabar tahrirlanmoqda</LocalizedText><Pressable onPress={() => { setEditingMessageId(null); setDraft(''); }} accessibilityRole="button" accessibilityLabel="Tahrirlashni bekor qilish"><Ionicons name="close-circle" size={19} color={c.primary} /></Pressable></View>}
-            <View style={styles.inputShell}>
-              <Pressable onPress={() => void chooseImage()} disabled={sending || voiceUploading || attachmentUploading || recordingSession} style={styles.innerAction} accessibilityRole="button" accessibilityLabel="Rasm yuborish"><Ionicons name="image-outline" size={22} color={c.primary} /></Pressable>
-              <TextInput value={draft} onChangeText={setDraft} placeholder="Xabar" placeholderTextColor={c.textMuted} style={styles.input} multiline maxLength={4000} accessibilityLabel="Xabar matni" />
-              <Pressable onPress={() => void chooseDocument()} disabled={sending || voiceUploading || attachmentUploading || recordingSession} style={styles.innerAction} accessibilityRole="button" accessibilityLabel="Fayl biriktirish"><Ionicons name="attach" size={23} color={c.textMuted} /></Pressable>
-            </View>
-            {recordingSession && <LocalizedText style={styles.recordingTimer}>{Math.floor(recorderState.durationMillis / 60000)}:{String(Math.floor((recorderState.durationMillis % 60000) / 1000)).padStart(2, '0')}</LocalizedText>}
-            {draft.trim() ? <Pressable onPress={() => void send()} disabled={sending} style={[styles.sendButton, sending && styles.sendDisabled]} accessibilityRole="button" accessibilityLabel="Xabarni yuborish">{sending ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Ionicons name={editingMessageId ? 'checkmark' : 'send'} size={19} color="#FFFFFF" />}</Pressable> : <Pressable onPress={() => recordingSession ? void stopAndSendVoice() : void startVoiceRecording()} disabled={sending || voiceUploading || attachmentUploading} style={[styles.voiceRecordButton, recordingSession && styles.voiceRecordActive, (sending || voiceUploading || attachmentUploading) && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel={recordingSession ? 'Ovozli xabarni yuborish' : 'Ovozli xabar yozish'}>{voiceUploading || attachmentUploading ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Ionicons name={recordingSession ? (recorderState.isRecording ? 'stop' : 'send') : 'mic'} size={20} color="#FFFFFF" />}</Pressable>}
-          </View>
-        </>
-      ) : (
-        <ScrollView style={styles.list} contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.listIntro}>
-            <View style={styles.listIntroCopy}>
-              <LocalizedText style={styles.listHeading}>Suhbatlaringiz</LocalizedText>
-            </View>
-            <View style={styles.totalPill}>
-              <LocalizedText style={styles.totalNumber}>{conversations.length}</LocalizedText>
-              <LocalizedText style={styles.totalLabel}>chat</LocalizedText>
-            </View>
-          </View>
-          <View style={styles.searchBox}>
-            <Ionicons name="search-outline" size={19} color={c.textMuted} />
-            <TextInput value={search} onChangeText={setSearch} placeholder="Ism yoki xabar boâ€˜yicha qidirish" placeholderTextColor={c.textMuted} style={styles.searchInput} returnKeyType="search" />
-            {search.length > 0 && <Pressable onPress={() => setSearch('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Qidiruvni tozalash"><Ionicons name="close-circle" size={18} color={c.textMuted} /></Pressable>}
-          </View>
-          <View style={styles.sectionHeader}>
-            <LocalizedText style={styles.sectionTitle}>Oxirgi suhbatlar</LocalizedText>
-            <LocalizedText style={styles.sectionHint}>SOâ€˜NGGI</LocalizedText>
-          </View>
-          {loading ? <ActivityIndicator color={c.primary} style={{ marginTop: 35 }} /> : loadError ? <View style={styles.empty}><View style={styles.emptyIcon}><Ionicons name="cloud-offline-outline" size={30} color={c.primary}/></View><LocalizedText style={styles.emptyTitle}>Xabarlar yuklanmadi</LocalizedText><LocalizedText style={styles.emptyText}>Internetni tekshirib, qayta urinib koâ€˜ring.</LocalizedText><Pressable onPress={()=>void loadConversations()} style={styles.clearSearch}><LocalizedText style={styles.clearSearchText}>Qayta urinish</LocalizedText></Pressable></View> : filteredConversations.map((conversation) => (
-            <Pressable key={conversation.id} style={({ pressed }) => [styles.conversation, pressed && styles.conversationPressed]} onPress={() => openConversation(conversation)} accessibilityRole="button">
-              <View style={styles.conversationAvatar}>
-                {personAvatar(conversation.otherUser, 54)}
-                {conversation.unreadCount > 0 && <View style={styles.unreadDot} />}
-              </View>
-              <View style={styles.conversationBody}>
-                <View style={styles.conversationTop}>
-                  <LocalizedText style={styles.personName} numberOfLines={1}>{conversation.otherUser.displayName}</LocalizedText>
-                  <LocalizedText style={[styles.time, conversation.unreadCount > 0 && styles.unreadTime]}>{conversation.lastMessage ? conversationTime(conversation.lastMessage.createdAt) : ''}</LocalizedText>
-                </View>
-                <View style={styles.conversationBottom}>
-                  <LocalizedText style={[styles.preview, conversation.unreadCount > 0 && styles.unreadPreview]} numberOfLines={1}>
-                    {conversation.lastMessage?.senderId ? (conversation.lastMessage.senderId === conversation.otherUser.id ? '' : 'Siz: ') : ''}{conversation.lastMessage?.content || 'Suhbatni boshlang'}
-                  </LocalizedText>
-                  {conversation.unreadCount > 0 && <View style={styles.unread}><LocalizedText style={styles.unreadText}>{conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}</LocalizedText></View>}
-                </View>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={c.textMuted} />
-            </Pressable>
-          ))}
-          {!loading && !loadError && filteredConversations.length === 0 && (
-            <View style={styles.empty}>
-              <View style={styles.emptyIcon}><Ionicons name={search ? 'search-outline' : 'paper-plane-outline'} size={30} color={c.primary} /></View>
-              <LocalizedText style={styles.emptyTitle}>{search ? 'Hech narsa topilmadi' : 'Hali suhbatlar yoâ€˜q'}</LocalizedText>
-              <LocalizedText style={styles.emptyText}>{search ? 'Boshqa soâ€˜z bilan qidiring.' : 'Profil orqali xabar yuboring.'}</LocalizedText>
-              {search.length > 0 && <Pressable onPress={() => setSearch('')} style={styles.clearSearch}><LocalizedText style={styles.clearSearchText}>Qidiruvni tozalash</LocalizedText></Pressable>}
-            </View>
-          )}
-        </ScrollView>
-      )}
-    </KeyboardAvoidingView>
-  );
-}
+›İÊHOˆ›İËšYOOHY\ÜØYÙKšYÈY\ÜØYÙHˆ›İÊJNÂˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆJNÂˆÛY[›ÛŠ	Ù\™Xİ›Y\ÜØYÙKY[]Y	Ë
+Y\ÜØYÙNˆ\™XİY\ÜØYÙJHOˆÂˆ™X[[YSY\ÜØYÙU™\œÚ[Û”™Y‹˜İ\œ™[
+ÏHNÂˆÙ]Y\ÜØYÙ\Ê
+›İÜÊHOˆY\ÜØYÙK™[]Y›Ü“YHÈ›İÜË™š[\Š
+›İÊHOˆ›İËšYOOHY\ÜØYÙKšY
+Hˆ›İÜË›X\
 
-function makeStyles(c: CommunityColors, isDark: boolean) {
-  return StyleSheet.create({
-    screen: { flex: 1, minHeight: 0, backgroundColor: c.background },
-    header: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingTop: 3, paddingBottom: 5, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border, backgroundColor: c.surface },
-    back: { width: 38, height: 38, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
-    headerIdentity: { flex: 1, minWidth: 0, gap: 2 },
-    eyebrow: { color: c.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 },
-    title: { color: c.text, fontSize: 18, fontWeight: '700', letterSpacing: -0.2 },
-    headerChatMark: { width: 38, height: 38, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
-    avatarShell: { overflow: 'hidden', backgroundColor: c.surfaceElevated },
-    avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#1B3651' : '#E5F2FA' },
-    avatarInitial: { color: c.primary, fontWeight: '900' },
-    personHandle: { color: c.textMuted, fontSize: 12, marginTop: 1 },
-    chatContext: { display: 'none' },
-    contextIcon: { width: 23, height: 23, borderRadius: 8, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
-    contextText: { color: c.textMuted, fontSize: 12, fontWeight: '600' },
-    messagesArea: { flex: 1, minHeight: 0, position: 'relative' },
-    messageList: { flex: 1, minHeight: 0, backgroundColor: 'transparent' },
-    wallpaper: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
-    wallpaperIcon: { position: 'absolute', opacity: isDark ? 0.10 : 0.075 },
-    messageContent: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 12, flexGrow: 1, justifyContent: 'flex-end' },
-    messageRow: { width: '100%', flexDirection: 'row', marginBottom: 5 },
-    myRow: { justifyContent: 'flex-end' },
-    theirRow: { justifyContent: 'flex-start' },
-    bubble: { maxWidth: '86%', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, borderRadius: 18 },
-    myBubble: { backgroundColor: isDark ? '#6650B8' : '#DCEFFA', borderBottomRightRadius: 5 },
-    theirBubble: { backgroundColor: c.surfaceElevated, borderWidth: 1, borderColor: c.border, borderBottomLeftRadius: 5 },
-    messageText: { color: c.text, fontSize: 16, lineHeight: 22 },
-    deletedMessageText: { fontStyle: 'italic', opacity: 0.8 },
-    editingBanner: { position: 'absolute', bottom: '100%', left: 16, right: 16, minHeight: 34, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: c.surfaceElevated, borderWidth: 1, borderColor: c.glassBorder },
-    editingLabel: { color: c.primary, fontSize: 12, fontWeight: '800' },
-    myMessageText: { color: isDark ? '#FFFFFF' : '#17334A' },
-    messageMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 5 },
-    messageTime: { color: c.textMuted, fontSize: 11 },
-    myMessageTime: { color: isDark ? 'rgba(255,255,255,0.76)' : '#557181' },
-    firstMessage: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, paddingVertical: 45 },
-    firstIcon: { width: 64, height: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(154,216,255,0.14)' : 'rgba(52,126,169,0.09)' },
-    firstTitle: { color: c.text, fontSize: 17, fontWeight: '900', marginTop: 15 },
-    firstHint: { color: c.textMuted, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 6 },
-    composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, paddingHorizontal: 9, paddingTop: 7, paddingBottom: Platform.OS === 'ios' ? 9 : 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, backgroundColor: c.surface, flexShrink: 0 },
-    inputShell: { flex: 1, minWidth: 0, minHeight: 44, maxHeight: 116, flexDirection: 'row', alignItems: 'center', borderRadius: 23, paddingHorizontal: 6, backgroundColor: c.input, borderWidth: 1, borderColor: c.border },
-    innerAction: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
-    input: { flex: 1, minWidth: 0, minHeight: 38, maxHeight: 104, paddingHorizontal: 5, paddingVertical: 8, color: c.text, fontSize: 16, lineHeight: 21 },
-    attachButton: { width: 36, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
-    imageAttachment: { width: 220, maxWidth: '100%', gap: 6 },
-    attachmentImage: { width: 220, height: 170, borderRadius: 14, backgroundColor: c.surfaceElevated },
-    attachmentLoading: { width: 220, height: 130, alignItems: 'center', justifyContent: 'center' },
-    attachmentName: { color: c.text, fontSize: 12, fontWeight: '700' },
-    documentAttachment: { minWidth: 205, maxWidth: 260, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    documentIcon: { width: 42, height: 46, borderRadius: 12, backgroundColor: isDark ? 'rgba(154,216,255,0.14)' : 'rgba(52,126,169,0.1)', alignItems: 'center', justifyContent: 'center' },
-    documentIconMine: { backgroundColor: 'rgba(255,255,255,0.18)' },
-    documentCopy: { flex: 1, minWidth: 0, gap: 4 },
-    documentType: { color: c.textMuted, fontSize: 10, fontWeight: '700' },
-    voiceRecordButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#3390EC', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-    voiceRecordActive: { backgroundColor: '#DC5656' },
-    recordingTimer: { color: '#DC5656', fontSize: 12, fontWeight: '800', alignSelf: 'center' },
-    voiceMessage: { minWidth: 190, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    voicePlay: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(154,216,255,0.16)' : 'rgba(52,126,169,0.12)' },
-    voicePlayMine: { backgroundColor: 'rgba(255,255,255,0.2)' },
-    voiceTrackWrap: { flex: 1, gap: 5 },
-    voiceTrack: { height: 4, borderRadius: 3, backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(20,40,60,0.16)', overflow: 'hidden' },
-    voiceProgress: { height: 4, borderRadius: 3, backgroundColor: '#3390EC' },
-    voiceDuration: { color: c.textMuted, fontSize: 10, fontWeight: '700' },
-    sendButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#3390EC', alignItems: 'center', justifyContent: 'center', shadowOpacity: 0, elevation: 0, flexShrink: 0 },
-    sendDisabled: { opacity: 0.42, shadowOpacity: 0 },
-    list: { flex: 1 },
-    listContent: { paddingHorizontal: 17, paddingTop: 21, paddingBottom: 130 },
-    listIntro: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
-    listIntroCopy: { flex: 1, gap: 4 },
-    listHeading: { color: c.text, fontSize: 19, fontWeight: '900', letterSpacing: -0.4 },
-    listSubheading: { color: c.textMuted, fontSize: 14 },
-    totalPill: { minWidth: 58, height: 38, borderRadius: 14, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: isDark ? 'rgba(154,216,255,0.14)' : 'rgba(52,126,169,0.09)', borderWidth: 1, borderColor: c.glassBorder },
-    totalNumber: { color: c.primary, fontSize: 14, fontWeight: '900' },
-    totalLabel: { color: c.textMuted, fontSize: 12, fontWeight: '600' },
-    searchBox: { minHeight: 49, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder },
-    searchInput: { flex: 1, minWidth: 0, height: 47, color: c.text, fontSize: 14 },
-    sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 25, marginBottom: 10 },
-    sectionTitle: { color: c.text, fontSize: 15, fontWeight: '700' },
-    sectionHint: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
-    conversation: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 13, paddingVertical: 14, marginBottom: 10, borderRadius: 23, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder },
-    conversationPressed: { opacity: 0.78, transform: [{ scale: 0.992 }] },
-    conversationAvatar: { position: 'relative' },
-    unreadDot: { position: 'absolute', right: 0, top: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: '#35C99A', borderWidth: 2, borderColor: c.surface },
-    conversationBody: { flex: 1, minWidth: 0 },
-    conversationTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    conversationBottom: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-    personName: { color: c.text, fontSize: 15, fontWeight: '700', flex: 1 },
-    time: { color: c.textMuted, fontSize: 12, fontWeight: '600' },
-    unreadTime: { color: c.primary, fontWeight: '800' },
-    preview: { flex: 1, color: c.textMuted, fontSize: 13 },
-    unreadPreview: { color: c.text, fontWeight: '700' },
-    unread: { minWidth: 21, height: 21, paddingHorizontal: 6, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primary },
-    unreadText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-    empty: { alignItems: 'center', paddingHorizontal: 30, paddingTop: 54, paddingBottom: 36 },
-    emptyIcon: { width: 72, height: 72, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(154,216,255,0.14)' : 'rgba(52,126,169,0.09)', borderWidth: 1, borderColor: c.glassBorder },
-    emptyTitle: { color: c.text, fontSize: 17, fontWeight: '800', marginTop: 16 },
-    emptyText: { color: c.textMuted, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 7 },
-    clearSearch: { marginTop: 16, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: isDark ? 'rgba(139,92,246,0.17)' : 'rgba(139,92,246,0.09)' },
-    clearSearchText: { color: c.primary, fontSize: 13, fontWeight: '700' },
-  });
-}
+›İÊHOˆ›İËšYOOHY\ÜØYÙKšYÈY\ÜØYÙHˆ›İÊJNÂˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆJNÂˆÛY[›ÛŠ	Ù\™Xİœ™XY	Ë
+]™[ˆÈÛÛ™\œØ][Û’Yˆİš[™ÈJHOˆÂˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆÙ]Y\ÜØYÙ\Ê
+›İÜÊHOˆ›İÜË›X\
+
+›İÊHOˆ›İË˜ÛÛ™\œØ][Û’YOOH]™[˜ÛÛ™\œØ][Û’Y	‰ˆ›İËš\ÓZ[™HÈÈ‹‹œ›İË™XY]ˆ™]È]J
+KÒTÓÔİš[™Ê
+HHˆ›İÊJNÂˆJNÂˆJK˜Ø]Ú
+
+
+HOˆ[™Yš[™Y
+NÂˆ™]\›ˆ
+
+HOˆÈ[]™HH˜[ÙNÈÛØÚÙ]™Y‹˜İ\œ™[Ë™\ØÛÛ›™Xİ
+
+NÈÛØÚÙ]™Y‹˜İ\œ™[H[ÈNÂˆËÈÛØÚÙ]\ÈÜ™X]YÛ˜ÙH\ˆØÜ™Y[ˆ[İ[‚ˆËÈ\Û[Y\ØX›K[™^[[™H™XXİZÛÚÜËÙ^]\İ]™KY\ÂˆK×JNÂ‚ˆ\ÙQY™™Xİ
+
+
+HOˆÂˆ]™]š[İ\Ôİ]HH\İ]K˜İ\œ™[İ]NÂˆÛÛœİİXœØÜš\[ÛˆH\İ]K˜Y]™[\İ[™\Š	ØÚ[™ÙIË
+™^İ]JHOˆÂˆÛÛœİ™]\›™YÑ›Ü™YÜ›İ[™H›ÛÛX[Š™]š[İ\Ôİ]H	‰ˆ™]š[İ\Ôİ]K›X]Ú
+Ú[˜Xİ]™_˜XÚÙÜ›İ[™ÊJH	‰ˆ™^İ]HOOH	ØXİ]™IÎÂˆ™]š[İ\Ôİ]HH™^İ]NÂˆYˆ
+\™]\›™YÑ›Ü™YÜ›İ[™
+H™]\›Âˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆÛÛœİİ\œ™[HXİ]™PÛÛ™\œØ][Û”™Y‹˜İ\œ™[ÂˆYˆ
+İ\œ™[
+H›ÚYØYY\ÜØYÙ\Êİ\œ™[šY
+NÂˆJNÂˆ™]\›ˆ
+
+HOˆİXœØÜš\[Û‹œ™[[İ™J
+NÂˆKÛØYÛÛ™\œØ][ÛœËØYY\ÜØYÙ\×JNÂ‚ˆ\ÙQY™™Xİ
+
+
+HOˆÂˆËÈXİ]™HÛÛ™\œØ][ÛœÈ\™H\]Y›İYÚH]][XØ]YÛØÚÙ]’SÈÚ[›™[‚ˆËÈÛÛ›HHÛÛ™\œØ][Ûˆ\İ[™Û›HÚ[HH\İ\Èš\ÚX›K‚ˆYˆ
+Xİ]™JH™]\›ÂˆÛÛœİ[Y\ˆHÙ][\˜[
+
+
+HOˆÂˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆKÌÌ
+NÂˆ™]\›ˆ
+
+HOˆÛX\’[\˜[
+[Y\ŠNÂˆKØXİ]™OËšYØYÛÛ™\œØ][Ûœ×JNÂ‚ˆ\ÙQY™™Xİ
+
+
+HOˆÂˆYˆ
+Z[š]X[\Ù\’Y
+H™]\›Âˆ][]™HHYNÂˆÙ]Ú]ØY[™ÊYJNÂˆİ\\™XİÛÛ™\œØ][ÛŠ[š]X[\Ù\’Y
+K[Š
+ÛÛ™\œØ][ÛŠHOˆÂˆYˆ
+X[]™JH™]\›ÂˆÙ]Xİ]™JÛÛ™\œØ][ÛŠNÂˆÙ]ÛÛ™\œØ][ÛœÊ
+›İÜÊHOˆØÛÛ™\œØ][Û‹‹‹œ›İÜË™š[\Š
+›İÊHOˆ›İËšYOOHÛÛ™\œØ][Û‹šY
+WJNÂˆJK˜Ø]Ú
+
+\œ›ÜŠHOˆÚİÓØØ[^™Y[\
+	ĞÚ]	Ë\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	ÔİZ˜]ØÚ[XYIÊJBˆ™š[˜[J
+
+HOˆÈYˆ
+[]™JHÙ]Ú]ØY[™Ê˜[ÙJNÈJNÂˆ™]\›ˆ
+
+HOˆÈ[]™HH˜[ÙNÈNÂˆKÚ[š]X[\Ù\’YJNÂ‚ˆ\ÙQY™™Xİ
+
+
+HOˆÂˆËÈÛX\ˆH™]š[İ\ÈÛÛ™\œØ][Ûˆ[[YYX][H[™YÛ›Ü™H]H™\ÜÛœÙ\Èœ›ÛHÛ\ˆ™\]Y\İË‚ˆÛÛœİ™\]Y\İYH
+ÊÛY\ÜØYÙT™\]Y\İ™Y‹˜İ\œ™[ÂˆÙ]Y][™ÓY\ÜØYÙRY
+[
+NÂˆÙ]˜Y
+	ÉÊNÂˆÙ]Y\ÜØYÙ\Ê×JNÂˆİXÚÕĞ›İÛT™Y‹˜İ\œ™[HYNÂˆYˆ
+XXİ]™JHÈÙ]Ú]ØY[™Ê˜[ÙJNÈ™]\›ÈBˆÙ]Ú]ØY[™ÊYJNÂˆ›ÚYØYY\ÜØYÙ\ÊXİ]™KšY™\]Y\İY
+K™š[˜[J
+
+HOˆÂˆYˆ
+™\]Y\İYOOHY\ÜØYÙT™\]Y\İ™Y‹˜İ\œ™[
+HÙ]Ú]ØY[™Ê˜[ÙJNÂˆJNÂˆKØXİ]™OËšYØYY\ÜØYÙ\×JNÂ‚ˆÛÛœİš[\™YÛÛ™\œØ][ÛœÈH\ÙSY[[Ê
+
+HOˆÂˆÛÛœİ]Y\HHÙX\˜Úš[J
+KÓØØ[SİÙ\Ø\ÙJ
+NÂˆYˆ
+\]Y\JH™]\›ˆÛÛ™\œØ][ÛœÎÂˆ™]\›ˆÛÛ™\œØ][ÛœË™š[\Š
+][JHO‚ˆÚ][K›İ\•\Ù\‹™\Ü^S˜[YK][K›İ\•\Ù\‹\Ù\›˜[YK][K›\İY\ÜØYÙOË˜ÛÛ[	É×BˆœÛÛYJ
+˜[YJHOˆ˜[YKÓØØ[SİÙ\Ø\ÙJ
+Kš[˜ÛY\Ê]Y\JJKˆ
+NÂˆKØÛÛ™\œØ][ÛœËÙX\˜ÚJNÂ‚ˆÛÛœİÜ[ÛÛ™\œØ][ÛˆH
+ÛÛ™\œØ][Ûˆ\™XİÛÛ™\œØ][ÛŠHOˆÙ]Xİ]™JÛÛ™\œØ][ÛŠNÂˆÛÛœİÙ[™H\Ş[˜È
+
+HOˆÂˆÛÛœİ^H˜Yš[J
+NÂˆÛÛœİÛÛ™\œØ][Û’YHXİ]™OËšYÂˆYˆ
+XÛÛ™\œØ][Û’Y]^Ù[™[™ÈÙ[™ØÚÔ™Y‹˜İ\œ™[
+H™]\›ÂˆYˆ
+Y][™ÓY\ÜØYÙRY
+HÂˆÙ[™ØÚÔ™Y‹˜İ\œ™[HYNÈÙ]Ù[™[™ÊYJNÂˆHÂˆÛÛœİ\]YH]ØZ]Y]\™XİY\ÜØYÙJÛÛ™\œØ][Û’YY][™ÓY\ÜØYÙRY^
+NÂˆÙ]Y\ÜØYÙ\Ê
+›İÜÊHOˆ›İÜË›X\
+
+›İÊHOˆ›İËšYOOH\]YšYÈ\]Yˆ›İÊJNÂˆYˆ
+Xİ]™OËšYOOHÛÛ™\œØ][Û’Y
+HÈÙ]˜Y
+	ÉÊNÈÙ]Y][™ÓY\ÜØYÙRY
+[
+NÈBˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆHØ]Ú
+\œ›ÜŠHÈÚİÓØØ[^™Y[\
+	ÖX˜\ˆZš\›[›XYIË\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	ÔX^]H\š[šXˆÛø &š[™ÉÊNÈBˆš[˜[HÈÙ[™ØÚÔ™Y‹˜İ\œ™[H˜[ÙNÈÙ]Ù[™[™Ê˜[ÙJNÈBˆ™]\›ÂˆBˆÛÛœİ[™[™ÈH[™[™Õ^][\™Y‹˜İ\œ™[ÂˆÛÛœİÛY[Y\ÜØYÙRYH[™[™ÏË˜ÛÛ™\œØ][Û’YOOHÛÛ™\œØ][Û’Y	‰ˆ[™[™Ë˜ÛÛ[OOH^È[™[™ËšÙ^Hˆ™]Ñ\™XİY\ÜØYÙRÙ^J
+NÂˆ[™[™Õ^][\™Y‹˜İ\œ™[HÈÛÛ™\œØ][Û’YÛÛ[ˆ^Ù^NˆÛY[Y\ÜØYÙRYNÂˆÙ[™ØÚÔ™Y‹˜İ\œ™[HYNÂˆÙ]Ù[™[™ÊYJNÂˆHÂˆÛÛœİY\ÜØYÙHH]ØZ]Ù[™\™XİY\ÜØYÙJÛÛ™\œØ][Û’Y^ÛY[Y\ÜØYÙRY
+NÂˆYˆ
+[™[™Õ^][\™Y‹˜İ\œ™[ËšÙ^HOOHÛY[Y\ÜØYÙRY
+H[™[™Õ^][\™Y‹˜İ\œ™[H[ÂˆËÈHÛİÈÙ[™]\İ™]™\ˆXZÈHY\ÜØYÙH[ÈHY™™\™[ÛÛ™\œØ][Û‹‚ˆYˆ
+Xİ]™OËšYOOHÛÛ™\œØ][Û’Y
+HÂˆÙ]Y\ÜØYÙ\Ê
+›İÜÊHOˆ›İÜËœÛÛYJ
+›İÊHOˆ›İËšYOOHY\ÜØYÙKšY
+HÈ›İÜÈˆË‹‹œ›İÜËY\ÜØYÙWJNÂˆ™\]Y\İ[š[X][Û‘œ˜[YJ
+
+HOˆY\ÜØYÙS\İ™Y‹˜İ\œ™[ËœØÜ›ÛÑ[™
+È[š[X]YˆYHJJNÂˆÙ]˜Y
+
+İ\œ™[
+HOˆİ\œ™[OOH^È	ÉÈˆİ\œ™[
+NÂˆBˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆHØ]Ú
+\œ›ÜŠHÂˆYˆ
+Xİ]™OËšYOOHÛÛ™\œØ][Û’Y
+HÚİÓØØ[^™Y[\
+	ÖX˜\ˆ]X›Üš[XYIË\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	ÔX^]H\š[šXˆÛø &š[™ÉÊNÂˆHš[˜[HÈÙ[™ØÚÔ™Y‹˜İ\œ™[H˜[ÙNÈÙ]Ù[™[™Ê˜[ÙJNÈBˆNÂ‚ˆÛÛœİÚİÓY\ÜØYÙR\İÜHH\Ş[˜È
+Y\ÜØYÙNˆ\™XİY\ÜØYÙJHOˆÂˆYˆ
+XXİ]™H[Y\ÜØYÙKš\ÓZ[™JH™]\›ÂˆHÂˆÛÛœİ\İÜHH]ØZ]Ù]\™XİY\ÜØYÙR\İÜJXİ]™KšYY\ÜØYÙKšY
+NÂˆYˆ
+Z\İÜK™[šY\Ë›[™İ
+HÈÚİÓØØ[^™Y[\
+	ÖX˜\ˆ\š^IË	ĞHX˜\™H]˜[ÚHZš\›\ˆ[ø &K‰ÊNÈ™]\›ÈBˆÛÛœİ[™\ÈH\İÜK™[šY\Ë›X\
+
+[K[™^
+HOˆ	Ú[™^
+È_Kˆ	Ù[K˜Xİ[ÛˆOOH	ÙY]Y	ÈÈ	Ğ]˜[ÚHX]‰Èˆ[K˜Xİ[ÛˆOOH	Ù[]YÙ›Ü—Ù]™\[Û™IÈÈ	Ò[[XHXÚ[ˆø &Ú\š[Ø[ˆX]‰Èˆ	Óø &Ú\š\ÚÙ\Ø\ÚIßW‰Ù[K˜ÛÛ[	ÓX]ˆØ\[[›XYØ[‰ßW‰Û™]È]J[K˜]
+KÓØØ[Tİš[™Ê
+_X
+NÂˆÚİÓØØ[^™Y[\
+	ÖX˜\ˆ\š^IË[™\Ëš›Ú[Š	×—‰ÊJNÂˆHØ]Ú
+\œ›ÜŠHÈÚİÓØØ[^™Y[\
+	ÖX˜\ˆ\š^IË\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	Õ\š^šH]ZÛXˆ›ø &XYIÊNÈBˆNÂ‚ˆÛÛœİ™[[İ™SY\ÜØYÙHH\Ş[˜È
+Y\ÜØYÙNˆ\™XİY\ÜØYÙKØÛÜNˆ	ÛYIÈ	Ù]™\[Û™IÊHOˆÂˆYˆ
+XXİ]™JH™]\›ÂˆHÂˆÛÛœİ™\İ[H]ØZ][]Q\™XİY\ÜØYÙJXİ]™KšYY\ÜØYÙKšYØÛÜJNÂˆYˆ
+ØÛÜHOOH	ÛYIÊHÙ]Y\ÜØYÙ\Ê
+›İÜÊHOˆ›İÜË™š[\Š
+›İÊHOˆ›İËšYOOHY\ÜØYÙKšY
+JNÂˆ[ÙHÙ]Y\ÜØYÙ\Ê
+›İÜÊHOˆ›İÜË›X\
+
+›İÊHOˆ›İËšYOOH™\İ[šYÈ™\İ[ˆ›İÊJNÂˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆHØ]Ú
+\œ›ÜŠHÈÚİÓØØ[^™Y[\
+	ÖX˜\ˆø &Ú\š[XYIË\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	ÔX^]H\š[šXˆÛø &š[™ÉÊNÈBˆNÂ‚ˆÛÛœİÚİÓY\ÜØYÙPXİ[ÛœÈH
+Y\ÜØYÙNˆ\™XİY\ÜØYÙJHOˆÂˆÛÛœİØ[‘[]Q]™\[Û™HHY\ÜØYÙKš\ÓZ[™H	‰ˆ]K››İÊ
+HH™]È]JY\ÜØYÙK˜Ü™X]Y]
+K™Ù][YJ
+HHŒ
+ˆŒ
+ˆLÂˆYˆ
+Y\ÜØYÙKš\Ñ[]Y
+HÂˆÛÛœİÜ[ÛœÈH×H\È\œ˜^OÈ^ˆİš[™ÎÈİ[OÎˆ	ØØ[˜Ù[	È	Ù\İXİ]™IÎÈÛ”™\ÜÏÎˆ
+
+HOˆ›ÚYOÂˆYˆ
+Y\ÜØYÙKš\ÓZ[™JHÜ[ÛœËœ\Ú
+È^ˆ	ÖX˜\ˆ\š^[šHÛø &š\Ú	ËÛ”™\ÜÎˆ
+
+HOˆ›ÚYÚİÓY\ÜØYÙR\İÜJY\ÜØYÙJHJNÂˆÜ[ÛœËœ\Ú
+È^ˆ	Ñ˜\X]Y[™[ˆÛXˆ\Ú\Ú	Ëİ[Nˆ	Ù\İXİ]™IËÛ”™\ÜÎˆ
+
+HOˆ›ÚY™[[İ™SY\ÜØYÙJY\ÜØYÙK	ÛYIÊHJNÂˆÜ[ÛœËœ\Ú
+È^ˆ	Ö[Ü\Ú	Ëİ[Nˆ	ØØ[˜Ù[	ÈJNÂˆ[\˜[\
+	Óø &Ú\š[Ø[ˆX˜\‰Ë	ÖX˜\ˆX^›][šHÚ]HÛø &œØ][X^YK‰ËÜ[ÛœÊNÂˆ™]\›ÂˆBˆÛÛœİÜ[ÛœÈH×H\È\œ˜^OÈ^ˆİš[™ÎÈİ[OÎˆ	ØØ[˜Ù[	È	Ù\İXİ]™IÎÈÛ”™\ÜÏÎˆ
+
+HOˆ›ÚYOÂˆYˆ
+Y\ÜØYÙKš\ÓZ[™H	‰ˆ[Y\ÜØYÙK›YYXU\H	‰ˆ]K››İÊ
+HH™]È]JY\ÜØYÙK˜Ü™X]Y]
+K™Ù][YJ
+HHMH
+ˆŒ
+ˆL
+HÂˆÜ[ÛœËœ\Ú
+È^ˆ	ÕZš\›\Ú	ËÛ”™\ÜÎˆ
+
+HOˆÈÙ]Y][™ÓY\ÜØYÙRY
+Y\ÜØYÙKšY
+NÈÙ]˜Y
+Y\ÜØYÙK˜ÛÛ[
+NÈHJNÂˆBˆÜ[ÛœËœ\Ú
+È^ˆ	Óø &Ú\š\Ú	Ëİ[Nˆ	Ù\İXİ]™IËÛ”™\ÜÎˆ
+
+HOˆÂˆÛÛœİ[]SÜ[ÛœÎˆ\œ˜^OÈ^ˆİš[™ÎÈİ[OÎˆ	ØØ[˜Ù[	È	Ù\İXİ]™IÎÈÛ”™\ÜÏÎˆ
+
+HOˆ›ÚYOˆHÂˆÈ^ˆ	Ñ˜\X]Y[™[‰Ëİ[Nˆ	Ù\İXİ]™IËÛ”™\ÜÎˆ
+
+HOˆ›ÚY™[[İ™SY\ÜØYÙJY\ÜØYÙK	ÛYIÊHKˆNÂˆYˆ
+Ø[‘[]Q]™\[Û™JH[]SÜ[ÛœËœ\Ú
+È^ˆ	Ò[[XHXÚ[‰Ëİ[Nˆ	Ù\İXİ]™IËÛ”™\ÜÎˆ
+
+HOˆ›ÚY™[[İ™SY\ÜØYÙJY\ÜØYÙK	Ù]™\[Û™IÊHJNÂˆ[]SÜ[ÛœËœ\Ú
+È^ˆ	Ğ™ZÛÜˆZ[\Ú	Ëİ[Nˆ	ØØ[˜Ù[	ÈJNÂˆ[\˜[\
+	ÖX˜\›šHø &Ú\š\Ú	ËØ[‘[]Q]™\[Û™HÈ	ÖX˜\›šH˜\X]Ú^™[ˆ[ÚÚHZÚØ[H\Ú\›ÚØÚY[ˆ[Hø &Ú\š\Ú][ZÚ[‹‰Èˆ	ĞHX˜\ˆ˜\X]Ú^›š[™ÈÚ]›ø &^][™Ú^™[ˆÛXˆ\Ú[˜YK‰Ë[]SÜ[ÛœÊNÂˆHJNÂˆYˆ
+Y\ÜØYÙKš\ÓZ[™JHÜ[ÛœËœ\Ú
+È^ˆ	ÖX˜\ˆ\š^[šHÛø &š\Ú	ËÛ”™\ÜÎˆ
+
+HOˆ›ÚYÚİÓY\ÜØYÙR\İÜJY\ÜØYÙJHJNÂˆ[ÙHÜ[ÛœËœ\Ú
+È^ˆ	Ö[Ü\Ú	Ëİ[Nˆ	ØØ[˜Ù[	ÈJNÂˆ[\˜[\
+	ÖX˜\ˆ[X[\šIË	ÒÙ\˜ZÛH[X[šH[›[™Ë‰ËÜ[ÛœÊNÂˆNÂ‚ˆÛÛœİ\ØY[™Ù[™]XÚY[H\Ş[˜È
+\šNˆİš[™Ëš[S˜[YNˆİš[™ËÛÛ[\Nˆİš[™Ëš[TÚ^™OÎˆ[X™\‹Ûİ\˜ÙQš[OÎˆ›ØŠHOˆÂˆÛÛœİÛÛ™\œØ][Û’YHXİ]™OËšYÂˆYˆ
+XÛÛ™\œØ][Û’Y]XÚY[\ØY[™È›ÚXÙU\ØY[™È™XÛÜ™[™ÔÙ\ÜÚ[ÛˆYYXTÙ[™ØÚÔ™Y‹˜İ\œ™[
+H™]\›ÂˆÛÛœİØY™S˜[YHHš[S˜[YKœ™\XÙJÖ×ÎŠÈŸLWLY—KÙË	×ÉÊKš[J
+KœÛXÙJ
+H	Ø]XÚY[	ÎÂˆYYXTÙ[™ØÚÔ™Y‹˜İ\œ™[HYNÂˆÙ]]XÚY[\ØY[™ÊYJNÂˆHÂˆÛÛœİ\ØYYH]ØZ]\ØYÛÛ[][š]SYYXJ\šKÛÛ[\K[™Yš[™Yš[TÚ^™KÛİ\˜ÙQš[JNÂˆYˆ
+Xİ]™OËšYOOHÛÛ™\œØ][Û’Y
+H™]\›ÂˆÛÛœİY\ÜØYÙHH]ØZ]Ù[™\™Xİ]XÚY[Y\ÜØYÙJÛÛ™\œØ][Û’YØY™S˜[YKÂˆYYXRÙ^Nˆ\ØYY›YYXRÙ^KYYXU\Nˆ\ØYY›YYXU\KYYXTÚ^™Nˆ\ØYYœÚ^™KˆK™]Ñ\™XİY\ÜØYÙRÙ^J
+JNÂˆYˆ
+Xİ]™OËšYOOHÛÛ™\œØ][Û’Y
+HÂˆÙ]Y\ÜØYÙ\Ê
+›İÜÊHOˆ›İÜËœÛÛYJ
+›İÊHOˆ›İËšYOOHY\ÜØYÙKšY
+HÈ›İÜÈˆË‹‹œ›İÜËY\ÜØYÙWJNÂˆ™\]Y\İ[š[X][Û‘œ˜[YJ
+
+HOˆY\ÜØYÙS\İ™Y‹˜İ\œ™[ËœØÜ›ÛÑ[™
+È[š[X]YˆYHJJNÂˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆBˆHØ]Ú
+\œ›ÜŠHÂˆYˆ
+Xİ]™OËšYOOHÛÛ™\œØ][Û’Y
+HÚİÓØØ[^™Y[\
+	Ñ˜^[]X›Üš[XYIË\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	ÔX^]H\š[šXˆÛø &š[™ÉÊNÂˆHš[˜[HÈYYXTÙ[™ØÚÔ™Y‹˜İ\œ™[H˜[ÙNÈÙ]]XÚY[\ØY[™Ê˜[ÙJNÈBˆNÂ‚ˆÛÛœİÚÛÜÙR[XYÙHH\Ş[˜È
+
+HOˆÂˆYˆ
+XXİ]™H]XÚY[\ØY[™È›ÚXÙU\ØY[™È™XÛÜ™[™ÔÙ\ÜÚ[ÛˆYYXTÙ[™ØÚÔ™Y‹˜İ\œ™[
+H™]\›ÂˆHÂˆÛÛœİ™\İ[H]ØZ][XYÙTXÚÙ\‹›][˜Ú[XYÙSXœ˜\P\Ş[˜ÊÈYYXU\\ÎˆÉÚ[XYÙ\É×K[İÜÑY][™Îˆ˜[ÙK]X[]Nˆ™Y™\œ™Y\ÜÙ]™\™\Ù[][Û“[ÙNˆ[XYÙTXÚÙ\‹•RR[XYÙTXÚÙ\”™Y™\œ™Y\ÜÙ]™\™\Ù[][Û“[ÙKÛÛ\]X›HJNÂˆYˆ
+™\İ[˜Ø[˜Ù[Y\™\İ[˜\ÜÙ]ÖÌJH™]\›ÂˆÛÛœİ\ÜÙ]H™\İ[˜\ÜÙ]ÖÌNÂˆÛÛœİ[XYÙU\\ÈHÉÚ[XYÙKÚœYÉË	Ú[XYÙKÜ™ÉË	Ú[XYÙKİÙXœ	×NÂˆÛÛœİš[Q^[œÚ[ÛˆH\ÜÙ]™š[S˜[YOËœÜ]
+	Ë‰ÊKœÜ
+
+OËÓİÙ\Ø\ÙJ
+NÂˆÛÛœİ[™™\œ™Y\HHš[Q^[œÚ[ÛˆOOH	Ü™ÉÈÈ	Ú[XYÙKÜ™ÉÈˆš[Q^[œÚ[ÛˆOOH	İÙXœ	ÈÈ	Ú[XYÙKİÙXœ	ÈˆÉÚœÉË	ÚœYÉ×Kš[˜ÛY\Êš[Q^[œÚ[Ûˆ	ÉÊHÈ	Ú[XYÙKÚœYÉÈˆ	ÉÎÂˆÛÛœİÛÛ[\HH[XYÙU\\Ëš[˜ÛY\Ê\ÜÙ]›Z[YU\H	ÉÊHÈ\ÜÙ]›Z[YU\HHˆ[™™\œ™Y\NÂˆYˆ
+XÛÛ[\JHÈÚİÓØØ[^™Y[\
+	Ô˜\ÛH›Ü›X]IË	Ò”Ë‘È[ÚÚHÑP”˜\ÛH]X›Üš\Ú][ZÚ[‹‰ÊNÈ™]\›ÈBˆÛÛœİ^[œÚ[ÛˆHÛÛ[\HOOH	Ú[XYÙKÜ™ÉÈÈ	Ü™ÉÈˆÛÛ[\HOOH	Ú[XYÙKİÙXœ	ÈÈ	İÙXœ	Èˆ	ÚœÉÎÂˆ]ØZ]\ØY[™Ù[™]XÚY[
+\ÜÙ]\šK\ÜÙ]™š[S˜[YH˜\ÛK‰Ù^[œÚ[ÛŸXÛÛ[\K\ÜÙ]™š[TÚ^™K\ÜÙ]™š[JNÂˆHØ]Ú
+\œ›ÜŠHÈÚİÓØØ[^™Y[\
+	Ô˜\ÛH[›[›XYIË\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	ÑØ[\™^X[šHØÚXˆ›ø &XYIÊNÈBˆNÂ‚ˆÛÛœİÚÛÜÙQØİ[Y[H\Ş[˜È
+
+HOˆÂˆYˆ
+XXİ]™H]XÚY[\ØY[™È›ÚXÙU\ØY[™È™XÛÜ™[™ÔÙ\ÜÚ[ÛˆYYXTÙ[™ØÚÔ™Y‹˜İ\œ™[
+H™]\›ÂˆHÂˆÛÛœİ™\İ[H]ØZ]Øİ[Y[XÚÙ\‹™Ù]Øİ[Y[\Ş[˜ÊÈ\NˆÉØ\XØ][Û‹Ü‰Ë	Ø\XØ][Û‹Û\İÛÜ™	Ë	Ø\XØ][Û‹İ›™›Ü[[›Ü›X]Ë[Ù™šXÙYØİ[Y[ÛÜ™›ØÙ\ÜÚ[™Û[™Øİ[Y[	×KÛÜUĞØXÚQ\™XİÜNˆYK][\Nˆ˜[ÙHJNÂˆYˆ
+™\İ[˜Ø[˜Ù[Y\™\İ[˜\ÜÙ]ÖÌJH™]\›ÂˆÛÛœİ\ÜÙ]H™\İ[˜\ÜÙ]ÖÌNÂˆÛÛœİİÙ\ˆH\ÜÙ]›˜[YKÓİÙ\Ø\ÙJ
+NÂˆÛÛœİ[İÙYØİ[Y[ÈHÉØ\XØ][Û‹Ü‰Ë	Ø\XØ][Û‹Û\İÛÜ™	Ë	Ø\XØ][Û‹İ›™›Ü[[›Ü›X]Ë[Ù™šXÙYØİ[Y[ÛÜ™›ØÙ\ÜÚ[™Û[™Øİ[Y[	×NÂˆÛÛœİ[™™\œ™Y\HHİÙ\‹™[™ÕÚ]
+	Ëœ‰ÊHÈ	Ø\XØ][Û‹Ü‰ÈˆİÙ\‹™[™ÕÚ]
+	Ë™ØÉÊHÈ	Ø\XØ][Û‹Û\İÛÜ™	ÈˆİÙ\‹™[™ÕÚ]
+	Ë™ØŞ	ÊHÈ	Ø\XØ][Û‹İ›™›Ü[[›Ü›X]Ë[Ù™šXÙYØİ[Y[ÛÜ™›ØÙ\ÜÚ[™Û[™Øİ[Y[	Èˆ	ÉÎÂˆÛÛœİÛÛ[\HH[İÙYØİ[Y[Ëš[˜ÛY\Ê\ÜÙ]›Z[YU\H	ÉÊHÈ\ÜÙ]›Z[YU\HHˆ[™™\œ™Y\NÂˆYˆ
+VÉØ\XØ][Û‹Ü‰Ë	Ø\XØ][Û‹Û\İÛÜ™	Ë	Ø\XØ][Û‹İ›™›Ü[[›Ü›X]Ë[Ù™šXÙYØİ[Y[ÛÜ™›ØÙ\ÜÚ[™Û[™Øİ[Y[	×Kš[˜ÛY\ÊÛÛ[\JJHÂˆÚİÓØØ[^™Y[\
+	ÒZš˜]›Ü›X]IË	Ñ˜\X]‹ĞÈ˜HĞÖZš˜]\ˆ]X›Üš[YK‰ÊNÈ™]\›ÂˆBˆ]ØZ]\ØY[™Ù[™]XÚY[
+\ÜÙ]\šK\ÜÙ]›˜[YKÛÛ[\K\ÜÙ]œÚ^™K\ÜÙ]™š[JNÂˆHØ]Ú
+\œ›ÜŠHÈÚİÓØØ[^™Y[\
+	ÒZš˜][›[›XYIË\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	Ñ˜^[šH[›Xˆ›ø &XYIÊNÈBˆNÂ‚ˆÛÛœİİ\›ÚXÙT™XÛÜ™[™ÈH\Ş[˜È
+
+HOˆÂˆYˆ
+XXİ]™HÙ[™[™È›ÚXÙU\ØY[™È™XÛÜ™[™ÔÙ\ÜÚ[ÛˆYYXTÙ[™ØÚÔ™Y‹˜İ\œ™[
+H™]\›ÂˆHÂˆÛÛœİ\›Z\ÜÚ[ÛˆH]ØZ]]Y[Ó[Ù[Kœ™\]Y\İ™XÛÜ™[™Ô\›Z\ÜÚ[ÛœĞ\Ş[˜Ê
+NÂˆYˆ
+\\›Z\ÜÚ[Û‹™Ü˜[Y
+HÈÚİÓØØ[^™Y[\
+	ÓZZÜ›Ù›Ûˆ^Ø]IË	Óİ›Ş›HX˜\ˆ[Şš\ÚXÚ[ˆZZÜ›Ù›Ûˆ^Ø][šH™\š[™Ë‰ÊNÈ™]\›ÈBˆ]ØZ]Ù]]Y[Ó[ÙP\Ş[˜ÊÈ[İÜÔ™XÛÜ™[™ÎˆYK^\Ò[”Ú[[[ÙNˆYHJNÂˆ]ØZ]]Y[Ô™XÛÜ™\‹œ™\\™UÔ™XÛÜ™\Ş[˜Ê
+NÂˆ™XÛÜ™[™ĞÛÛ™\œØ][Û”™Y‹˜İ\œ™[HXİ]™KšYÂˆ]Y[Ô™XÛÜ™\‹œ™XÛÜ™
+È›Ü‘\˜][ÛˆLŒJNÂˆÙ]™XÛÜ™[™ÔÙ\ÜÚ[ÛŠYJNÂˆHØ]Ú
+\œ›ÜŠHÂˆÚİÓØØ[^™Y[\
+	Óİ›Şˆ[Şš[XYIË\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	ÓZZÜ›Ù›Û›šH\ÚØH\Ú\šXˆ›ø &XYIÊNÂˆBˆNÂ‚ˆÛÛœİİÜ[™Ù[™›ÚXÙHH\Ş[˜È
+
+HOˆÂˆÛÛœİÛÛ™\œØ][Û’YH™XÛÜ™[™ĞÛÛ™\œØ][Û”™Y‹˜İ\œ™[ÂˆYˆ
+XÛÛ™\œØ][Û’YXİ]™OËšYOOHÛÛ™\œØ][Û’Y›ÚXÙU\ØY[™ÊHÂˆYˆ
+]Y[Ô™XÛÜ™\‹š\Ô™XÛÜ™[™ÊH]ØZ]]Y[Ô™XÛÜ™\‹œİÜ
+
+K˜Ø]Ú
+
+
+HOˆ[™Yš[™Y
+NÂˆ™XÛÜ™[™ĞÛÛ™\œØ][Û”™Y‹˜İ\œ™[H[ÂˆÙ]™XÛÜ™[™ÔÙ\ÜÚ[ÛŠ˜[ÙJNÂˆ™]\›ÂˆBˆYˆ
+YYXTÙ[™ØÚÔ™Y‹˜İ\œ™[
+H™]\›ÂˆÛÛœİ\˜][Û”ÙXÛÛ™ÈHX]›Z[ŠLŒX]›X^
+X]œ›İ[™
+]Y[Ô™XÛÜ™\‹˜İ\œ™[[YJJJNÂˆYYXTÙ[™ØÚÔ™Y‹˜İ\œ™[HYNÂˆÙ]›ÚXÙU\ØY[™ÊYJNÂˆHÂˆYˆ
+]Y[Ô™XÛÜ™\‹š\Ô™XÛÜ™[™ÊH]ØZ]]Y[Ô™XÛÜ™\‹œİÜ
+
+NÂˆÛÛœİ\šHH]Y[Ô™XÛÜ™\‹\šNÂˆYˆ
+]\šH\˜][Û”ÙXÛÛ™ÈJH›İÈ™]È\œ›ÜŠ	Óİ›Ş›HX˜\ˆYHZ\ÜXH[ÚÚH›ø &ÚˆX^]H[ŞšXˆÛø &š[™Ë‰ÊNÂˆÛÛœİÛÛ[\HH]›Ü›K“ÔÈOOH	İÙX‰ÈÈ	Ø]Y[ËİÙX›IÈˆ	Ø]Y[ËÛ\	ÎÂˆÛÛœİÙX›ØˆH]›Ü›K“ÔÈOOH	İÙX‰ÈÈ]ØZ]
+]ØZ]™]Ú
+\šJJK˜›ØŠ
+Hˆ[™Yš[™YÂˆÛÛœİ\ØYYH]ØZ]\ØYÛÛ[][š]SYYXJ\šKÛÛ[\K[™Yš[™Y[™Yš[™YÙX›ØŠNÂˆYˆ
+Xİ]™OËšYOOHÛÛ™\œØ][Û’Y
+H™]\›ÂˆÛÛœİY\ÜØYÙHH]ØZ]Ù[™\™Xİ›ÚXÙSY\ÜØYÙJÛÛ™\œØ][Û’YÂˆYYXRÙ^Nˆ\ØYY›YYXRÙ^KYYXU\Nˆ\ØYY›YYXU\KYYXTÚ^™Nˆ\ØYYœÚ^™K\˜][Û”ÙXÛÛ™ËˆK™]Ñ\™XİY\ÜØYÙRÙ^J
+JNÂˆYˆ
+Xİ]™OËšYOOHÛÛ™\œØ][Û’Y
+HÂˆÙ]Y\ÜØYÙ\Ê
+›İÜÊHOˆ›İÜËœÛÛYJ
+›İÊHOˆ›İËšYOOHY\ÜØYÙKšY
+HÈ›İÜÈˆË‹‹œ›İÜËY\ÜØYÙWJNÂˆ™\]Y\İ[š[X][Û‘œ˜[YJ
+
+HOˆY\ÜØYÙS\İ™Y‹˜İ\œ™[ËœØÜ›ÛÑ[™
+È[š[X]YˆYHJJNÂˆ›ÚYØYÛÛ™\œØ][ÛœÊYJNÂˆBˆHØ]Ú
+\œ›ÜŠHÂˆYˆ
+Xİ]™OËšYOOHÛÛ™\œØ][Û’Y
+HÚİÓØØ[^™Y[\
+	Óİ›Ş›HX˜\ˆ]X›Üš[XYIË\œ›Üˆ[œİ[˜Ù[Ùˆ\œ›ÜˆÈ\œ›Ü‹›Y\ÜØYÙHˆ	ÔX^]H\š[šXˆÛø &š[™ÉÊNÂˆHš[˜[HÂˆ™XÛÜ™[™ĞÛÛ™\œØ][Û”™Y‹˜İ\œ™[H[ÂˆÙ]™XÛÜ™[™ÔÙ\ÜÚ[ÛŠ˜[ÙJNÂˆÙ]›ÚXÙU\ØY[™Ê˜[ÙJNÂˆYYXTÙ[™ØÚÔ™Y‹˜İ\œ™[H˜[ÙNÂˆ]ØZ]Ù]]Y[Ó[ÙP\Ş[˜ÊÈ[İÜÔ™XÛÜ™[™Îˆ˜[ÙK^\Ò[”Ú[[[ÙNˆYHJK˜Ø]Ú
+
+
+HOˆ[™Yš[™Y
+NÂˆBˆNÂ‚ˆ\ÙQY™™Xİ
+
+
+HOˆÂˆYˆ
+\™XÛÜ™[™ÔÙ\ÜÚ[Ûˆ\™XÛÜ™[™ĞÛÛ™\œØ][Û”™Y‹˜İ\œ™[Xİ]™OËšYOOH™XÛÜ™[™ĞÛÛ™\œØ][Û”™Y‹˜İ\œ™[
+H™]\›ÂˆYˆ
+]Y[Ô™XÛÜ™\‹š\Ô™XÛÜ™[™ÊH›ÚY]Y[Ô™XÛÜ™\‹œİÜ
+
+K˜Ø]Ú
+
+
+HOˆ[™Yš[™Y
+NÂˆ™XÛÜ™[™ĞÛÛ™\œØ][Û”™Y‹˜İ\œ™[H[ÂˆÙ]™XÛÜ™[™ÔÙ\ÜÚ[ÛŠ˜[ÙJNÂˆ›ÚYÙ]]Y[Ó[ÙP\Ş[˜ÊÈ[İÜÔ™XÛÜ™[™Îˆ˜[ÙK^\Ò[”Ú[[[ÙNˆYHJK˜Ø]Ú
+
+
+HOˆ[™Yš[™Y
+NÂˆKØXİ]™OËšY]Y[Ô™XÛÜ™\‹™XÛÜ™[™ÔÙ\ÜÚ[Û—JNÂ‚ˆ\ÙQY™™Xİ
+
+
+HOˆ
+
+HOˆÂˆYˆ
+]Y[Ô™XÛÜ™\‹š\Ô™XÛÜ™[™ÊH›ÚY]Y[Ô™XÛÜ™\‹œİÜ
+
+K˜Ø]Ú
+
+
+HOˆ[™Yš[™Y
+NÂˆ™XÛÜ™[™ĞÛÛ™\œØ][Û”™Y‹˜İ\œ™[H[Âˆ›ÚYÙ]]Y[Ó[ÙP\Ş[˜ÊÈ[İÜÔ™XÛÜ™[™Îˆ˜[ÙK^\Ò[”Ú[[[ÙNˆYHJK˜Ø]Ú
+
+
+HOˆ[™Yš[™Y
+NÂˆKØ]Y[Ô™XÛÜ™\—JNÂ‚ˆÛÛœİ\œÛÛ]˜]\ˆH
+\œÛÛˆ\™Xİ\œÛÛ‹Ú^™HH
+HOˆ
+ˆšY]Èİ[O^ÖÜİ[\Ë˜]˜]\”Ú[ÈÚYˆÚ^™KZYÚˆÚ^™K›Ü™\”˜Y]\ÎˆÚ^™HÈˆW_O‚ˆÜ\œÛÛ‹˜]˜]\•\›ˆÈ[XYÙHÛİ\˜ÙO^ŞÈ\šNˆ\œÛÛ‹˜]˜]\•\›_Hİ[O^ŞÈÚYˆÚ^™KZYÚˆÚ^™K›Ü™\”˜Y]\ÎˆÚ^™HÈˆ_HÏ‚ˆˆšY]Èİ[O^ÖÜİ[\Ë˜]˜]\‘˜[˜XÚËÈÚYˆÚ^™KZYÚˆÚ^™K›Ü™\”˜Y]\ÎˆÚ^™HÈˆW_OØØ[^™Y^İ[O^ÖÜİ[\Ë˜]˜]\’[š]X[È›ÛÚ^™NˆX]›X^
+L‹Ú^™H
+ˆŒ
+HW_OÚ[š]X[Ê\œÛÛ‹™\Ü^S˜[YJ_OÓØØ[^™Y^ÕšY]ÏŸBˆÕšY]Ï‚ˆ
+NÂ‚ˆ™]\›ˆ
+ˆÙ^X›Ø\™]›ÚY[™ÕšY]Èİ[O^Üİ[\ËœØÜ™Y[ŸH™Z]š[Ü^Ô]›Ü›K“ÔÈOOH	Ú[ÜÉÈÈ	ÜY[™ÉÈˆ[™Yš[™YHÙ^X›Ø\™™\XØ[Ù™œÙ]^Ô]›Ü›K“ÔÈOOH	Ú[ÜÉÈÈLˆˆO‚ˆšY]Èİ[O^Üİ[\ËšXY\ŸO‚ˆ™\ÜØX›HÛ”™\ÜÏ^ØXİ]™HÈ
+
+HOˆÙ]Xİ]™J[
+HˆÛ˜XÚßHİ[O^Üİ[\Ë˜˜XÚßHXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[^ØXİ]™HÈ	ÔİZ˜]\ˆ›ø &^]YØHX^]\Ú	Èˆ	ÓÜœXYØIßO‚ˆ[ÛšXÛÛœÈ˜[YO^ØXİ]™HÈ	ØÚ]œ›Û‹X˜XÚÉÈˆ	ØÛÜÙIßHÚ^™O^ÌŒŸHÛÛÜ^ØË^HÏ‚ˆÔ™\ÜØX›O‚ˆØXİ]™HÈ
+ˆ‚ˆÜ\œÛÛ]˜]\ŠXİ]™K›İ\•\Ù\‹Š_BˆšY]Èİ[O^Üİ[\ËšXY\’Y[]_O‚ˆØØ[^™Y^İ[O^Üİ[\Ë]_H[X™\“Ù“[™\Ï^Ì_OØXİ]™K›İ\•\Ù\‹™\Ü^S˜[Y_OÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\Ëœ\œÛÛ’[™_OØXİ]™K›İ\•\Ù\‹\Ù\›˜[Y_OÓØØ[^™Y^‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\ËšXY\Ú]X\šßO[ÛšXÛÛœÈ˜[YOH˜Ú]X˜›KY[\Ù\Ë[İ][™HˆÚ^™O^ÌNHÛÛÜ^ØËœš[X\_HÏÕšY]Ï‚ˆÏ‚ˆ
+Hˆ
+ˆ‚ˆšY]Èİ[O^Üİ[\ËšXY\’Y[]_O‚ˆØØ[^™Y^İ[O^Üİ[\Ë™^YXœ›İßO–‘SQSˆÓÔ‘OÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\Ë]_O–X˜\›\ÓØØ[^™Y^‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\ËšXY\Ú]X\šßO[ÛšXÛÛœÈ˜[YOHœ\\‹\[™HˆÚ^™O^ÌNHÛÛÜ^ØËœš[X\_HÏÕšY]Ï‚ˆÏ‚ˆ
+_BˆÕšY]Ï‚‚ˆØXİ]™HÈ
+ˆ‚ˆšY]Èİ[O^Üİ[\Ë›Y\ÜØYÙ\Ğ\™X_O‚ˆšY]ÈÚ[\‘]™[ÏH››Û™Hˆİ[O^Üİ[\ËØ[\\ŸOÖÖÉÚ\K[İ][™IË	Í	IË	Î	I×KÉÙØ[YKXÛÛ›Û\‹[İ][™IË	Ì	IË	ÌM‰I×KÉÜ[™][İ][™IË	ÍÌ‰IË	ÍÉI×KÉÚX\[İ][™IË	Î	IË	Ì	I×KÉÛ]\ÚXØ[[›İ\Ë[İ][™IË	ÌL‰IË	ÌÎII×KÉÛ[ÛÛ‹[İ][™IË	ÍN	IË	ÌÍ	I×KÉÛXY‹[İ][™IË	Î‰IË	ÍII×KÉÜİ\‹[İ][™IË	ÌÌ	IË	ÍMÉI×KÉØØY™K[İ][™IË	ÍÉIË	ÍÌ‰I×KÉÜ]Ë[İ][™IË	Í	IË	ÍÎ	I×KÉÙÚY[İ][™IË	ÎLIIË	Î	I×KÉÜİ[›K[İ][™IË	Í	IË	ÎLII×WK›X\
+
+Û˜[YKYÜKJOOšY]ÈÙ^O^Ú_Hİ[O^ÖÜİ[\ËØ[\\’XÛÛ‹ÛY›Y\È	Û[X™\ŸIXÜÜ\È	Û[X™\ŸIXW_O[ÛšXÛÛœÈ˜[YO^Û˜[YH\È[_HÚ^™O^ÌHÛÛÜ^Ú\Ñ\šÏÉÈÎPM	Î‰ÈÍPÑLIßHÏÕšY]ÏŠ_OÕšY]Ï‚ˆØÚ]ØY[™È	‰ˆY\ÜØYÙ\Ë›[™İOOHÈXİ]š]R[™XØ]ÜˆÛÛÜ^ØËœš[X\_Hİ[O^ŞÈ›^ˆH_HÏˆˆ
+ˆ›]\İˆ™Y^ÛY\ÜØYÙS\İ™YŸBˆİ[O^Üİ[\Ë›Y\ÜØYÙS\İBˆÛÛ[ÛÛZ[™\”İ[O^ÖÜİ[\Ë›Y\ÜØYÙPÛÛ[Y\ÜØYÙ\Ë›[™İOOH	‰ˆÈ›^Ü›İÎˆHW_Bˆ]O^ÛY\ÜØYÙ\ßBˆÙ^Q^˜XİÜ^ÊY\ÜØYÙJHOˆY\ÜØYÙKšYBˆÙ^X›Ø\™Úİ[\œÚ\İ\ÏHš[™Y‚ˆÙ^X›Ø\™\ÛZ\ÜÓ[ÙO^Ô]›Ü›K“ÔÈOOH	Ú[ÜÉÈÈ	Ú[\˜Xİ]™IÈˆ	ÛÛ‹Y˜YÉßBˆ[š]X[[UÔ™[™\^ÌÌBˆÚ[™İÔÚ^™O^Î_BˆÛ”ØÜ›Û^Ê]™[
+HOˆÂˆÛÛœİÈÛÛ[Ù™œÙ]ÛÛ[Ú^™K^[İ]YX\İ\™[Y[HH]™[›˜]]™Q]™[ÂˆİXÚÕĞ›İÛT™Y‹˜İ\œ™[HÛÛ[Ú^™KšZYÚH
+ÛÛ[Ù™œÙ]H
+È^[İ]YX\İ\™[Y[šZYÚ
+HLŒÂˆ_BˆØÜ›Û]™[›İO^ÌMŸBˆÛÛÛ[Ú^™PÚ[™ÙO^Ê
+HOˆÂˆYˆ
+İXÚÕĞ›İÛT™Y‹˜İ\œ™[
+HY\ÜØYÙS\İ™Y‹˜İ\œ™[ËœØÜ›ÛÑ[™
+È[š[X]Yˆ˜[ÙHJNÂˆ_Bˆ\İ[\PÛÛ\Û™[^ÂˆšY]Èİ[O^Üİ[\Ë™š\œİY\ÜØYÙ_O‚ˆšY]Èİ[O^Üİ[\Ë™š\œİXÛÛŸO[ÛšXÛÛœÈ˜[YOH˜Ú]X˜›KY[\Ù\Ë[İ][™HˆÚ^™O^ÌßHÛÛÜ^ØËœš[X\_HÏÕšY]Ï‚ˆØØ[^™Y^İ[O^Üİ[\Ë™š\œİ]_O”İZ˜]šH›ÜÚ[™ÏÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\Ë™š\œİ[O”Ø[ÛHXˆ[Şš[™È8 %][Ü[İÚHY\™[ˆ›ÜÚ[˜YKÓØØ[^™Y^‚ˆÕšY]Ï‚ˆBˆ™[™\’][O^ÊÈ][NˆY\ÜØYÙHJHOˆ
+ˆšY]Èİ[O^ÖÜİ[\Ë›Y\ÜØYÙT›İËY\ÜØYÙKš\ÓZ[™HÈİ[\Ë›^T›İÈˆİ[\ËZ\”›İ×_O‚ˆ™\ÜØX›HÛ“Û™Ô™\ÜÏ^Ê
+HOˆÚİÓY\ÜØYÙPXİ[ÛœÊY\ÜØYÙJ_H[^SÛ™Ô™\ÜÏ^ÌÍLHİ[O^ÖÜİ[\Ë˜X˜›KY\ÜØYÙKš\ÓZ[™HÈİ[\Ë›^PX˜›Hˆİ[\ËZ\X˜›W_O‚ˆÛY\ÜØYÙKš\Ñ[]YˆÈØØ[^™Y^İ[O^ÖÜİ[\Ë›Y\ÜØYÙU^İ[\Ë™[]YY\ÜØYÙU^Y\ÜØYÙKš\ÓZ[™H	‰ˆİ[\Ë›^SY\ÜØYÙU[YW_OHX˜\ˆø &Ú\š[OÓØØ[^™Y^‚ˆˆY\ÜØYÙK›YYXU\OËœİ\ÕÚ]
+	Ø]Y[ËÉÊBˆÈ›ÚXÙSY\ÜØYÙPX˜›HY\ÜØYÙO^ÛY\ÜØYÙ_HÛÛ™\œØ][Û’Y^ØXİ]™KšYH\ÓZ[™O^ÛY\ÜØYÙKš\ÓZ[™_HÛÛÜœÏ^ØßHİ[\Ï^Üİ[\ßHÏ‚ˆˆY\ÜØYÙK›YYXU\BˆÈ]XÚY[X˜›HY\ÜØYÙO^ÛY\ÜØYÙ_HÛÛ™\œØ][Û’Y^ØXİ]™KšYH\ÓZ[™O^ÛY\ÜØYÙKš\ÓZ[™_HÛÛÜœÏ^ØßHİ[\Ï^Üİ[\ßHÏ‚ˆˆØØ[^™Y^İ[O^ÖÜİ[\Ë›Y\ÜØYÙU^Y\ÜØYÙKš\ÓZ[™H	‰ˆİ[\Ë›^SY\ÜØYÙU^_OÛY\ÜØYÙK˜ÛÛ[OÓØØ[^™Y^ŸBˆšY]Èİ[O^Üİ[\Ë›Y\ÜØYÙSY]_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë›Y\ÜØYÙU[YKY\ÜØYÙKš\ÓZ[™H	‰ˆİ[\Ë›^SY\ÜØYÙU[YW_Oİ[YSX™[
+Y\ÜØYÙK˜Ü™X]Y]
+_OÓØØ[^™Y^‚ˆÛY\ÜØYÙKš\ÑY]Y	‰ˆØØ[^™Y^İ[O^ÖÜİ[\Ë›Y\ÜØYÙU[YKY\ÜØYÙKš\ÓZ[™H	‰ˆİ[\Ë›^SY\ÜØYÙU[YW_OZš\›[™Ø[ÓØØ[^™Y^ŸBˆÛY\ÜØYÙKš\ÓZ[™H	‰ˆ[ÛšXÛÛœÈ˜[YO^ÛY\ÜØYÙKœ™XY]È	ØÚXÚÛX\šËYÛ™IÈˆ	ØÚXÚÛX\šÉßHÚ^™O^ÌMHÛÛÜ^ÛY\ÜØYÙKœ™XY]È	ÈĞMÑŒÑ	Èˆ	Ü™Ø˜JMKMKMKÌŠIßHÏŸBˆÕšY]Ï‚ˆÔ™\ÜØX›O‚ˆÕšY]Ï‚ˆ
+_BˆÏ‚ˆ
+_BˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë˜ÛÛ\ÜÙ\ŸO‚ˆÙY][™ÓY\ÜØYÙRY	‰ˆšY]Èİ[O^Üİ[\Ë™Y][™Ğ˜[›™\ŸOØØ[^™Y^İ[O^Üİ[\Ë™Y][™ÓX™[O–X˜\ˆZš\›[›[ÜYOÓØØ[^™Y^™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆÈÙ]Y][™ÓY\ÜØYÙRY
+[
+NÈÙ]˜Y
+	ÉÊNÈ_HXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[H•Zš\›\ÚšH™ZÛÜˆZ[\Ú[ÛšXÛÛœÈ˜[YOH˜ÛÜÙKXÚ\˜ÛHˆÚ^™O^ÌN_HÛÛÜ^ØËœš[X\_HÏÔ™\ÜØX›OÕšY]ÏŸBˆšY]Èİ[O^Üİ[\Ëš[œ]Ú[O‚ˆ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆ›ÚYÚÛÜÙR[XYÙJ
+_H\ØX›Y^ÜÙ[™[™È›ÚXÙU\ØY[™È]XÚY[\ØY[™È™XÛÜ™[™ÔÙ\ÜÚ[ÛŸHİ[O^Üİ[\Ëš[›™\Xİ[ÛŸHXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[H”˜\ÛH]X›Üš\Ú[ÛšXÛÛœÈ˜[YOHš[XYÙK[İ][™HˆÚ^™O^ÌŒŸHÛÛÜ^ØËœš[X\_HÏÔ™\ÜØX›O‚ˆ^[œ]˜[YO^Ù˜YHÛÚ[™ÙU^^ÜÙ]˜YHXÙZÛ\H–X˜\ˆˆXÙZÛ\•^ÛÛÜ^ØË^]]YHİ[O^Üİ[\Ëš[œ]H][[[™HX^[™İ^ÍHXØÙ\ÜÚXš[]SX™[H–X˜\ˆX]šHˆÏ‚ˆ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆ›ÚYÚÛÜÙQØİ[Y[
+
+_H\ØX›Y^ÜÙ[™[™È›ÚXÙU\ØY[™È]XÚY[\ØY[™È™XÛÜ™[™ÔÙ\ÜÚ[ÛŸHİ[O^Üİ[\Ëš[›™\Xİ[ÛŸHXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[H‘˜^[š\šZİ\š\Ú[ÛšXÛÛœÈ˜[YOH˜]XÚˆÚ^™O^ÌŒßHÛÛÜ^ØË^]]YHÏÔ™\ÜØX›O‚ˆÕšY]Ï‚ˆÜ™XÛÜ™[™ÔÙ\ÜÚ[Ûˆ	‰ˆØØ[^™Y^İ[O^Üİ[\Ëœ™XÛÜ™[™Õ[Y\ŸOÓX]™›ÛÜŠ™XÛÜ™\”İ]K™\˜][Û“Z[\ÈÈŒ
+_NÔİš[™ÊX]™›ÛÜŠ
+™XÛÜ™\”İ]K™\˜][Û“Z[\È	HŒ
+HÈL
+JKœYİ\
+‹	Ì	Ê_OÓØØ[^™Y^ŸBˆÙ˜Yš[J
+HÈ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆ›ÚYÙ[™
+
+_H\ØX›Y^ÜÙ[™[™ßHİ[O^ÖÜİ[\ËœÙ[™]Û‹Ù[™[™È	‰ˆİ[\ËœÙ[™\ØX›Y_HXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[H–X˜\›šH]X›Üš\ÚÜÙ[™[™ÈÈXİ]š]R[™XØ]ÜˆÛÛÜHˆÑ‘‘‘‘‘ˆˆÚ^™OHœÛX[ˆÏˆˆ[ÛšXÛÛœÈ˜[YO^ÙY][™ÓY\ÜØYÙRYÈ	ØÚXÚÛX\šÉÈˆ	ÜÙ[™	ßHÚ^™O^ÌN_HÛÛÜHˆÑ‘‘‘‘‘ˆˆÏŸOÔ™\ÜØX›Oˆˆ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆ™XÛÜ™[™ÔÙ\ÜÚ[ÛˆÈ›ÚYİÜ[™Ù[™›ÚXÙJ
+Hˆ›ÚYİ\›ÚXÙT™XÛÜ™[™Ê
+_H\ØX›Y^ÜÙ[™[™È›ÚXÙU\ØY[™È]XÚY[\ØY[™ßHİ[O^ÖÜİ[\Ë›ÚXÙT™XÛÜ™]Û‹™XÛÜ™[™ÔÙ\ÜÚ[Ûˆ	‰ˆİ[\Ë›ÚXÙT™XÛÜ™Xİ]™K
+Ù[™[™È›ÚXÙU\ØY[™È]XÚY[\ØY[™ÊH	‰ˆÈÜXÚ]NˆHW_HXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[^Ü™XÛÜ™[™ÔÙ\ÜÚ[ÛˆÈ	Óİ›Ş›HX˜\›šH]X›Üš\Ú	Èˆ	Óİ›Ş›HX˜\ˆ[Şš\Ú	ßOİ›ÚXÙU\ØY[™È]XÚY[\ØY[™ÈÈXİ]š]R[™XØ]ÜˆÛÛÜHˆÑ‘‘‘‘‘ˆˆÚ^™OHœÛX[ˆÏˆˆ[ÛšXÛÛœÈ˜[YO^Ü™XÛÜ™[™ÔÙ\ÜÚ[ÛˆÈ
+™XÛÜ™\”İ]Kš\Ô™XÛÜ™[™ÈÈ	ÜİÜ	Èˆ	ÜÙ[™	ÊHˆ	ÛZXÉßHÚ^™O^ÌŒHÛÛÜHˆÑ‘‘‘‘‘ˆˆÏŸOÔ™\ÜØX›OŸBˆÕšY]Ï‚ˆÏ‚ˆ
+Hˆ
+ˆØÜ›ÛšY]Èİ[O^Üİ[\Ë›\İHÛÛ[ÛÛZ[™\”İ[O^Üİ[\Ë›\İÛÛ[HÙ^X›Ø\™Úİ[\œÚ\İ\ÏHš[™Y‚ˆšY]Èİ[O^Üİ[\Ë›\İ[›ßO‚ˆšY]Èİ[O^Üİ[\Ë›\İ[›ĞÛÜ_O‚ˆØØ[^™Y^İ[O^Üİ[\Ë›\İXY[™ßO”İZ˜]\š[™Ú^ÓØØ[^™Y^‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ëİ[[O‚ˆØØ[^™Y^İ[O^Üİ[\Ëİ[[X™\ŸOØÛÛ™\œØ][ÛœË›[™İOÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\Ëİ[X™[O˜Ú]ÓØØ[^™Y^‚ˆÕšY]Ï‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\ËœÙX\˜Ú›ŞO‚ˆ[ÛšXÛÛœÈ˜[YOHœÙX\˜Ú[İ][™HˆÚ^™O^ÌN_HÛÛÜ^ØË^]]YHÏ‚ˆ^[œ]˜[YO^ÜÙX\˜ÚHÛÚ[™ÙU^^ÜÙ]ÙX\˜ÚHXÙZÛ\H’\ÛH[ÚÚHX˜\ˆ›ø &ZXÚHZY\š\ÚˆXÙZÛ\•^ÛÛÜ^ØË^]]YHİ[O^Üİ[\ËœÙX\˜Ú[œ]H™]\›’Ù^U\OHœÙX\˜ÚˆÏ‚ˆÜÙX\˜Ú›[™İˆ	‰ˆ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆÙ]ÙX\˜Ú
+	ÉÊ_H]ÛÜ^ÎHXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[H”ZY\]›šHŞ˜[\Ú[ÛšXÛÛœÈ˜[YOH˜ÛÜÙKXÚ\˜ÛHˆÚ^™O^ÌNHÛÛÜ^ØË^]]YHÏÔ™\ÜØX›OŸBˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\ËœÙXİ[Û’XY\ŸO‚ˆØØ[^™Y^İ[O^Üİ[\ËœÙXİ[Û•]_O“Ş\™ÚHİZ˜]\ÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\ËœÙXİ[Û’[O”Óø &‘ÑÒOÓØØ[^™Y^‚ˆÕšY]Ï‚ˆÛØY[™ÈÈXİ]š]R[™XØ]ÜˆÛÛÜ^ØËœš[X\_Hİ[O^ŞÈX\™Ú[•ÜˆÍH_HÏˆˆØY\œ›ÜˆÈšY]Èİ[O^Üİ[\Ë™[\_OšY]Èİ[O^Üİ[\Ë™[\RXÛÛŸO[ÛšXÛÛœÈ˜[YOH˜ÛİY[Ù™›[™K[İ][™HˆÚ^™O^ÌÌHÛÛÜ^ØËœš[X\_KÏÕšY]ÏØØ[^™Y^İ[O^Üİ[\Ë™[\U]_O–X˜\›\ˆ]ZÛ[›XYOÓØØ[^™Y^ØØ[^™Y^İ[O^Üİ[\Ë™[\U^O’[\›™]šHZÜÚ\šX‹X^]H\š[šXˆÛø &š[™ËÓØØ[^™Y^™\ÜØX›HÛ”™\ÜÏ^Ê
+OO›ÚYØYÛÛ™\œØ][ÛœÊ
+_Hİ[O^Üİ[\Ë˜ÛX\”ÙX\˜ÚOØØ[^™Y^İ[O^Üİ[\Ë˜ÛX\”ÙX\˜Ú^O”X^]H\š[š\ÚÓØØ[^™Y^Ô™\ÜØX›OÕšY]Ïˆˆš[\™YÛÛ™\œØ][ÛœË›X\
+
+ÛÛ™\œØ][ÛŠHOˆ
+ˆ™\ÜØX›HÙ^O^ØÛÛ™\œØ][Û‹šYHİ[O^ÊÈ™\ÜÙYJHOˆÜİ[\Ë˜ÛÛ™\œØ][Û‹™\ÜÙY	‰ˆİ[\Ë˜ÛÛ™\œØ][Û”™\ÜÙY_HÛ”™\ÜÏ^Ê
+HOˆÜ[ÛÛ™\œØ][ÛŠÛÛ™\œØ][ÛŠ_HXØÙ\ÜÚXš[]T›ÛOH˜]Ûˆ‚ˆšY]Èİ[O^Üİ[\Ë˜ÛÛ™\œØ][Û]˜]\ŸO‚ˆÜ\œÛÛ]˜]\ŠÛÛ™\œØ][Û‹›İ\•\Ù\‹M
+_BˆØÛÛ™\œØ][Û‹[œ™XYÛİ[ˆ	‰ˆšY]Èİ[O^Üİ[\Ë[œ™XYİHÏŸBˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë˜ÛÛ™\œØ][Û›Ù_O‚ˆšY]Èİ[O^Üİ[\Ë˜ÛÛ™\œØ][Û•ÜO‚ˆØØ[^™Y^İ[O^Üİ[\Ëœ\œÛÛ“˜[Y_H[X™\“Ù“[™\Ï^Ì_OØÛÛ™\œØ][Û‹›İ\•\Ù\‹™\Ü^S˜[Y_OÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë[YKÛÛ™\œØ][Û‹[œ™XYÛİ[ˆ	‰ˆİ[\Ë[œ™XY[YW_OØÛÛ™\œØ][Û‹›\İY\ÜØYÙHÈÛÛ™\œØ][Û•[YJÛÛ™\œØ][Û‹›\İY\ÜØYÙK˜Ü™X]Y]
+Hˆ	ÉßOÓØØ[^™Y^‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë˜ÛÛ™\œØ][Û›İÛ_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ëœ™]šY]ËÛÛ™\œØ][Û‹[œ™XYÛİ[ˆ	‰ˆİ[\Ë[œ™XY™]šY]×_H[X™\“Ù“[™\Ï^Ì_O‚ˆØÛÛ™\œØ][Û‹›\İY\ÜØYÙOËœÙ[™\’YÈ
+ÛÛ™\œØ][Û‹›\İY\ÜØYÙKœÙ[™\’YOOHÛÛ™\œØ][Û‹›İ\•\Ù\‹šYÈ	ÉÈˆ	ÔÚ^ˆ	ÊHˆ	Éß^ØÛÛ™\œØ][Û‹›\İY\ÜØYÙOË˜ÛÛ[	ÔİZ˜]šH›ÜÚ[™ÉßBˆÓØØ[^™Y^‚ˆØÛÛ™\œØ][Û‹[œ™XYÛİ[ˆ	‰ˆšY]Èİ[O^Üİ[\Ë[œ™XYOØØ[^™Y^İ[O^Üİ[\Ë[œ™XY^OØÛÛ™\œØ][Û‹[œ™XYÛİ[ˆNHÈ	ÎNJÉÈˆÛÛ™\œØ][Û‹[œ™XYÛİ[OÓØØ[^™Y^ÕšY]ÏŸBˆÕšY]Ï‚ˆÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMŸHÛÛÜ^ØË^]]YHÏ‚ˆÔ™\ÜØX›O‚ˆ
+J_BˆÈ[ØY[™È	‰ˆ[ØY\œ›Üˆ	‰ˆš[\™YÛÛ™\œØ][ÛœË›[™İOOH	‰ˆ
+ˆšY]Èİ[O^Üİ[\Ë™[\_O‚ˆšY]Èİ[O^Üİ[\Ë™[\RXÛÛŸO[ÛšXÛÛœÈ˜[YO^ÜÙX\˜ÚÈ	ÜÙX\˜Ú[İ][™IÈˆ	Ü\\‹\[™K[İ][™IßHÚ^™O^ÌÌHÛÛÜ^ØËœš[X\_HÏÕšY]Ï‚ˆØØ[^™Y^İ[O^Üİ[\Ë™[\U]_OÜÙX\˜ÚÈ	ÒXÚ˜\œØHÜ[XYIÈˆ	Ò[HİZ˜]\ˆ[ø &IßOÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\Ë™[\U^OÜÙX\˜ÚÈ	Ğ›ÜÚXHÛø &ˆš[[ˆZY\š[™Ë‰Èˆ	Ô›Ùš[ÜœX[HX˜\ˆ]X›Üš[™Ë‰ßOÓØØ[^™Y^‚ˆÜÙX\˜Ú›[™İˆ	‰ˆ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆÙ]ÙX\˜Ú
+	ÉÊ_Hİ[O^Üİ[\Ë˜ÛX\”ÙX\˜ÚOØØ[^™Y^İ[O^Üİ[\Ë˜ÛX\”ÙX\˜Ú^O”ZY\]›šHŞ˜[\ÚÓØØ[^™Y^Ô™\ÜØX›OŸBˆÕšY]Ï‚ˆ
+_BˆÔØÜ›ÛšY]Ï‚ˆ
+_BˆÒÙ^X›Ø\™]›ÚY[™ÕšY]Ï‚ˆ
+NÂŸB‚™[˜İ[ÛˆXZÙTİ[\ÊÎˆÛÛ[][š]PÛÛÜœË\Ñ\šÎˆ›ÛÛX[ŠHÂˆ™]\›ˆİ[TÚY]˜Ü™X]JÂˆØÜ™Y[ˆÈ›^ˆKZ[’ZYÚˆ˜XÚÙÜ›İ[™ÛÛÜˆË˜˜XÚÙÜ›İ[™KˆXY\ˆÈZ[’ZYÚˆŒ‹›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLY[™ÒÜš^›Û[ˆL‹Y[™ÕÜˆËY[™Ğ›İÛNˆK›Ü™\›İÛUÚYˆİ[TÚY]šZ\›[™UÚY›Ü™\›İÛPÛÛÜˆË˜›Ü™\‹˜XÚÙÜ›İ[™ÛÛÜˆËœİ\™˜XÙHKˆ˜XÚÎˆÈÚYˆÎZYÚˆÎ›Ü™\”˜Y]\ÎˆŒ[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰Ë˜XÚÙÜ›İ[™ÛÛÜˆ	İ˜[œÜ\™[	ÈKˆXY\’Y[]NˆÈ›^ˆKZ[•ÚYˆØ\ˆˆKˆ^YXœ›İÎˆÈÛÛÜˆËœš[X\K›ÛÚ^™NˆLK›ÛÙZYÚˆ	Î	Ë]\”ÜXÚ[™ÎˆKŒHKˆ]NˆÈÛÛÜˆË^›ÛÚ^™NˆN›ÛÙZYÚˆ	ÍÌ	Ë]\”ÜXÚ[™ÎˆLŒˆKˆXY\Ú]X\šÎˆÈÚYˆÎZYÚˆÎ›Ü™\”˜Y]\ÎˆŒ[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰Ë˜XÚÙÜ›İ[™ÛÛÜˆ	İ˜[œÜ\™[	ÈKˆ]˜]\”Ú[ˆÈİ™\™›İÎˆ	ÚY[‰Ë˜XÚÙÜ›İ[™ÛÛÜˆËœİ\™˜XÙQ[]˜]YKˆ]˜]\‘˜[˜XÚÎˆÈ[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰Ë˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÈÈ	ÈÌPŒÍLIÈˆ	ÈÑMQŒ‘IÈKˆ]˜]\’[š]X[ˆÈÛÛÜˆËœš[X\K›ÛÙZYÚˆ	ÎL	ÈKˆ\œÛÛ’[™NˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆL‹X\™Ú[•ÜˆHKˆÚ]ÛÛ^ˆÈ\Ü^Nˆ	Û›Û™IÈKˆÛÛ^XÛÛˆÈÚYˆŒËZYÚˆŒË›Ü™\”˜Y]\Îˆ˜XÚÙÜ›İ[™ÛÛÜˆËœİ\™˜XÙK[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆÛÛ^^ˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆL‹›ÛÙZYÚˆ	ÍŒ	ÈKˆY\ÜØYÙ\Ğ\™XNˆÈ›^ˆKZ[’ZYÚˆÜÚ][Ûˆ	Ü™[]]™IÈKˆY\ÜØYÙS\İˆÈ›^ˆKZ[’ZYÚˆ˜XÚÙÜ›İ[™ÛÛÜˆ	İ˜[œÜ\™[	ÈKˆØ[\\ˆÈ‹‹”İ[TÚY]˜XœÛÛ]Qš[İ™\™›İÎˆ	ÚY[‰ÈKˆØ[\\’XÛÛˆÈÜÚ][Ûˆ	ØXœÛÛ]IËÜXÚ]Nˆ\Ñ\šÈÈŒLˆŒÍHKˆY\ÜØYÙPÛÛ[ˆÈY[™ÒÜš^›Û[ˆLY[™ÕÜˆLY[™Ğ›İÛNˆL‹›^Ü›İÎˆK\İYPÛÛ[ˆ	Ù›^Y[™	ÈKˆY\ÜØYÙT›İÎˆÈÚYˆ	ÌL	IË›^\™Xİ[Ûˆ	Ü›İÉËX\™Ú[›İÛNˆHKˆ^T›İÎˆÈ\İYPÛÛ[ˆ	Ù›^Y[™	ÈKˆZ\”›İÎˆÈ\İYPÛÛ[ˆ	Ù›^\İ\	ÈKˆX˜›NˆÈX^ÚYˆ	Î‰IËY[™ÒÜš^›Û[ˆL‹Y[™ÕÜˆY[™Ğ›İÛNˆ‹›Ü™\”˜Y]\ÎˆNKˆ^PX˜›NˆÈ˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÈÈ	ÈÍL	Èˆ	ÈÑÑQ‘IË›Ü™\›İÛTšYÚ˜Y]\ÎˆHKˆZ\X˜›NˆÈ˜XÚÙÜ›İ[™ÛÛÜˆËœİ\™˜XÙQ[]˜]Y›Ü™\•ÚYˆK›Ü™\ÛÛÜˆË˜›Ü™\‹›Ü™\›İÛSY˜Y]\ÎˆHKˆY\ÜØYÙU^ˆÈÛÛÜˆË^›ÛÚ^™NˆM‹[™RZYÚˆŒˆKˆ[]YY\ÜØYÙU^ˆÈ›Ûİ[Nˆ	Ú][XÉËÜXÚ]NˆKˆY][™Ğ˜[›™\ˆÈÜÚ][Ûˆ	ØXœÛÛ]IË›İÛNˆ	ÌL	IËYˆM‹šYÚˆM‹Z[’ZYÚˆÍY[™ÒÜš^›Û[ˆL‹›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰Ë›Ü™\•ÜY˜Y]\ÎˆL‹›Ü™\•ÜšYÚ˜Y]\ÎˆL‹˜XÚÙÜ›İ[™ÛÛÜˆËœİ\™˜XÙQ[]˜]Y›Ü™\•ÚYˆK›Ü™\ÛÛÜˆË™Û\ÜĞ›Ü™\ˆKˆY][™ÓX™[ˆÈÛÛÜˆËœš[X\K›ÛÚ^™NˆL‹›ÛÙZYÚˆ	Î	ÈKˆ^SY\ÜØYÙU^ˆÈÛÛÜˆ\Ñ\šÈÈ	ÈÑ‘‘‘‘‘‰Èˆ	ÈÌMÌÌÍIÈKˆY\ÜØYÙSY]NˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	Ù›^Y[™	ËØ\ˆX\™Ú[•ÜˆHKˆY\ÜØYÙU[YNˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆLHKˆ^SY\ÜØYÙU[YNˆÈÛÛÜˆ\Ñ\šÈÈ	Ü™Ø˜JMKMKMKÍŠIÈˆ	ÈÍMMÌNIÈKˆš\œİY\ÜØYÙNˆÈ›^ˆK[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ËY[™ÒÜš^›Û[ˆY[™Õ™\XØ[ˆHKˆš\œİXÛÛˆÈÚYˆZYÚˆ›Ü™\”˜Y]\ÎˆŒ‹[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰Ë˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÈÈ	Ü™Ø˜JMMŒM‹MKŒM
+IÈˆ	Ü™Ø˜JL‹L‹MKŒJIÈKˆš\œİ]NˆÈÛÛÜˆË^›ÛÚ^™NˆMË›ÛÙZYÚˆ	ÎL	ËX\™Ú[•ÜˆMHKˆš\œİ[ˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆM[™RZYÚˆŒ^[YÛˆ	ØÙ[\‰ËX\™Ú[•ÜˆˆKˆÛÛ\ÜÙ\ˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	Ù›^Y[™	ËØ\ˆËY[™ÒÜš^›Û[ˆKY[™ÕÜˆËY[™Ğ›İÛNˆ]›Ü›K“ÔÈOOH	Ú[ÜÉÈÈHˆË›Ü™\•ÜÚYˆİ[TÚY]šZ\›[™UÚY›Ü™\•ÜÛÛÜˆË˜›Ü™\‹˜XÚÙÜ›İ[™ÛÛÜˆËœİ\™˜XÙK›^Úš[šÎˆKˆ[œ]Ú[ˆÈ›^ˆKZ[•ÚYˆZ[’ZYÚˆX^ZYÚˆLM‹›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë›Ü™\”˜Y]\ÎˆŒËY[™ÒÜš^›Û[ˆ‹˜XÚÙÜ›İ[™ÛÛÜˆËš[œ]›Ü™\•ÚYˆK›Ü™\ÛÛÜˆË˜›Ü™\ˆKˆ[›™\Xİ[ÛˆÈÚYˆÍZYÚˆÎ[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆ[œ]ˆÈ›^ˆKZ[•ÚYˆZ[’ZYÚˆÎX^ZYÚˆLY[™ÒÜš^›Û[ˆKY[™Õ™\XØ[ˆÛÛÜˆË^›ÛÚ^™NˆM‹[™RZYÚˆŒHKˆ]XÚ]ÛˆÈÚYˆÍ‹ZYÚˆ›Ü™\”˜Y]\ÎˆŒ[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰Ë˜XÚÙÜ›İ[™ÛÛÜˆ	İ˜[œÜ\™[	ÈKˆ[XYÙP]XÚY[ˆÈÚYˆŒŒX^ÚYˆ	ÌL	IËØ\ˆˆKˆ]XÚY[[XYÙNˆÈÚYˆŒŒZYÚˆMÌ›Ü™\”˜Y]\ÎˆM˜XÚÙÜ›İ[™ÛÛÜˆËœİ\™˜XÙQ[]˜]YKˆ]XÚY[ØY[™ÎˆÈÚYˆŒŒZYÚˆLÌ[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆ]XÚY[˜[YNˆÈÛÛÜˆË^›ÛÚ^™NˆL‹›ÛÙZYÚˆ	ÍÌ	ÈKˆØİ[Y[]XÚY[ˆÈZ[•ÚYˆŒKX^ÚYˆŒ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLKˆØİ[Y[XÛÛˆÈÚYˆ‹ZYÚˆ‹›Ü™\”˜Y]\ÎˆL‹˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÈÈ	Ü™Ø˜JMMŒM‹MKŒM
+IÈˆ	Ü™Ø˜JL‹L‹MKŒJIË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆØİ[Y[XÛÛ“Z[™NˆÈ˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JMKMKMKŒN
+IÈKˆØİ[Y[ÛÜNˆÈ›^ˆKZ[•ÚYˆØ\ˆKˆØİ[Y[\NˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆL›ÛÙZYÚˆ	ÍÌ	ÈKˆ›ÚXÙT™XÛÜ™]ÛˆÈÚYˆZYÚˆ›Ü™\”˜Y]\ÎˆŒ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌÌÎLPÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰Ë›^Úš[šÎˆKˆ›ÚXÙT™XÛÜ™Xİ]™NˆÈ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÑÍMM‰ÈKˆ™XÛÜ™[™Õ[Y\ˆÈÛÛÜˆ	ÈÑÍMM‰Ë›ÛÚ^™NˆL‹›ÛÙZYÚˆ	Î	Ë[YÛ”Ù[ˆ	ØÙ[\‰ÈKˆ›ÚXÙSY\ÜØYÙNˆÈZ[•ÚYˆNL›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLKˆ›ÚXÙT^NˆÈÚYˆÍ‹ZYÚˆÍ‹›Ü™\”˜Y]\ÎˆN[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰Ë˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÈÈ	Ü™Ø˜JMMŒM‹MKŒMŠIÈˆ	Ü™Ø˜JL‹L‹MKŒLŠIÈKˆ›ÚXÙT^SZ[™NˆÈ˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JMKMKMKŒŠIÈKˆ›ÚXÙU˜XÚÕÜ˜\ˆÈ›^ˆKØ\ˆHKˆ›ÚXÙU˜XÚÎˆÈZYÚˆ›Ü™\”˜Y]\ÎˆË˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÈÈ	Ü™Ø˜JMKMKMKŒŠIÈˆ	Ü™Ø˜JŒŒŒMŠIËİ™\™›İÎˆ	ÚY[‰ÈKˆ›ÚXÙT›ÙÜ™\ÜÎˆÈZYÚˆ›Ü™\”˜Y]\ÎˆË˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌÌÎLPÉÈKˆ›ÚXÙQ\˜][ÛˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆL›ÛÙZYÚˆ	ÍÌ	ÈKˆÙ[™]ÛˆÈÚYˆZYÚˆ›Ü™\”˜Y]\ÎˆŒ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌÌÎLPÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ËÚYİÓÜXÚ]Nˆ[]˜][Ûˆ›^Úš[šÎˆKˆÙ[™\ØX›YˆÈÜXÚ]Nˆ‹ÚYİÓÜXÚ]NˆKˆ\İˆÈ›^ˆHKˆ\İÛÛ[ˆÈY[™ÒÜš^›Û[ˆMËY[™ÕÜˆŒKY[™Ğ›İÛNˆLÌKˆ\İ[›ÎˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰ËX\™Ú[›İÛNˆNKˆ\İ[›ĞÛÜNˆÈ›^ˆKØ\ˆKˆ\İXY[™ÎˆÈÛÛÜˆË^›ÛÚ^™NˆNK›ÛÙZYÚˆ	ÎL	Ë]\”ÜXÚ[™ÎˆLKˆ\İİXšXY[™ÎˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆMKˆİ[[ˆÈZ[•ÚYˆNZYÚˆÎ›Ü™\”˜Y]\ÎˆMY[™ÒÜš^›Û[ˆL›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ËØ\ˆK˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÈÈ	Ü™Ø˜JMMŒM‹MKŒM
+IÈˆ	Ü™Ø˜JL‹L‹MKŒJIË›Ü™\•ÚYˆK›Ü™\ÛÛÜˆË™Û\ÜĞ›Ü™\ˆKˆİ[[X™\ˆÈÛÛÜˆËœš[X\K›ÛÚ^™NˆM›ÛÙZYÚˆ	ÎL	ÈKˆİ[X™[ˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆL‹›ÛÙZYÚˆ	ÍŒ	ÈKˆÙX\˜Ú›ŞˆÈZ[’ZYÚˆK›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLY[™ÒÜš^›Û[ˆM›Ü™\”˜Y]\ÎˆM‹˜XÚÙÜ›İ[™ÛÛÜˆËœİ\™˜XÙK›Ü™\•ÚYˆK›Ü™\ÛÛÜˆË™Û\ÜĞ›Ü™\ˆKˆÙX\˜Ú[œ]ˆÈ›^ˆKZ[•ÚYˆZYÚˆËÛÛÜˆË^›ÛÚ^™NˆMKˆÙXİ[Û’XY\ˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰ËX\™Ú[•ÜˆKX\™Ú[›İÛNˆLKˆÙXİ[Û•]NˆÈÛÛÜˆË^›ÛÚ^™NˆMK›ÛÙZYÚˆ	ÍÌ	ÈKˆÙXİ[Û’[ˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆLK›ÛÙZYÚˆ	ÍÌ	Ë]\”ÜXÚ[™ÎˆKˆÛÛ™\œØ][ÛˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆL‹Y[™ÒÜš^›Û[ˆLËY[™Õ™\XØ[ˆMX\™Ú[›İÛNˆL›Ü™\”˜Y]\ÎˆŒË˜XÚÙÜ›İ[™ÛÛÜˆËœİ\™˜XÙK›Ü™\•ÚYˆK›Ü™\ÛÛÜˆË™Û\ÜĞ›Ü™\ˆKˆÛÛ™\œØ][Û”™\ÜÙYˆÈÜXÚ]NˆÎ˜[œÙ›Ü›NˆŞÈØØ[NˆNLˆWHKˆÛÛ™\œØ][Û]˜]\ˆÈÜÚ][Ûˆ	Ü™[]]™IÈKˆ[œ™XYİˆÈÜÚ][Ûˆ	ØXœÛÛ]IËšYÚˆÜˆÚYˆLËZYÚˆLË›Ü™\”˜Y]\ÎˆË˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌÍPÎNPIË›Ü™\•ÚYˆ‹›Ü™\ÛÛÜˆËœİ\™˜XÙHKˆÛÛ™\œØ][Û›ÙNˆÈ›^ˆKZ[•ÚYˆKˆÛÛ™\œØ][Û•ÜˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰ËØ\ˆKˆÛÛ™\œØ][Û›İÛNˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆX\™Ú[•ÜˆˆKˆ\œÛÛ“˜[YNˆÈÛÛÜˆË^›ÛÚ^™NˆMK›ÛÙZYÚˆ	ÍÌ	Ë›^ˆHKˆ[YNˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆL‹›ÛÙZYÚˆ	ÍŒ	ÈKˆ[œ™XY[YNˆÈÛÛÜˆËœš[X\K›ÛÙZYÚˆ	Î	ÈKˆ™]šY]ÎˆÈ›^ˆKÛÛÜˆË^]]Y›ÛÚ^™NˆLÈKˆ[œ™XY™]šY]ÎˆÈÛÛÜˆË^›ÛÙZYÚˆ	ÍÌ	ÈKˆ[œ™XYˆÈZ[•ÚYˆŒKZYÚˆŒKY[™ÒÜš^›Û[ˆ‹›Ü™\”˜Y]\ÎˆLK[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰Ë˜XÚÙÜ›İ[™ÛÛÜˆËœš[X\HKˆ[œ™XY^ˆÈÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ë›ÛÚ^™NˆLK›ÛÙZYÚˆ	Î	ÈKˆ[\NˆÈ[YÛ’][\Îˆ	ØÙ[\‰ËY[™ÒÜš^›Û[ˆÌY[™ÕÜˆMY[™Ğ›İÛNˆÍˆKˆ[\RXÛÛˆÈÚYˆÌ‹ZYÚˆÌ‹›Ü™\”˜Y]\ÎˆK[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰Ë˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÈÈ	Ü™Ø˜JMMŒM‹MKŒM
+IÈˆ	Ü™Ø˜JL‹L‹MKŒJIË›Ü™\•ÚYˆK›Ü™\ÛÛÜˆË™Û\ÜĞ›Ü™\ˆKˆ[\U]NˆÈÛÛÜˆË^›ÛÚ^™NˆMË›ÛÙZYÚˆ	Î	ËX\™Ú[•ÜˆMˆKˆ[\U^ˆÈÛÛÜˆË^]]Y›ÛÚ^™NˆM[™RZYÚˆŒ^[YÛˆ	ØÙ[\‰ËX\™Ú[•ÜˆÈKˆÛX\”ÙX\˜ÚˆÈX\™Ú[•ÜˆM‹Y[™ÒÜš^›Û[ˆM‹Y[™Õ™\XØ[ˆL›Ü™\”˜Y]\ÎˆL‹˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÈÈ	Ü™Ø˜JLÎKL‹‹ŒMÊIÈˆ	Ü™Ø˜JLÎKL‹‹ŒJIÈKˆÛX\”ÙX\˜Ú^ˆÈÛÛÜˆËœš[X\K›ÛÚ^™NˆLË›ÛÙZYÚˆ	ÍÌ	ÈKˆJNÂŸB

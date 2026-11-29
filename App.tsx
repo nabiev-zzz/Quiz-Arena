@@ -1,1465 +1,490 @@
-import { LocalizedText, LocalizedTextInput, translateText } from './src/i18n/LocalizedText';
-
-import { useEffect, useRef, useState } from 'react';
-import Animated, {
-  useAnimatedScrollHandler,
-  useSharedValue,
-  withSpring,
-  FadeInDown,
-} from 'react-native-reanimated';
-import * as SplashScreen from 'expo-splash-screen';
-import * as Updates from 'expo-updates';
-import { StatusBar } from 'expo-status-bar';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  Modal,
-  StyleSheet,
-  Text as NativeText,
-  View,
-  Pressable,
-  TextInput as NativeTextInput,
-} from 'react-native';
-import {
-  SafeAreaProvider,
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
-import { subjects as learningSubjects } from './src/data/subjects';
-import { getDailyTasks, claimDailyTask, type DailyTask } from './src/services/dailyTasksService';
-import { getNotifications, markNotificationRead } from './src/services/notificationsService';
-
-import LearnScreen from './src/screens/LearnScreen';
-import DailyTasksScreen from './src/screens/DailyTasksScreen';
-import DocumentQuizScreen from './src/screens/DocumentQuizScreen';
-import SmartPracticeScreen from './src/screens/SmartPracticeScreen';
-import QuizScreen from './src/screens/QuizScreen';
-import AiTutorScreen from './src/screens/AiTutorScreen';
-import SupportHomeScreen from './src/screens/SupportHomeScreen';
-import SupportChatScreen from './src/screens/SupportChatScreen';
-import ProfileScreen from './src/screens/ProfileScreen';
-import ZcTransactionsScreen from './src/screens/ZcTransactionsScreen';
-import ShopScreen from './src/screens/ShopScreen';
-import CosmeticCollectionScreen from './src/screens/CosmeticCollectionScreen';
-import ProfileEditScreen from './src/screens/ProfileEditScreen';
-import PublicProfileScreen from './src/screens/PublicProfileScreen';
-import DiscoverUsersScreen from './src/screens/DiscoverUsersScreen';
-import CommunityScreen from './src/screens/CommunityScreen';
-import DirectMessagesScreen from './src/screens/DirectMessagesScreen';
-import BattleScreen from './src/screens/BattleScreen';
-import SettingsScreen from './src/screens/SettingsScreen';
-import PremiumScreen from './src/screens/PremiumScreen';
-import QaAdminScreen from './src/screens/QaAdminScreen';
-import LoginScreen from './src/screens/auth/LoginScreen';
-import RegisterScreen from './src/screens/auth/RegisterScreen';
-import TelegramRegistrationScreen from './src/screens/auth/TelegramRegistrationScreen';
-
-import { AuthProvider, useAuth } from './src/context/AuthContext';
-import {
-  AppSettingsProvider,
-  useAppSettings,
-} from './src/context/AppSettingsContext';
-
-import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
-import LiquidDock, { type LiquidDockItem } from './src/components/LiquidDock';
-import Snowfall from './src/components/Snowfall';
-// @ts-ignore Keep the animated splash as the requested plain JavaScript component.
-import AnimatedSplash from './src/components/AnimatedSplash';
-
-void SplashScreen.preventAutoHideAsync().catch(() => undefined);
-
-import type { Subject, Topic } from './src/types';
-
-type Tab = 'home' | 'learn' | 'battle' | 'ranking' | 'profile' | 'tutor';
-
-const navigation: LiquidDockItem[] = [
-  { id: 'home', icon: 'home-outline', activeIcon: 'home', label: 'Bosh' },
-  { id: 'learn', icon: 'book-outline', activeIcon: 'book', label: 'Darslar' },
-  { id: 'battle', icon: 'flash-outline', activeIcon: 'flash', label: 'Battle' },
-  { id: 'ranking', icon: 'trophy-outline', activeIcon: 'trophy', label: 'Reyting' },
-  { id: 'profile', icon: 'person-outline', activeIcon: 'person', label: 'Profil' },
-];
-
-function AppContent() {
-  const {
-    user,
-    loading,
-    refreshUser,
-    login,
-    register,
-    requestEmailVerification,
-    verifyEmail,
-    requestEmailPasswordReset,
-    resetEmailPassword,
-    startGoogleLogin,
-    createTelegramRegistration,
-    verifyTelegramRegistration,
-    completeTelegramRegistration,
-  } = useAuth();
-  const { theme, language, ready } = useAppSettings();
-  const insets = useSafeAreaInsets();
-  const { tokens, isLiquidGlass } = useTheme();
-  const otaCheckStarted = useRef(false);
-
-  useEffect(() => {
-    if (!ready || otaCheckStarted.current || !Updates.isEnabled) return;
-    let active = true;
-
-    const checkForAppUpdate = async () => {
-      try {
-        const result = await Updates.checkForUpdateAsync();
-        if (!active || !result.isAvailable) return;
-        const copy = language === 'ru'
-          ? { title: 'Ğ”Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ¾ Ğ¾Ğ±Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ğµ', body: 'Ğ”Ğ»Ñ QUIZ ARENA Ğ´Ğ¾ÑÑ‚ÑƒĞ¿Ğ½Ğ° Ğ½Ğ¾Ğ²Ğ°Ñ Ğ²ĞµÑ€ÑĞ¸Ñ. ĞĞ±Ğ½Ğ¾Ğ²Ğ¸Ñ‚ÑŒ Ğ¿Ñ€Ğ¸Ğ»Ğ¾Ğ¶ĞµĞ½Ğ¸Ğµ ÑĞµĞ¹Ñ‡Ğ°Ñ?', update: 'ĞĞ±Ğ½Ğ¾Ğ²Ğ¸Ñ‚ÑŒ', later: 'ĞŸĞ¾Ğ·Ğ¶Ğµ', downloading: 'Ğ—Ğ°Ğ³Ñ€ÑƒĞ·ĞºĞ° Ğ¾Ğ±Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ñâ€¦', ready: 'ĞĞ±Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ğµ Ğ·Ğ°Ğ³Ñ€ÑƒĞ¶ĞµĞ½Ğ¾. ĞŸĞµÑ€ĞµĞ·Ğ°Ğ¿ÑƒÑÑ‚Ğ¸Ñ‚ÑŒ Ğ¿Ñ€Ğ¸Ğ»Ğ¾Ğ¶ĞµĞ½Ğ¸Ğµ?', restart: 'ĞŸĞµÑ€ĞµĞ·Ğ°Ğ¿ÑƒÑÑ‚Ğ¸Ñ‚ÑŒ', error: 'ĞĞµ ÑƒĞ´Ğ°Ğ»Ğ¾ÑÑŒ Ğ·Ğ°Ğ³Ñ€ÑƒĞ·Ğ¸Ñ‚ÑŒ Ğ¾Ğ±Ğ½Ğ¾Ğ²Ğ»ĞµĞ½Ğ¸Ğµ. ĞŸĞ¾Ğ¿Ñ€Ğ¾Ğ±ÑƒĞ¹Ñ‚Ğµ Ğ¿Ğ¾Ğ·Ğ¶Ğµ.' }
-          : language === 'en'
-            ? { title: 'Update available', body: 'A new QUIZ ARENA update is ready. Would you like to update now?', update: 'Update', later: 'Later', downloading: 'Downloading updateâ€¦', ready: 'Update downloaded. Restart the app now?', restart: 'Restart now', error: 'Could not download the update. Please try again later.' }
-            : { title: 'Yangi versiya mavjud', body: 'QUIZ ARENA uchun sinov yangilanishi tayyor. Yangilash tugmasi orqali oâ€˜rnating.', update: 'Yangilash', later: 'Keyinroq', downloading: 'Yangilanish yuklanmoqdaâ€¦', ready: 'Yangilanish yuklandi. Ilovani qayta ochamizmi?', restart: 'Hozir qayta ochish', error: 'Yangilanishni yuklab boâ€˜lmadi. Keyinroq urinib koâ€˜ring.' };
-
-        Alert.alert(copy.title, copy.body, [
-          { text: copy.later, style: 'cancel' },
-          {
-            text: copy.update,
-            onPress: () => {
-              void (async () => {
-                try {
-                  const downloaded = await Updates.fetchUpdateAsync();
-                  if (!active || !downloaded.isNew) return;
-                  Alert.alert(copy.title, copy.ready, [
-                    { text: copy.later, style: 'cancel' },
-                    { text: copy.restart, onPress: () => { void Updates.reloadAsync(); } },
-                  ]);
-                } catch {
-                  if (active) Alert.alert(copy.title, copy.error);
-                }
-              })();
-            },
-          },
-        ]);
-      } catch {
-        // OTA checks are optional; network/update-service issues must not block app startup.
-      }
-    };
-
-    const timer = setTimeout(() => {
-      if (!active || otaCheckStarted.current) return;
-      otaCheckStarted.current = true;
-      void checkForAppUpdate();
-    }, 1800);
-    return () => { active = false; clearTimeout(timer); };
-  }, [ready, language]);
-
-  const dockStretch = useSharedValue(0);
-  const lastDockScrollY = useSharedValue(0);
-  const seenAdminNoticeIds = useRef<Set<string>>(new Set());
-  const dockScrollHandler = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      const nextY = event.contentOffset.y;
-      const delta = nextY - lastDockScrollY.value;
-      lastDockScrollY.value = nextY;
-      dockStretch.value = withSpring(
-        Math.max(-1, Math.min(1, delta / 30)),
-        { damping: 11, stiffness: 160, mass: 0.7 },
-      );
-    },
-    onEndDrag: () => {
-      dockStretch.value = withSpring(0, { damping: 11, stiffness: 160, mass: 0.7 });
-    },
-    onMomentumEnd: () => {
-      dockStretch.value = withSpring(0, { damping: 11, stiffness: 160, mass: 0.7 });
-    },
-  });
-
-  const isDark = theme === 'dark';
-  const [homeDailyTasks, setHomeDailyTasks] = useState<DailyTask[]>([]);
-  const homeDailyDateRef = useRef('');
-  const [homeDailyLoading, setHomeDailyLoading] = useState(false);
-
-  const loadHomeDailyTasks = async () => {
-    if (!user) return;
-    setHomeDailyLoading(true);
-    try {
-      const result = await getDailyTasks();
-      setHomeDailyTasks(result.tasks);
-      homeDailyDateRef.current = result.date;
-    } catch {
-      // Keep the home screen usable if the daily-task service is temporarily unavailable.
-    } finally {
-      setHomeDailyLoading(false);
-    }
-  };
-
-  const [tab, setTab] = useState<Tab>('home');
-  const [authScreen, setAuthScreen] = useState<'login' | 'register' | 'telegram'>('login');
-  const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
-  const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
-  const [showSettings, setShowSettings] = useState(false);
-  const [showCosmeticCollection, setShowCosmeticCollection] = useState(false);
-  const [showProfileEdit, setShowProfileEdit] = useState(false);
-  const [showZcTransactions, setShowZcTransactions] = useState(false);
-  const [showNavigationDrawer, setShowNavigationDrawer] = useState(false);
-  const [showDailyTasks, setShowDailyTasks] = useState(false);
-  const [supportScreen, setSupportScreen] = useState<'home' | 'chat' | null>(null);
-  const [supportInitialPrompt, setSupportInitialPrompt] = useState('');
-  const [showPremium, setShowPremium] = useState(false);
-  const [showDocumentQuiz, setShowDocumentQuiz] = useState(false);
-  const [showSmartPractice, setShowSmartPractice] = useState(false);
-  const [showShop, setShowShop] = useState(false);
-  const [showQaAdmin, setShowQaAdmin] = useState(false);
-  const [selectedPublicUsername, setSelectedPublicUsername] = useState<string | null>(null);
-  const [directMessageTargetId, setDirectMessageTargetId] = useState<string | null>(null);
-  const [directMessageReturnTo, setDirectMessageReturnTo] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-
-  useEffect(() => {
-    if (tab !== 'home' || !user) return;
-    void loadHomeDailyTasks();
-    const refreshAtDayChange = setInterval(() => {
-      const tashkentDate = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit',
-      }).format(new Date());
-      if (homeDailyDateRef.current && tashkentDate !== homeDailyDateRef.current) void loadHomeDailyTasks();
-    }, 60_000);
-    return () => clearInterval(refreshAtDayChange);
-  }, [tab, user?.id]);
+zv›•çZ[\ÜÈØØ[^™Y^ØØ[^™Y^[œ]˜[œÛ]U^Hœ›ÛH	Ë‹ÜÜ˜ËÚLN‹ÓØØ[^™Y^	ÎÂ‚š[\ÜÈ\ÙQY™™Xİ\ÙT™Y‹\ÙTİ]HHœ›ÛH	Ü™XXİ	ÎÂš[\Ü[š[X]YÂˆ\ÙP[š[X]YØÜ›Û[™\‹ˆ\ÙTÚ\™Y˜[YKˆÚ]Üš[™Ëˆ˜YR[‘İÛ‹ŸHœ›ÛH	Ü™XXİ[˜]]™K\™X[š[X]Y	ÎÂš[\Ü
+ˆ\ÈÜ\ÚØÜ™Y[ˆœ›ÛH	Ù^Ë\Ü\Ú\ØÜ™Y[‰ÎÂš[\Ü
+ˆ\È\]\Èœ›ÛH	Ù^Ë]\]\ÉÎÂš[\ÜÈİ]\Ğ˜\ˆHœ›ÛH	Ù^Ë\İ]\ËX˜\‰ÎÂš[\ÜÂˆXİ]š]R[™XØ]Ü‹ˆ[\ˆ[XYÙKˆ[Ù[ˆİ[TÚY]ˆ^\È˜]]™U^ˆšY]Ëˆ™\ÜØX›Kˆ^[œ]\È˜]]™U^[œ]ŸHœ›ÛH	Ü™XXİ[˜]]™IÎÂš[\ÜÂˆØY™P\™XT›İšY\‹ˆØY™P\™XUšY]Ëˆ\ÙTØY™P\™XR[œÙ]ËŸHœ›ÛH	Ü™XXİ[˜]]™K\ØY™KX\™XKXÛÛ^	ÎÂš[\ÜÈ[ÛšXÛÛœÈHœ›ÛH	Ğ^Ëİ™XİÜ‹ZXÛÛœÉÎÂš[\ÜÈ›\•šY]ÈHœ›ÛH	Ù^ËX›\‰ÎÂš[\ÜÈİXš™XİÈ\ÈX\›š[™ÔİXš™XİÈHœ›ÛH	Ë‹ÜÜ˜ËÙ]KÜİXš™XİÉÎÂš[\ÜÈÙ]Z[U\ÚÜËÛZ[QZ[U\ÚË\HZ[U\ÚÈHœ›ÛH	Ë‹ÜÜ˜ËÜÙ\šXÙ\ËÙZ[U\ÚÜÔÙ\šXÙIÎÂš[\ÜÈÙ]›İYšXØ][ÛœËX\šÓ›İYšXØ][Û”™XYHœ›ÛH	Ë‹ÜÜ˜ËÜÙ\šXÙ\ËÛ›İYšXØ][ÛœÔÙ\šXÙIÎÂ‚š[\ÜX\›”ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÓX\›”ØÜ™Y[‰ÎÂš[\ÜZ[U\ÚÜÔØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÑZ[U\ÚÜÔØÜ™Y[‰ÎÂš[\ÜØİ[Y[]Z^”ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÑØİ[Y[]Z^”ØÜ™Y[‰ÎÂš[\ÜÛX\˜XİXÙTØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔÛX\˜XİXÙTØÜ™Y[‰ÎÂš[\Ü]Z^”ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔ]Z^”ØÜ™Y[‰ÎÂš[\ÜZU]Ü”ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËĞZU]Ü”ØÜ™Y[‰ÎÂš[\Üİ\ÜÛYTØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔİ\ÜÛYTØÜ™Y[‰ÎÂš[\Üİ\ÜÚ]ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔİ\ÜÚ]ØÜ™Y[‰ÎÂš[\Ü›Ùš[TØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔ›Ùš[TØÜ™Y[‰ÎÂš[\Ü˜Õ˜[œØXİ[ÛœÔØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÖ˜Õ˜[œØXİ[ÛœÔØÜ™Y[‰ÎÂš[\ÜÚÜØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔÚÜØÜ™Y[‰ÎÂš[\ÜÛÜÛY]XĞÛÛXİ[Û”ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËĞÛÜÛY]XĞÛÛXİ[Û”ØÜ™Y[‰ÎÂš[\Ü›Ùš[QY]ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔ›Ùš[QY]ØÜ™Y[‰ÎÂš[\ÜX›XÔ›Ùš[TØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔX›XÔ›Ùš[TØÜ™Y[‰ÎÂš[\Ü\ØÛİ™\•\Ù\œÔØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÑ\ØÛİ™\•\Ù\œÔØÜ™Y[‰ÎÂš[\ÜÛÛ[][š]TØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËĞÛÛ[][š]TØÜ™Y[‰ÎÂš[\Ü\™XİY\ÜØYÙ\ÔØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÑ\™XİY\ÜØYÙ\ÔØÜ™Y[‰ÎÂš[\Ü˜]TØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËĞ˜]TØÜ™Y[‰ÎÂš[\ÜÙ][™ÜÔØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔÙ][™ÜÔØÜ™Y[‰ÎÂš[\Ü™[Z][TØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔ™[Z][TØÜ™Y[‰ÎÂš[\ÜXPYZ[”ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËÔXPYZ[”ØÜ™Y[‰ÎÂš[\ÜÙÚ[”ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËØ]]ÓÙÚ[”ØÜ™Y[‰ÎÂš[\Ü™YÚ\İ\”ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËØ]]Ô™YÚ\İ\”ØÜ™Y[‰ÎÂš[\Ü[YÜ˜[T™YÚ\İ˜][Û”ØÜ™Y[ˆœ›ÛH	Ë‹ÜÜ˜ËÜØÜ™Y[œËØ]]Õ[YÜ˜[T™YÚ\İ˜][Û”ØÜ™Y[‰ÎÂ‚š[\ÜÈ]]›İšY\‹\ÙP]]Hœ›ÛH	Ë‹ÜÜ˜ËØÛÛ^Ğ]]ÛÛ^	ÎÂš[\ÜÂˆ\Ù][™ÜÔ›İšY\‹ˆ\ÙP\Ù][™ÜËŸHœ›ÛH	Ë‹ÜÜ˜ËØÛÛ^Ğ\Ù][™ÜĞÛÛ^	ÎÂ‚š[\ÜÈ[YT›İšY\‹\ÙU[YHHœ›ÛH	Ë‹ÜÜ˜Ëİ[YKÕ[YPÛÛ^	ÎÂš[\Ü\]ZYØÚËÈ\H\]ZYØÚÒ][HHœ›ÛH	Ë‹ÜÜ˜ËØÛÛ\Û™[ËÓ\]ZYØÚÉÎÂš[\ÜÛ›İÙ˜[œ›ÛH	Ë‹ÜÜ˜ËØÛÛ\Û™[ËÔÛ›İÙ˜[	ÎÂ‹ËÈËZYÛ›Ü™HÙY\H[š[X]YÜ\Ú\ÈH™\]Y\İYZ[ˆ˜]˜TØÜš\ÛÛ\Û™[‚š[\Ü[š[X]YÜ\Úœ›ÛH	Ë‹ÜÜ˜ËØÛÛ\Û™[ËĞ[š[X]YÜ\Ú	ÎÂ‚›ÚYÜ\ÚØÜ™Y[‹œ™]™[]]ÒYP\Ş[˜Ê
+K˜Ø]Ú
 
 
-  useEffect(() => {
-    if (!user) { seenAdminNoticeIds.current.clear(); return; }
-    let active = true;
-    const pollNotifications = async () => {
-      try {
-        const result = await getNotifications();
-        if (!active) return;
-        const fresh = result.items.filter(item => !item.isRead && !seenAdminNoticeIds.current.has(item.id));
-        fresh.forEach(item => seenAdminNoticeIds.current.add(item.id));
-        if (fresh.length) {
-          const latest = fresh.slice(0, 3);
-          Alert.alert(latest.length === 1 ? latest[0].title : 'Yangi bildirishnomalar', latest.map(item => `${item.title}\n${item.body}`).join('\n\n'));
-          await Promise.all(latest.map(item => markNotificationRead(item.id).catch(() => undefined)));
-        }
-      } catch { /* Notification polling must never block normal app use. */ }
-    };
-    void pollNotifications();
-    const timer = setInterval(() => { void pollNotifications(); }, 25000);
-    return () => { active = false; clearInterval(timer); };
-  }, [user?.id]);
+HOˆ[™Yš[™Y
+NÂ‚š[\Ü\HÈİXš™XİÜXÈHœ›ÛH	Ë‹ÜÜ˜Ëİ\\ÉÎÂ‚\HXˆH	ÚÛYIÈ	ÛX\›‰È	Ø˜]IÈ	Ü˜[šÚ[™ÉÈ	Ü›Ùš[IÈ	İ]Ü‰ÎÂ‚˜ÛÛœİ˜]šYØ][Ûˆ\]ZYØÚÒ][V×HHÂˆÈYˆ	ÚÛYIËXÛÛˆ	ÚÛYK[İ][™IËXİ]™RXÛÛˆ	ÚÛYIËX™[ˆ	Ğ›ÜÚ	ÈKˆÈYˆ	ÛX\›‰ËXÛÛˆ	Ø›ÛÚË[İ][™IËXİ]™RXÛÛˆ	Ø›ÛÚÉËX™[ˆ	Ñ\œÛ\‰ÈKˆÈYˆ	Ø˜]IËXÛÛˆ	Ù›\Ú[İ][™IËXİ]™RXÛÛˆ	Ù›\Ú	ËX™[ˆ	Ğ˜]IÈKˆÈYˆ	Ü˜[šÚ[™ÉËXÛÛˆ	İ›ÜK[İ][™IËXİ]™RXÛÛˆ	İ›ÜIËX™[ˆ	Ô™^][™ÉÈKˆÈYˆ	Ü›Ùš[IËXÛÛˆ	Ü\œÛÛ‹[İ][™IËXİ]™RXÛÛˆ	Ü\œÛÛ‰ËX™[ˆ	Ô›Ùš[	ÈK—NÂ‚™[˜İ[Ûˆ\ÛÛ[
 
-  const backgroundColor = tokens.colors.background;
-  const textColor = tokens.colors.text;
-  const mutedColor = tokens.colors.textMuted;
-  const borderColor = tokens.colors.glassBorder;
+HÂˆÛÛœİÂˆ\Ù\‹ˆØY[™Ëˆ™Yœ™\Ú\Ù\‹ˆÙÚ[‹ˆ™YÚ\İ\‹ˆ™\]Y\İ[XZ[™\šYšXØ][Û‹ˆ™\šYQ[XZ[ˆ™\]Y\İ[XZ[\ÜİÛÜ™™\Ù]ˆ™\Ù][XZ[\ÜİÛÜ™ˆİ\ÛÛÙÛSÙÚ[‹ˆÜ™X]U[YÜ˜[T™YÚ\İ˜][Û‹ˆ™\šYU[YÜ˜[T™YÚ\İ˜][Û‹ˆÛÛ\]U[YÜ˜[T™YÚ\İ˜][Û‹ˆHH\ÙP]]
 
-  const openTab = (nextTab: Tab) => {
-    setShowNavigationDrawer(false);
-    setShowDailyTasks(false);
-    // A tab selection must dismiss every modal/secondary screen, including Support.
-    // Otherwise the Support screen remains mounted above the selected tab.
-    setSupportScreen(null);
-    setSupportInitialPrompt('');
-    setTab(nextTab);
-    setShowSettings(false);
-    setShowCosmeticCollection(false);
-    setShowProfileEdit(false);
-    setShowZcTransactions(false);
-    setShowPremium(false);
-    setShowDocumentQuiz(false);
-    setShowSmartPractice(false);
-    setShowShop(false);
-    setSelectedPublicUsername(null);
-    setSelectedTopic(null);
-    setSelectedSubject(null);
-  };
-
-  const renderHome = () => {
-    const normalizedQuery = searchQuery.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
-    const features = [
-      { key: 'learn', title: translateText('Fanlar va testlar', language), detail: translateText('Fanlarni tanlang, mavzularni yeching', language), icon: 'book-outline' as const },
-      { key: 'battle', title: 'Battle', detail: translateText('Raqiblar bilan bilim bellashuvi', language), icon: 'flash-outline' as const },
-      { key: 'ranking', title: translateText('Reyting', language), detail: translateText('Liderlar va natijalarni koâ€˜ring', language), icon: 'trophy-outline' as const },
-      { key: 'tutor', title: translateText('AI Ustoz', language), detail: translateText('Savol bering, mavzuni tushuning', language), icon: 'sparkles-outline' as const },
-      { key: 'friends', title: translateText('Hamjamiyat', language), detail: translateText('Bilimdonlarni toping va kuzating', language), icon: 'people-outline' as const },
-      { key: 'profile', title: translateText('Profil', language), detail: translateText('Hisob, avatar va yutuqlaringiz', language), icon: 'person-outline' as const },
-      { key: 'premium', title: 'Premium', detail: translateText('Qoâ€˜shimcha tarif va imkoniyatlar', language), icon: 'diamond-outline' as const },
-      { key: 'settings', title: translateText('Sozlamalar', language), detail: translateText('Til, mavzu va bildirishnomalar', language), icon: 'settings-outline' as const },
-    ];
-    const featureMatches = normalizedQuery
-      ? features.filter((item) => `${item.title} ${item.detail}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery))
-      : [];
-    const subjectMatches = normalizedQuery
-      ? learningSubjects.filter((subject) => `${subject.name} ${translateText(subject.name, language)} ${subject.description} ${translateText(subject.description, language)}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery)).slice(0, 8)
-      : [];
-    const topicMatches = normalizedQuery
-      ? learningSubjects.flatMap((subject) => subject.topics.filter((topic) => `${subject.name} ${topic.name} ${topic.description}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery)).map((topic) => ({ subject, topic }))).slice(0, 20)
-      : [];
-    const openFeature = (key: string) => {
-      if (key === 'friends') {
-        openTab('profile');
-        setSelectedPublicUsername('__community__');
-        return;
-      }
-      if (key === 'premium') {
-        openTab('profile');
-        setShowPremium(true);
-        return;
-      }
-      if (key === 'settings') {
-        openTab('profile');
-        setShowSettings(true);
-        return;
-      }
-      if (key === 'tutor') {
-        setTab('tutor');
-        setShowSettings(false);
-        setShowPremium(false);
-        setSelectedPublicUsername(null);
-        setSelectedSubject(null);
-        setSelectedTopic(null);
-        return;
-      }
-      openTab(key as Tab);
-    };
-
-    return (
-      <>
-        <View style={styles.homeHeader}>
-          <Pressable
-            style={[styles.homeMenuButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(225,238,250,0.16)' : '#FFFFFF') : tokens.colors.surfaceElevated, borderColor: isLiquidGlass ? (isDark ? 'rgba(220,236,250,0.34)' : 'rgba(255,255,255,0.95)') : borderColor, ...(isLiquidGlass ? { shadowColor: '#7895AE', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 } : {}) }]}
-            onPress={() => setShowNavigationDrawer(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Yon menyuni ochish"
-            hitSlop={8}
-          >
-            <Ionicons name="menu" size={24} color={textColor} />
-          </Pressable>
-          <View style={styles.homeBrand}>
-            <View style={styles.homeBrandIcon}><LocalizedText style={styles.homeBrandLetter}>Z</LocalizedText></View>
-            <View style={styles.homeBrandText}>
-              <LocalizedText style={[styles.homeEyebrow, { color: mutedColor }]}>ZELQEN CORE</LocalizedText>
-              <LocalizedText style={[styles.homeGreeting, { color: textColor }]}>Salom, {user?.displayName || 'Bilimdon'}!</LocalizedText>
-            </View>
-          </View>
-          <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor }]} onPress={() => openTab('profile')} accessibilityRole="button" accessibilityLabel="Profil">
-            <Ionicons name="person-outline" size={19} color={textColor} />
-          </Pressable>
-        </View>
-
-        <View style={[styles.homeSearch, { borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor, backgroundColor: isLiquidGlass ? (isDark ? 'rgba(18,31,49,0.72)' : 'rgba(255,255,255,0.66)') : tokens.colors.surface }]}>
-          <Ionicons name="search-outline" size={19} color={mutedColor} />
-          <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Funksiya, fan yoki mavzuni qidiring" placeholderTextColor={mutedColor} style={[styles.homeSearchInput, { color: textColor }]} returnKeyType="search" autoCorrect={false} accessibilityLabel="Ilova boâ€˜ylab qidirish" />
-          {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={mutedColor} /></Pressable>}
-        </View>
-
-        {normalizedQuery.length === 0 && (
-          <Pressable
-            style={[styles.dailyHomeCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : isDark ? tokens.colors.surface : '#F0E9FF', borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : isDark ? borderColor : 'rgba(148,99,213,0.16)' }]}
-            onPress={() => setShowDailyTasks(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Barcha kunlik vazifalarni ochish"
-          >
-            <View style={styles.dailyHomeTop}>
-              <View style={styles.dailyHomeHeading}>
-                <View style={styles.dailyHomeIcon}><Ionicons name="flash" size={18} color="#FFFFFF" /></View>
-                <View style={{ flex: 1 }}>
-                  <LocalizedText style={[styles.dailyHomeTitle, { color: textColor }]}>Kunlik vazifalar</LocalizedText>
-                  <LocalizedText style={[styles.dailyHomeSubtitle, { color: mutedColor }]}>Asosiy maqsadlaringiz va bugungi natija</LocalizedText>
-                </View>
-              </View>
-              <View style={styles.dailyTodayPill}><LocalizedText style={styles.dailyTodayText}>BUGUN</LocalizedText></View>
-            </View>
-            {homeDailyLoading ? (
-              <View style={styles.dailyLoading}><ActivityIndicator size="small" color={tokens.colors.primary} /><LocalizedText style={[styles.dailyHomeSubtitle, { color: mutedColor }]}>Vazifalar yuklanmoqda...</LocalizedText></View>
-            ) : (
-              <>
-                <View style={styles.dailyTaskList}>
-                  {homeDailyTasks.slice(0, 2).map((task) => (
-                    <View key={task.id} style={styles.dailyTaskRow}>
-                      <View style={styles.dailyTaskMain}>
-                        <View style={[styles.dailyTaskCheck, task.completed && styles.dailyTaskCheckDone]}>
-                          <Ionicons name={task.completed ? "checkmark" : "ellipse-outline"} size={15} color={task.completed ? "#FFFFFF" : mutedColor} />
-                        </View>
-                        <View style={styles.dailyTaskCopy}>
-                          <LocalizedText style={[styles.dailyTaskName, { color: textColor }]} numberOfLines={1}>{task.title}</LocalizedText>
-                          <LocalizedText style={[styles.dailyTaskDescription, { color: mutedColor }]} numberOfLines={1}>{task.description}</LocalizedText>
-                        </View>
-                        <View style={styles.dailyRewardPill}><LocalizedText style={styles.dailyRewardText}>+{task.reward} ZC</LocalizedText></View>
-                      </View>
-                    </View>
-                  ))}
-                  {homeDailyTasks.length === 0 && <LocalizedText style={[styles.dailyHomeSubtitle, { color: mutedColor }]}>{homeDailyLoading ? "Yuklanmoqda..." : "Bugungi vazifalarni koâ€˜rish uchun bosing."}</LocalizedText>}
-                </View>
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}>
-                  <LocalizedText style={[styles.dailyHomeSubtitle, { color: mutedColor }]}>{homeDailyTasks.filter((task) => task.completed).length}/{homeDailyTasks.length} ta vazifa bajarildi</LocalizedText>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                    <LocalizedText style={{ color: tokens.colors.primary, fontSize: 10, fontWeight: "900" }}>Barchasini koâ€˜rish</LocalizedText>
-                    <Ionicons name="chevron-forward" size={14} color={tokens.colors.primary} />
-                  </View>
-                </View>
-              </>
-            )}
-          </Pressable>
-        )}
-
-        {normalizedQuery.length === 0 && (
-          <View style={styles.homeStatsRow}>
-            <View style={[styles.homeStatCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.74)' : 'rgba(255,255,255,0.72)') : isDark ? tokens.colors.surface : '#E9E4FA' }]}>
-              <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(148,99,213,0.14)' }]}><Ionicons name="school-outline" size={17} color="#9463D5" /></View>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>LVL {user?.level ?? 1}</LocalizedText>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>Daraja</LocalizedText>
-            </View>
-            <View style={[styles.homeStatCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.74)' : 'rgba(255,255,255,0.72)') : isDark ? tokens.colors.surface : '#E2F3ED' }]}>
-              <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(50,156,131,0.14)' }]}><Ionicons name="sparkles-outline" size={17} color="#329C83" /></View>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{user?.xp ?? 0}</LocalizedText>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>XP ball</LocalizedText>
-            </View>
-            <View style={[styles.homeStatCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.74)' : 'rgba(255,255,255,0.72)') : isDark ? tokens.colors.surface : '#FFF1D6' }]}>
-              <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(192,138,36,0.14)' }]}><Ionicons name="wallet-outline" size={17} color="#C08A24" /></View>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{user?.zcBalance ?? 0}</LocalizedText>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>ZC balans</LocalizedText>
-            </View>
-          </View>
-        )}
-
-        {normalizedQuery.length > 0 ? (
-          <View style={styles.homeSearchResults}>
-            {featureMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>FUNKSIYALAR</LocalizedText>}
-            {featureMatches.map((item) => (
-              <Pressable key={item.key} style={[styles.homeSearchRow, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.74)' : 'rgba(255,255,255,0.72)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.90)') : borderColor }]} onPress={() => openFeature(item.key)}>
-                <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><Ionicons name={item.icon} size={19} color={tokens.colors.primaryLight} /></View>
-                <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{item.title}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{item.detail}</LocalizedText></View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-              </Pressable>
-            ))}
-            {subjectMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>FANLAR</LocalizedText>}
-            {subjectMatches.map((subject) => (
-              <Pressable key={subject.id} style={[styles.homeSearchRow, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.74)' : 'rgba(255,255,255,0.72)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor }]} onPress={() => { openTab('learn'); setSelectedSubject(subject); }}>
-                <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><LocalizedText style={styles.homeSearchGlyph}>{subject.icon}</LocalizedText></View>
-                <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{subject.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.description}</LocalizedText></View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-              </Pressable>
-            ))}
-            {topicMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>MAVZULAR</LocalizedText>}
-            {topicMatches.map(({ subject, topic }) => (
-              <Pressable key={subject.id + ':' + topic.id} style={[styles.homeSearchRow, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]} onPress={() => { setSelectedSubject(subject); setSelectedTopic(topic); setTab('learn'); }}>
-                <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><Ionicons name="book-outline" size={18} color={tokens.colors.primaryLight} /></View>
-                <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{topic.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.name} Â· {topic.description}</LocalizedText></View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-              </Pressable>
-            ))}
-            {featureMatches.length + subjectMatches.length + topicMatches.length === 0 && <LocalizedText style={[styles.homeEmpty, { color: mutedColor }]}>â€œ{searchQuery}â€ boâ€˜yicha natija topilmadi.</LocalizedText>}
-          </View>
-        ) : (
-          <>
-            <View style={styles.homeSectionHeader}>
-              <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>BARCHA IMKONIYATLAR</LocalizedText>
-              <View style={styles.homeXpChip}>
-                <Ionicons name="star" size={13} color="#F5C451" />
-                <LocalizedText style={styles.homeXpText}>{user?.xp ?? 0} XP</LocalizedText>
-              </View>
-            </View>
-            <View style={styles.homeFeatureGrid}>
-              {features.map((item, index) => {
-                const pastel = ['#F0E8FF', '#E5F5F0', '#FFF3D6', '#FCE9F0'][index % 4];
-                const accent = ['#9363D5', '#329C83', '#C08A24', '#C66B91'][index % 4];
-                return (
-                <Pressable key={item.key} style={({ pressed }) => [styles.homeFeatureCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.80)' : 'rgba(255,255,255,0.78)') : isDark ? tokens.colors.surface : pastel, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.96)') : isDark ? borderColor : 'transparent', ...(isLiquidGlass ? { shadowColor: '#7895AE', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 3 } : {}) }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)}>{isLiquidGlass ? <BlurView pointerEvents="none" intensity={36} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
-                  <View style={[styles.homeFeatureIcon, { backgroundColor: isDark ? 'rgba(88,101,242,0.14)' : 'rgba(255,255,255,0.78)' }]}>
-                    <Ionicons name={item.icon} size={21} color={isDark ? tokens.colors.primaryLight : accent} />
-                  </View>
-                  <LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{item.title}</LocalizedText>
-                  <LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]} numberOfLines={2}>{item.detail}</LocalizedText>
-                  <View style={styles.homeFeatureArrow}><Ionicons name="arrow-forward" size={15} color={mutedColor} /></View>
-                </Pressable>
-                );
-              })}
-            </View>
-            <LocalizedText style={[styles.homeFooterText, { color: mutedColor }]}>Bilimingni oshir. Bellash. Natijangni koâ€˜rsat.</LocalizedText>
-          </>
-        )}
-      </>
-    );
-  };
-
-    const renderOtherTab = () => {
-    if (tab === 'learn') {
-      return (
-        <LearnScreen
-          dockStretch={dockStretch}
-          initialSubject={selectedSubject}
-          onTopicSelect={(subject, topic) => {
-            setSelectedSubject(subject);
-            setSelectedTopic(topic);
-          }}
-        />
-      );
-    }
-
-    if (tab === 'profile') {
-      if (selectedPublicUsername === '__community_messages__') {
-        return (
-          <DirectMessagesScreen
-            initialUserId={directMessageTargetId}
-            onBack={() => {
-              setSelectedPublicUsername(directMessageReturnTo);
-              setDirectMessageTargetId(null);
-              setDirectMessageReturnTo(null);
-            }}
-          />
-        );
-      }
-
-      if (selectedPublicUsername === '__community__') {
-        return (
-          <CommunityScreen
-            onBack={() => openTab('home')}
-            onDiscoverUsers={() => setSelectedPublicUsername('__community_discover__')}
-            onMessages={() => {
-              setDirectMessageTargetId(null);
-              setDirectMessageReturnTo('__community__');
-              setSelectedPublicUsername('__community_messages__');
-            }}
-            onChallenges={() => { setSelectedPublicUsername(null); openTab('battle'); }}
-            onDailyTasks={() => { openTab('home'); setShowDailyTasks(true); }}
-            onTutor={() => { setSelectedPublicUsername(null); openTab('tutor'); }}
-            onUserPress={(username) => setSelectedPublicUsername(username)}
-          />
-        );
-      }
-
-      if (selectedPublicUsername === '__community_discover__') {
-        return (
-          <DiscoverUsersScreen
-            onBack={() => setSelectedPublicUsername('__community__')}
-            onUserPress={(username) => setSelectedPublicUsername(username)}
-          />
-        );
-      }
-
-      if (selectedPublicUsername === '__discover__') {
-        return (
-          <DiscoverUsersScreen
-            onBack={() => setSelectedPublicUsername(null)}
-            onUserPress={(username) => setSelectedPublicUsername(username)}
-          />
-        );
-      }
-
-      if (selectedPublicUsername) {
-        return (
-          <PublicProfileScreen
-            username={selectedPublicUsername}
-            onBack={() => setSelectedPublicUsername(null)}
-            onMessagePress={(userId) => {
-              setDirectMessageTargetId(userId);
-              setDirectMessageReturnTo(selectedPublicUsername);
-              setSelectedPublicUsername('__community_messages__');
-            }}
-          />
-        );
-      }
-
-      if (showZcTransactions) {
-        return <ZcTransactionsScreen onBack={() => setShowZcTransactions(false)} />;
-      }
-
-      if (showShop) {
-        return <ShopScreen onBack={() => setShowShop(false)} />;
-      }
-
-      if (showPremium) {
-        return <PremiumScreen onBack={() => setShowPremium(false)} />;
-      }
-
-      return (
-        <ProfileScreen
-          onClosePress={() => openTab('home')}
-          onSettingsPress={() => setShowSettings(true)}
-          onEditPress={() => setShowProfileEdit(true)}
-          onPremiumPress={() => setShowPremium(true)}
-          onShopPress={() => setShowShop(true)}
-          onTransactionsPress={() => setShowZcTransactions(true)}
-          onUserPress={(username) => setSelectedPublicUsername(username === 'discover' ? '__discover__' : username)}
-          dockStretch={dockStretch}
-        />
-      );
-    }
-
-    const pages = {
-      battle: {
-        title: 'Battle maydoni',
-        description: "Do'stlaring yoki AI raqiblar bilan bilim bellashuvi.",
-        icon: 'flash-outline' as const,
-      },
-      ranking: {
-        title: 'Reyting',
-        description: "Eng kuchli bilimdonlar safidan joy egalla.",
-        icon: 'trophy-outline' as const,
-      },
-    };
-
-    if (tab !== 'battle' && tab !== 'ranking') {
-      return null;
-    }
-
-    const page = pages[tab];
-
-    return (
-      <View style={styles.emptyPage}>
-        <Ionicons name={page.icon} size={65} color={tokens.colors.primary} />
-        <LocalizedText style={[styles.pageTitle, { color: textColor }]}>
-          {page.title}
-        </LocalizedText>
-        <LocalizedText style={[styles.pageDescription, { color: mutedColor }]}>
-          {page.description}
-        </LocalizedText>
-        <LocalizedText style={styles.comingSoon}>
-          Bu bo&apos;lim keyingi bosqichda ishlab chiqiladi.
-        </LocalizedText>
-      </View>
-    );
-  };
-
-  if (!ready || loading) {
-    return (
-      <SafeAreaView
-        style={[styles.loadingScreen, { backgroundColor }]}
-        edges={['top', 'bottom']}
-      >
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Snowfall />
-        <ActivityIndicator size="large" color="#A88FFF" />
-        <LocalizedText style={[styles.loadingText, { color: mutedColor }]}>
-          ZELQEN CORE yuklanmoqda...
-        </LocalizedText>
-      </SafeAreaView>
-    );
-  }
-
-  if (!user) {
-    return (
-      <SafeAreaView
-        style={[styles.safe, { backgroundColor }]}
-        edges={['top', 'bottom']}
-      >
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Snowfall />
-
-        {authScreen === 'login' ? (
-          <LoginScreen
-            onLogin={login}
-            onRegisterPress={() => setAuthScreen('register')}
-            onGoogleLogin={startGoogleLogin}
-            onTelegramLogin={async () => { setAuthScreen('telegram'); }}
-            onPasswordResetRequest={requestEmailPasswordReset}
-            onPasswordReset={resetEmailPassword}
-          />
-        ) : authScreen === 'register' ? (
-          <RegisterScreen
-            onRegister={register}
-            onLoginPress={() => setAuthScreen('login')}
-            onTelegramRegisterPress={() => setAuthScreen('telegram')}
-          />
-        ) : (
-          <TelegramRegistrationScreen
-            onCreateSession={createTelegramRegistration}
-            onVerify={verifyTelegramRegistration}
-            onContinue={completeTelegramRegistration}
-            onBack={() => setAuthScreen('register')}
-          />
-        )}
-      </SafeAreaView>
-    );
-  }
-
-  const bottomInset = Math.max(insets.bottom, 8);
-
-  return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor }]}
-      edges={['top', 'left', 'right']}
-    >
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-      {!(tab === 'profile' && selectedPublicUsername === '__community__') && <Snowfall />}
-
-      <Modal
-        visible={showNavigationDrawer}
-        transparent
-        animationType="slide"
-        statusBarTranslucent
-        onRequestClose={() => setShowNavigationDrawer(false)}
-      >
-        <View style={styles.drawerOverlay}>
-          <Pressable
-            style={styles.drawerBackdrop}
-            onPress={() => setShowNavigationDrawer(false)}
-            accessibilityRole="button"
-            accessibilityLabel="Menyani yopish"
-          />
-          <SafeAreaView
-            edges={['top', 'bottom']}
-            style={[styles.drawerPanel, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(9,17,31,0.90)' : 'rgba(235,244,252,0.84)') : tokens.colors.background, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor }]}
-          >
-            {isLiquidGlass ? <BlurView pointerEvents="none" intensity={46} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
-            <View style={styles.drawerTopRow}>
-              <LocalizedText style={[styles.drawerBrand, { color: textColor }]}>ZELQEN CORE</LocalizedText>
-              <Pressable onPress={() => setShowNavigationDrawer(false)} style={styles.drawerClose} accessibilityRole="button" accessibilityLabel="Yopish">
-                <Ionicons name="close" size={22} color={mutedColor} />
-              </Pressable>
-            </View>
-            <Pressable
-              style={[styles.drawerProfile, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]}
-              onPress={() => openTab('profile')}
-              accessibilityRole="button"
-              accessibilityLabel="Profilni ochish"
-            >
-              {user.avatarUrl ? (
-                <Image source={{ uri: user.avatarUrl }} style={styles.drawerAvatar} />
-              ) : (
-                <View style={[styles.drawerAvatar, styles.drawerAvatarFallback]}>
-                  <LocalizedText style={styles.drawerAvatarInitials}>{user.displayName.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</LocalizedText>
-                </View>
-              )}
-              <View style={styles.drawerProfileCopy}>
-                <LocalizedText style={[styles.drawerUserName, { color: textColor }]} numberOfLines={1}>{user.displayName}</LocalizedText>
-                <LocalizedText style={[styles.drawerUsername, { color: mutedColor }]} numberOfLines={1}>@{user.username}</LocalizedText>
-                <View style={styles.drawerStats}>
-                  <LocalizedText style={styles.drawerStatText}>LVL {user.level}</LocalizedText>
-                  <LocalizedText style={styles.drawerStatDivider}>Â·</LocalizedText>
-                  <LocalizedText style={styles.drawerStatText}>{user.zcBalance ?? 0} ZC</LocalizedText>
-                  <LocalizedText style={styles.drawerStatDivider}>Â·</LocalizedText>
-                  <LocalizedText style={styles.drawerStatText}>{user.xp ?? 0} XP</LocalizedText>
-                </View>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={mutedColor} />
-            </Pressable>
-
-            <Animated.ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerScrollContent} showsVerticalScrollIndicator={false}>
-              <LocalizedText style={[styles.drawerSectionLabel, { color: mutedColor }]}>BUGUNGI FAOLLIK</LocalizedText>
-              <Pressable
-                style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]}
-                onPress={() => { setShowNavigationDrawer(false); setShowDailyTasks(true); }}
-                accessibilityRole="button"
-                accessibilityLabel="Kunlik vazifalarni ochish"
-              >
-                <View style={[styles.drawerItemIcon, { backgroundColor: 'rgba(39,185,138,0.16)' }]}>
-                  <Ionicons name="flash" size={19} color="#27B98A" />
-                </View>
-                <View style={styles.drawerItemCopy}>
-                  <LocalizedText style={[styles.drawerItemTitle, { color: textColor }]}>Kunlik vazifalar</LocalizedText>
-                  <LocalizedText style={[styles.drawerItemDetail, { color: mutedColor }]}>Bugungi maqsadlar va ZC mukofotlari</LocalizedText>
-                </View>
-                <View style={styles.dailyRewardPill}>
-                  <LocalizedText style={styles.dailyRewardText}>{homeDailyTasks.filter((task) => task.completed).length}/{homeDailyTasks.length}</LocalizedText>
-                </View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-              </Pressable>
-
-              <LocalizedText style={[styles.drawerSectionLabel, { color: mutedColor }]}>FANLAR</LocalizedText>
-              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => openTab('learn')}>
-                <View style={[styles.drawerItemIcon, { backgroundColor: 'rgba(139,115,230,0.16)' }]}><Ionicons name="book-outline" size={19} color={tokens.colors.primary} /></View>
-                <View style={styles.drawerItemCopy}>
-                  <LocalizedText style={[styles.drawerItemTitle, { color: textColor }]}>Barcha fanlar</LocalizedText>
-                  <LocalizedText style={[styles.drawerItemDetail, { color: mutedColor }]}>Fan va mavzularni tanlang</LocalizedText>
-                </View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-              </Pressable>
-              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => { setShowNavigationDrawer(false); openTab('learn'); setShowSmartPractice(true); }}>
-                <View style={[styles.drawerItemIcon, { backgroundColor: 'rgba(39,185,138,0.16)' }]}><Ionicons name="bulb-outline" size={19} color="#27B98A" /></View>
-                <View style={styles.drawerItemCopy}>
-                  <LocalizedText style={[styles.drawerItemTitle, { color: textColor }]}>Smart Practice</LocalizedText>
-                  <LocalizedText style={[styles.drawerItemDetail, { color: mutedColor }]}>Xatolaringiz asosida shaxsiy mashq</LocalizedText>
-                </View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-              </Pressable>
-              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => { setShowNavigationDrawer(false); openTab('learn'); setShowDocumentQuiz(true); }}>
-                <View style={[styles.drawerItemIcon, { backgroundColor: 'rgba(121,88,201,0.16)' }]}><Ionicons name="document-text-outline" size={19} color="#A78BFA" /></View>
-                <View style={styles.drawerItemCopy}>
-                  <LocalizedText style={[styles.drawerItemTitle, { color: textColor }]}>Hujjatdan test yaratish</LocalizedText>
-                  <LocalizedText style={[styles.drawerItemDetail, { color: mutedColor }]}>PDF yoki Word fayldan AI test</LocalizedText>
-                </View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-              </Pressable>
-
-              <LocalizedText style={[styles.drawerSectionLabel, { color: mutedColor }]}>ASOSIY BOâ€˜LIMLAR</LocalizedText>
-              {[
-                { key: 'home', title: 'Bosh sahifa', detail: 'Asosiy panel', icon: 'home-outline' as const },
-                { key: 'battle', title: 'Battle', detail: 'Bilim bellashuvlari', icon: 'flash-outline' as const },
-                { key: 'ranking', title: 'Reyting', detail: 'Yetakchi bilimdonlar', icon: 'trophy-outline' as const },
-                { key: 'tutor', title: 'AI Ustoz', detail: 'Shaxsiy AI yordamchi', icon: 'sparkles-outline' as const },
-                { key: 'profile', title: 'Profil', detail: 'Hisob va yutuqlar', icon: 'person-outline' as const },
-              ].map((item) => (
-                <Pressable key={item.key} style={[styles.drawerCompactItem, { borderBottomColor: borderColor }]} onPress={() => openTab(item.key as Tab)}>
-                  <Ionicons name={item.icon} size={19} color={tokens.colors.primary} />
-                  <LocalizedText style={[styles.drawerCompactTitle, { color: textColor }]}>{item.title}</LocalizedText>
-                  <Ionicons name="chevron-forward" size={16} color={mutedColor} />
-                </Pressable>
-              ))}
-              {user.role === 'admin' && (
-                <Pressable style={[styles.drawerCompactItem, { borderBottomColor: borderColor }]} onPress={() => { setShowNavigationDrawer(false); setShowQaAdmin(true); }}>
-                  <Ionicons name="shield-checkmark-outline" size={19} color="#A78BFA" />
-                  <LocalizedText style={[styles.drawerCompactTitle, { color: textColor }]}>QA boshqaruvi</LocalizedText>
-                  <Ionicons name="chevron-forward" size={16} color={mutedColor} />
-                </Pressable>
-              )}
-              <Pressable style={[styles.drawerCompactItem, { borderBottomColor: borderColor }]} onPress={() => { setShowNavigationDrawer(false); openTab('profile'); setShowSettings(true); }}>
-                <Ionicons name="settings-outline" size={19} color={tokens.colors.primary} />
-                <LocalizedText style={[styles.drawerCompactTitle, { color: textColor }]}>Sozlamalar</LocalizedText>
-                <Ionicons name="chevron-forward" size={16} color={mutedColor} />
-              </Pressable>
-            </Animated.ScrollView>
-            <LocalizedText style={[styles.drawerFooter, { color: mutedColor }]}>Bilimingni oshir. Bellash. Rivojlan.</LocalizedText>
-            <Snowfall />
-          </SafeAreaView>
-        </View>
-      </Modal>
-
-      <View pointerEvents="none" style={styles.ambientBackground}>
-        <View
-          style={[
-            styles.ambientOrb,
-            styles.ambientOrbOne,
-            {
-              backgroundColor: isLiquidGlass ? 'rgba(122,190,235,0.22)' : 'transparent',
-            },
-          ]}
-        />
-        <View
-          style={[
-            styles.ambientOrb,
-            styles.ambientOrbTwo,
-            {
-              backgroundColor: isLiquidGlass ? 'rgba(176,164,235,0.18)' : 'transparent',
-            },
-          ]}
-        />
-      </View>
-
-      {showQaAdmin && user.role === 'admin' ? (
-        <QaAdminScreen onBack={() => setShowQaAdmin(false)} />
-      ) : showDailyTasks ? (
-        <DailyTasksScreen onBack={() => setShowDailyTasks(false)} />
-      ) : supportScreen === 'chat' ? (
-        <SupportChatScreen
-          onBack={() => setSupportScreen('home')}
-          bottomDockSpace={96}
-          dockStretch={dockStretch}
-          language={language}
-          initialPrompt={supportInitialPrompt}
-        />
-      ) : supportScreen === 'home' ? (
-        <SupportHomeScreen
-          onBack={() => { setSupportScreen(null); setShowSettings(true); }}
-          onOpenChat={(prompt) => {
-            setSupportInitialPrompt(prompt ?? '');
-            setSupportScreen('chat');
-          }}
-        />
-      ) : showCosmeticCollection ? (
-        <CosmeticCollectionScreen onBack={() => { setShowCosmeticCollection(false); setShowProfileEdit(true); }} />
-      ) : showProfileEdit ? (
-        <ProfileEditScreen onBack={() => setShowProfileEdit(false)} onCollectionPress={() => { setShowProfileEdit(false); setShowCosmeticCollection(true); }} />
-      ) : showSettings ? (
-        <SettingsScreen
-          onBack={() => setShowSettings(false)}
-          onHelp={() => { setShowSettings(false); setSupportScreen('home'); }}
-          dockStretch={dockStretch}
-        />
-      ) : showSmartPractice ? (
-        <SmartPracticeScreen
-          onBack={() => setShowSmartPractice(false)}
-          language={language}
-        />
-      ) : showDocumentQuiz ? (
-        <DocumentQuizScreen
-          onBack={() => setShowDocumentQuiz(false)}
-          language={language}
-        />
-      ) : selectedTopic && selectedSubject ? (
-        <QuizScreen
-          subject={selectedSubject}
-          topic={selectedTopic}
-          onBack={() => setSelectedTopic(null)}
-          dockStretch={dockStretch}
-        />
-      ) : tab === 'tutor' ? (
-        <AiTutorScreen
-          onBack={() => openTab('home')}
-          bottomDockSpace={96}
-          dockStretch={dockStretch}
-        />
-      ) : tab === 'battle' || tab === 'ranking' ? (
-        <BattleScreen
-          isDark={isDark}
-          initialSection={tab === 'ranking' ? 'leaderboard' : 'battle'}
-          dockStretch={dockStretch}
-        />
-      ) : tab === 'profile' && (selectedPublicUsername === '__community__' || selectedPublicUsername === '__community_messages__') ? (
-        // Community, Reels, and direct messages must own the full viewport.
-        // Nesting chat in the home Animated.ScrollView constrains its height and
-        // leaves a large blank area below the conversation on mobile web.
-        renderOtherTab()
-      ) : (
-      <Animated.ScrollView
-        onScroll={dockScrollHandler}
-        scrollEventThrottle={16}
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: (tab === 'profile' && selectedPublicUsername !== null ? 24 : 116) + bottomInset },
-        ]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {tab === 'home' ? (
-          renderHome()
-        ) : (
-          renderOtherTab()
-        )}
-      </Animated.ScrollView>
-      )}
-      {!(tab === 'profile' && selectedPublicUsername !== null) && (
-        <LiquidDock
-          items={navigation}
-          activeKey={tab === 'tutor' ? 'home' : tab}
-          onSelect={(key) => openTab(key as Tab)}
-          bottomInset={bottomInset}
-          scrollStretch={dockStretch}
-        />
-      )}
-    </SafeAreaView>
-  );
-}
-
-export default function App() {
-  const [done, setDone] = useState(false);
-  const nativeSplashHidden = useRef(false);
-
-  const handleRootLayout = () => {
-    if (nativeSplashHidden.current) {
-      return;
-    }
-
-    nativeSplashHidden.current = true;
-    void SplashScreen.hideAsync().catch(() => undefined);
-  };
-
-  return (
-    <View style={{ flex: 1 }} onLayout={handleRootLayout}>
-      <SafeAreaProvider>
-        <AppSettingsProvider>
-          <ThemeProvider>
-            <AuthProvider>
-              <AppContent />
-            </AuthProvider>
-          </ThemeProvider>
-        </AppSettingsProvider>
-      </SafeAreaProvider>
-
-      {!done && <AnimatedSplash onFinish={() => setDone(true)} />}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
+NÂˆÛÛœİÈ[YK[™İXYÙK™XYHHH\ÙP\Ù][™ÜÊ
+NÂˆÛÛœİ[œÙ]ÈH\ÙTØY™P\™XR[œÙ]Ê
+NÂˆÛÛœİÈÚÙ[œË\Ó\]ZYÛ\ÜÈHH\ÙU[YJ
+NÂˆÛÛœİİPÚXÚÔİ\YH\ÙT™YŠ˜[ÙJNÂ‚ˆ\ÙQY™™Xİ
 
 
+HOˆÂˆYˆ
+\™XYHİPÚXÚÔİ\Y˜İ\œ™[U\]\Ëš\Ñ[˜X›Y
+H™]\›Âˆ]Xİ]™HHYNÂ‚ˆÛÛœİÚXÚÑ›Ü\\]HH\Ş[˜È
 
-  homeMenuButton: { width: 46, height: 46, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  drawerOverlay: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(8,7,18,0.56)' },
-  drawerBackdrop: StyleSheet.absoluteFill,
-  drawerPanel: { width: '86%', maxWidth: 380, height: '100%', borderRightWidth: 1, paddingHorizontal: 17, paddingTop: 8, paddingBottom: 8, overflow: 'hidden', shadowColor: '#000000', shadowOffset: { width: 8, height: 0 }, shadowOpacity: 0.24, shadowRadius: 20, elevation: 24 },
-  drawerTopRow: { minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  drawerBrand: { fontSize: 12, fontWeight: '900', letterSpacing: 1.8 },
-  drawerClose: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(140,130,170,0.12)' },
-  drawerProfile: { minHeight: 98, borderWidth: 1, borderRadius: 21, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 20 },
-  drawerAvatar: { width: 54, height: 54, borderRadius: 17, backgroundColor: '#7657E8' },
-  drawerAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
-  drawerAvatarInitials: { color: '#FFFFFF', fontSize: 19, fontWeight: '900' },
-  drawerProfileCopy: { flex: 1, minWidth: 0, gap: 3 },
-  drawerUserName: { fontSize: 14, fontWeight: '900' },
-  drawerUsername: { fontSize: 10, fontWeight: '600' },
-  drawerStats: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
-  drawerStatText: { color: '#A995FF', fontSize: 9, fontWeight: '900' },
-  drawerStatDivider: { color: '#8A839C', fontSize: 10 },
-  drawerScroll: { flex: 1 },
-  drawerScrollContent: { paddingBottom: 16, gap: 8 },
-  drawerSectionLabel: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5, marginTop: 7, marginBottom: 3 },
-  drawerItem: { minHeight: 72, borderRadius: 17, paddingHorizontal: 10, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  drawerItemIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  drawerItemCopy: { flex: 1, minWidth: 0, gap: 3 },
-  drawerItemTitle: { fontSize: 11, fontWeight: '900' },
-  drawerItemDetail: { fontSize: 9, lineHeight: 13 },
-  drawerCompactItem: { minHeight: 45, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 4 },
-  drawerCompactTitle: { flex: 1, fontSize: 11, fontWeight: '700' },
-  drawerFooter: { fontSize: 9, textAlign: 'center', paddingVertical: 8 },
-  homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 19 },
-  homeBrand: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 },
-  homeBrandIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#9463D5', alignItems: 'center', justifyContent: 'center' },
-  homeBrandLetter: { color: '#FFFFFF', fontSize: 23, fontWeight: '900' },
-  homeBrandText: { flex: 1, minWidth: 0 },
-  homeEyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.8 },
-  homeGreeting: { fontSize: 20, fontWeight: '900', marginTop: 3, letterSpacing: -0.35 },
-  homeProfileButton: { width: 46, height: 46, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  homeSearch: { minHeight: 54, borderRadius: 20, borderWidth: 1, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 22 },
-  homeSearchInput: { flex: 1, minWidth: 0, paddingVertical: 12, fontSize: 14 },
-  dailyHomeCard: { borderWidth: 1, borderRadius: 26, padding: 18, marginBottom: 24, overflow: 'hidden' },
-  dailyHomeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
-  dailyHomeHeading: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-  dailyHomeIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#7862D8', alignItems: 'center', justifyContent: 'center' },
-  dailyHomeTitle: { fontSize: 15, fontWeight: '900' },
-  dailyHomeSubtitle: { fontSize: 11, lineHeight: 17, marginTop: 4 },
-  dailyTodayPill: { borderRadius: 7, backgroundColor: 'rgba(120,98,216,0.14)', paddingHorizontal: 8, paddingVertical: 5 },
-  dailyTodayText: { color: '#A995FF', fontSize: 9, fontWeight: '900', letterSpacing: 0.8 },
-  dailyLoading: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 12 },
-  dailyTaskList: { gap: 13 },
-  dailyTaskRow: { paddingTop: 11, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(140,130,170,0.2)' },
-  dailyTaskMain: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dailyTaskCheck: { width: 25, height: 25, borderRadius: 9, borderWidth: 1, borderColor: 'rgba(160,150,190,0.45)', alignItems: 'center', justifyContent: 'center' },
-  dailyTaskCheckDone: { backgroundColor: '#27B98A', borderColor: '#27B98A' },
-  dailyTaskCopy: { flex: 1, minWidth: 0 },
-  dailyTaskName: { fontSize: 11, fontWeight: '800' },
-  dailyTaskDescription: { fontSize: 9, lineHeight: 13, marginTop: 3 },
-  dailyRewardPill: { backgroundColor: 'rgba(39,185,138,0.13)', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 5 },
-  dailyRewardText: { color: '#27B98A', fontSize: 9, fontWeight: '900' },
-  dailyProgressLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 33, marginTop: 8 },
-  dailyProgressTrack: { flex: 1, height: 5, borderRadius: 9, overflow: 'hidden' },
-  dailyProgressFill: { height: 5, borderRadius: 9, backgroundColor: '#8B73E6' },
-  dailyProgressText: { fontSize: 9, fontWeight: '800', minWidth: 27, textAlign: 'right' },
-  dailyClaimButton: { alignSelf: 'flex-start', marginLeft: 33, marginTop: 8, minHeight: 29, borderRadius: 8, backgroundColor: '#7862D8', paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dailyClaimText: { color: '#FFFFFF', fontSize: 9, fontWeight: '900' },
-  dailyClaimedText: { color: '#27B98A', fontSize: 9, fontWeight: '800', marginLeft: 33, marginTop: 7 },
-  dailyHomeFooter: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 13, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(140,130,170,0.2)' },
-  dailyHomeFooterText: { fontSize: 9, flex: 1 },
-  homeStatsRow: { flexDirection: 'row', gap: 9, marginTop: -5, marginBottom: 22 },
-  homeStatCard: { flex: 1, minWidth: 0, minHeight: 96, borderRadius: 21, padding: 11, justifyContent: 'center' },
-  homeStatIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
-  homeStatValue: { fontSize: 16, fontWeight: '900', letterSpacing: -0.3 },
-  homeStatLabel: { fontSize: 9, fontWeight: '700', marginTop: 3 },
-  homeSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  homeSectionTitle: { fontSize: 10, fontWeight: '900', letterSpacing: 1.35 },
-  homeXpChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(245,196,81,0.12)', borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5 },
-  homeXpText: { color: '#F5C451', fontSize: 10, fontWeight: '900' },
-  homeFeatureGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 13 },
-  homeFeatureCard: {
-    overflow: 'hidden', width: '48.5%', minHeight: 158, borderRadius: 25, borderWidth: 1, padding: 15, position: 'relative', justifyContent: 'flex-start' },
-  homeFeaturePressed: { opacity: 0.72, transform: [{ scale: 0.985 }] },
-  homeFeatureIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  homeFeatureTitle: { fontSize: 14, fontWeight: '900' },
-  homeFeatureDescription: { fontSize: 11, lineHeight: 16, marginTop: 6, paddingRight: 7 },
-  homeFeatureArrow: { position: 'absolute', right: 10, top: 11, opacity: 0.7 },
-  homeFeatureCopy: { flex: 1, minWidth: 0 },
-  homeSearchResults: { gap: 8, marginBottom: 20 },
-  homeSearchRow: { minHeight: 68, borderRadius: 17, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  homeSearchIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  homeSearchGlyph: { color: '#AAB7FF', fontSize: 19, fontWeight: '700' },
-  homeEmpty: { fontSize: 12, paddingVertical: 20, textAlign: 'center' },
-  homeFooterText: { textAlign: 'center', fontSize: 10, marginTop: 18, marginBottom: 10 },
-  discordHeader: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 20 },
-  discordBrandIcon: { width: 43, height: 43, borderRadius: 14, backgroundColor: '#5865F2', alignItems: 'center', justifyContent: 'center' },
-  discordBrandLetter: { color: '#FFFFFF', fontSize: 24, fontWeight: '900' },
-  discordBrandCopy: { flex: 1, minWidth: 0 },
-  discordEyebrow: { color: '#AAB0BC', fontSize: 9, fontWeight: '900', letterSpacing: 1.8 },
-  discordBrandTitle: { color: '#F2F3F5', fontSize: 17, fontWeight: '800', marginTop: 3 },
-  discordHeaderAction: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#2B2D31', alignItems: 'center', justifyContent: 'center' },
-  discordAvatar: { width: 39, height: 39, borderRadius: 14, backgroundColor: '#5865F2', alignItems: 'center', justifyContent: 'center' },
-  discordAvatarText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
-  discordOnlineDot: { position: 'absolute', right: -2, bottom: -2, width: 12, height: 12, borderRadius: 6, backgroundColor: '#23A559', borderWidth: 2, borderColor: '#313338' },
-  discordWelcome: { marginBottom: 17 },
-  discordWelcomeTitle: { color: '#F2F3F5', fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
-  discordWelcomeSubtitle: { color: '#B5BAC1', fontSize: 13, marginTop: 5 },
-  discordSearch: { minHeight: 46, borderRadius: 12, borderWidth: 1, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 23 },
-  discordSearchInput: { flex: 1, minWidth: 0, paddingVertical: 11, fontSize: 13 },
-  discordSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, marginTop: 2 },
-  discordSectionTitle: { color: '#AAB0BC', fontSize: 10, fontWeight: '900', letterSpacing: 1.2 },
-  discordSectionMeta: { color: '#727987', fontSize: 9, fontWeight: '800', letterSpacing: 0.7 },
-  discordChannelPanel: { backgroundColor: '#2B2D31', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 3, marginBottom: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.045)' },
-  discordChannelRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 11, position: 'relative' },
-  discordPressed: { opacity: 0.76 },
-  discordChannelIcon: { width: 37, height: 37, borderRadius: 11, backgroundColor: 'rgba(88,101,242,0.15)', alignItems: 'center', justifyContent: 'center' },
-  discordChannelCopy: { flex: 1, minWidth: 0 },
-  discordChannelName: { color: '#F2F3F5', fontSize: 13, fontWeight: '800' },
-  discordChannelDetail: { color: '#949BA4', fontSize: 11, marginTop: 4 },
-  discordChannelDivider: { position: 'absolute', bottom: 0, left: 48, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.07)' },
-  discordStatsPanel: { minHeight: 78, backgroundColor: '#2B2D31', borderRadius: 14, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.045)', marginBottom: 17 },
-  discordStat: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  discordStatIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  discordStatValue: { color: '#F2F3F5', fontSize: 14, fontWeight: '900' },
-  discordStatLabel: { color: '#949BA4', fontSize: 10, marginTop: 3 },
-  discordStatDivider: { width: 1, height: 34, backgroundColor: 'rgba(255,255,255,0.09)', marginHorizontal: 10 },
-  discordChallenge: { backgroundColor: '#232428', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(88,101,242,0.32)', padding: 16, marginBottom: 12 },
-  discordChallengeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
-  discordChallengeBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#5865F2', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5 },
-  discordChallengeBadgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', letterSpacing: 0.6 },
-  discordChallengeTitle: { color: '#F2F3F5', fontSize: 17, fontWeight: '900' },
-  discordChallengeText: { color: '#B5BAC1', fontSize: 12, lineHeight: 18, marginTop: 6 },
-  discordChallengeAction: { alignSelf: 'flex-start', minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#5865F2', borderRadius: 9, paddingHorizontal: 12, marginTop: 14 },
-  discordChallengeActionText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-  discordTutorRow: { minHeight: 65, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#2B2D31', borderRadius: 13, paddingHorizontal: 12, marginBottom: 22 },
-  discordTutorIcon: { width: 37, height: 37, borderRadius: 11, backgroundColor: 'rgba(181,166,255,0.14)', alignItems: 'center', justifyContent: 'center' },
-  discordTutorTitle: { color: '#F2F3F5', fontSize: 12, fontWeight: '800' },
-  safe: {
-    flex: 1,
-    backgroundColor: '#080D1D',
-  },
-  ambientBackground: {
-    ...StyleSheet.absoluteFill,
-    overflow: 'hidden',
-  },
-  ambientOrb: {
-    position: 'absolute',
-    borderRadius: 999,
-  },
-  ambientOrbOne: {
-    width: 260,
-    height: 260,
-    top: 20,
-    right: -120,
-  },
-  ambientOrbTwo: {
-    width: 220,
-    height: 220,
-    top: 300,
-    left: -120,
-  },
-  loadingScreen: {
-    flex: 1,
-    backgroundColor: '#0B1020',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: '#8993AA',
-    marginTop: 15,
-    fontSize: 13,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: 15,
-    paddingTop: 14,
-  },
-  searchBox: {
-    minHeight: 52,
-    borderRadius: 17,
-    borderWidth: 1,
-    paddingHorizontal: 15,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 18,
-  },
-  searchInput: {
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: 13,
-    fontSize: 14,
-  },
-  searchResults: {
-    marginBottom: 20,
-    gap: 8,
-  },
-  searchSectionTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    marginTop: 8,
-    marginBottom: 3,
-  },
-  searchResultRow: {
-    minHeight: 66,
-    borderRadius: 15,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  searchResultIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: 'rgba(166, 141, 255, 0.14)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchResultGlyph: { color: '#B9A7FF', fontSize: 20, fontWeight: '700' },
-  searchResultCopy: { flex: 1, minWidth: 0 },
-  searchResultTitle: { fontSize: 13, fontWeight: '800' },
-  searchResultDetail: { fontSize: 11, lineHeight: 15, marginTop: 3 },
-  searchEmpty: { fontSize: 13, paddingVertical: 18, textAlign: 'center' },
-  searchHint: { fontSize: 11, textAlign: 'center', paddingVertical: 5 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 18,
-    gap: 12,
-  },
-  greetingContainer: {
-    flex: 1,
-    minWidth: 0,
-  },
-  muted: {
-    color: '#8993AA',
-    fontSize: 12,
-  },
-  heading: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '800',
-    marginTop: 5,
-    flexShrink: 1,
-    letterSpacing: -0.3,
-  },
-  avatar: {
-    width: 46,
-    height: 46,
-    flexShrink: 0,
-    borderRadius: 16,
-    backgroundColor: '#7657E8',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: 21,
-    fontWeight: 'bold',
-  },
-  hero: {
-    borderRadius: 28,
-    padding: 21,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(190, 174, 255, 0.20)',
-    overflow: 'hidden',
-  },
-  heroTag: {
-    color: '#C5B8FF',
-    fontSize: 11,
-    fontWeight: 'bold',
-    letterSpacing: 2,
-  },
-  heroTitle: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    lineHeight: 31,
-    fontWeight: 'bold',
-    marginTop: 12,
-    maxWidth: 240,
-    letterSpacing: -0.5,
-  },
-  heroDescription: {
-    color: '#D1C9F0',
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 7,
-  },
-  primaryButton: {
-    minHeight: 48,
-    backgroundColor: '#8065ED',
-    paddingVertical: 13,
-    paddingHorizontal: 20,
-    borderRadius: 16,
-    alignSelf: 'flex-start',
-    marginTop: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 9,
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 14,
-  },
-  secondaryHeroButton: {
-    minHeight: 42,
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 4,
-    marginTop: 7,
-  },
-  secondaryHeroButtonText: {
-    color: '#D7C9FF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  heroDecoration: {
-    position: 'absolute',
-    right: 22,
-    top: 48,
-    opacity: 0.35,
-  },
-  stats: {
-    flexDirection: 'row',
-    gap: 9,
-    marginBottom: 16,
-  },
-  statCard: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 92,
-    borderRadius: 19,
-    padding: 11,
-    justifyContent: 'center',
-  },
-  statNumber: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: 'bold',
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  tutorCard: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(190, 174, 255, 0.16)',
-    padding: 0,
-    marginBottom: 24,
-    overflow: 'hidden',
-  },
-  tutorPressable: {
-    minHeight: 78,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-    gap: 12,
-  },
-  tutorIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 15,
-    backgroundColor: '#33446B',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  tutorTextContainer: {
-    flex: 1,
-    minWidth: 0,
-  },
-  tutorTitle: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: 'bold',
-    marginBottom: 5,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 13,
-  },
-  sectionTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  link: {
-    color: '#A68DFF',
-    fontSize: 13,
-  },
-  subjectGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 12,
-  },
-  subjectCard: {
-    width: '47.5%',
-    minHeight: 136,
-    borderRadius: 19,
-    overflow: 'hidden',
-  },
-  subjectPressable: {
-    flex: 1,
-    minHeight: 136,
-    padding: 14,
-    justifyContent: 'center',
-  },
-  subjectIcon: {
-    marginBottom: 12,
-  },
-  subjectName: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 15,
-  },
-  subjectTopics: {
-    color: '#D0D2E0',
-    fontSize: 11,
-    marginTop: 5,
-  },
-  bottomNavGlass: {
-    marginHorizontal: 12,
-    marginBottom: 6,
-    borderRadius: 23,
-    overflow: 'hidden',
-  },
-  bottomNav: {
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    backgroundColor: 'transparent',
-    borderTopWidth: 0,
-    paddingTop: 6,
-    paddingHorizontal: 4,
-  },
-  navItem: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-    paddingHorizontal: 2,
-    paddingVertical: 4,
-  },
-  navIconWrap: {
-    width: 36,
-    height: 31,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  activeNavIconWrap: { backgroundColor: 'rgba(168, 143, 255, 0.15)' },
-  navLabel: {
-    color: '#758098',
-    fontSize: 10,
-    lineHeight: 13,
-    textAlign: 'center',
-  },
-  activeNavLabel: {
-    fontWeight: 'bold',
-  },
-  emptyPage: {
-    flex: 1,
-    minHeight: 550,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 25,
-  },
-  pageTitle: {
-    color: '#FFFFFF',
-    fontSize: 27,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginTop: 20,
-  },
-  pageDescription: {
-    color: '#A5AEC2',
-    fontSize: 15,
-    textAlign: 'center',
-    lineHeight: 23,
-    marginTop: 12,
-  },
-  comingSoon: {
-    color: '#A88FFF',
-    fontSize: 13,
-    marginTop: 25,
-    textAlign: 'center',
-  },
-});
+HOˆÂˆHÂˆÛÛœİ™\İ[H]ØZ]\]\Ë˜ÚXÚÑ›Ü•\]P\Ş[˜Ê
+NÂˆYˆ
+XXİ]™H\™\İ[š\Ğ]˜Z[X›JH™]\›ÂˆÛÛœİÛÜHH[™İXYÙHOOH	ÜIÂˆÈÈ]Nˆ	ô%4/´`t`´`ô/ô/t/ˆ4/´,t/t/´,´.ô-t/t.4-IË›ÙNˆ	ô%4.ôcÈURVˆT‘SH4-4/´`t`´`ô/ô/t,4/t/´,´,4cÈ4,´-t`4`t.4cËˆ4'´,t/t/´,´.4`´c4/ô`4.4.ô/´-´-t/t.4-H4`t-t.taô,4`OÉË\]Nˆ	ô'´,t/t/´,´.4`´c	Ë]\ˆ	ô'ô/´-ô-´-IËİÛ›ØY[™Îˆ	ô%ô,4,ô`4`ô-ô.´,4/´,t/t/´,´.ô-t/t.4cø )‰Ë™XYNˆ	ô'´,t/t/´,´.ô-t/t.4-H4-ô,4,ô`4`ô-´-t/t/‹ˆ4'ô-t`4-t-ô,4/ô`ô`t`´.4`´c4/ô`4.4.ô/´-´-t/t.4-OÉË™\İ\ˆ	ô'ô-t`4-t-ô,4/ô`ô`t`´.4`´c	Ë\œ›Üˆ	ô't-H4`ô-4,4.ô/´`tc4-ô,4,ô`4`ô-ô.4`´c4/´,t/t/´,´.ô-t/t.4-Kˆ4'ô/´/ô`4/´,t`ô.t`´-H4/ô/´-ô-´-K‰ÈBˆˆ[™İXYÙHOOH	Ù[‰ÂˆÈÈ]Nˆ	Õ\]H]˜Z[X›IË›ÙNˆ	ĞH™]ÈURVˆT‘SH\]H\È™XYKˆÛİ[[İHZÙHÈ\]H›İÏÉË\]Nˆ	Õ\]IË]\ˆ	Ó]\‰ËİÛ›ØY[™Îˆ	ÑİÛ›ØY[™È\]x )‰Ë™XYNˆ	Õ\]HİÛ›ØYYˆ™\İ\H\›İÏÉË™\İ\ˆ	Ô™\İ\›İÉË\œ›Üˆ	ĞÛİ[›İİÛ›ØYH\]KˆX\ÙHHYØZ[ˆ]\‹‰ÈBˆˆÈ]Nˆ	ÖX[™ÚH™\œÚ^XHX]šY	Ë›ÙNˆ	ÔURVˆT‘SHXÚ[ˆÚ[›İˆX[™Ú[[š\ÚH^^[Ü‹ˆX[™Ú[\ÚYÛX\ÚHÜœX[Hø &›˜][™Ë‰Ë\]Nˆ	ÖX[™Ú[\Ú	Ë]\ˆ	ÒÙ^Z[œ›ÜIËİÛ›ØY[™Îˆ	ÖX[™Ú[[š\Ú]ZÛ[›[ÜYx )‰Ë™XYNˆ	ÖX[™Ú[[š\Ú]ZÛ[™Kˆ[İ˜[šHX^]HØÚ[Z^›ZOÉË™\İ\ˆ	ÒŞš\ˆX^]HØÚ\Ú	Ë\œ›Üˆ	ÖX[™Ú[[š\ÚšH]ZÛXˆ›ø &XYKˆÙ^Z[œ›ÜH\š[šXˆÛø &š[™Ë‰ÈNÂ‚ˆ[\˜[\
+ÛÜK]KÛÜK˜›ÙKÂˆÈ^ˆÛÜK›]\‹İ[Nˆ	ØØ[˜Ù[	ÈKˆÂˆ^ˆÛÜK\]KˆÛ”™\ÜÎˆ
+
+HOˆÂˆ›ÚY
+\Ş[˜È
+
+HOˆÂˆHÂˆÛÛœİİÛ›ØYYH]ØZ]\]\Ë™™]Ú\]P\Ş[˜Ê
+NÂˆYˆ
+XXİ]™HYİÛ›ØYYš\Ó™]ÊH™]\›Âˆ[\˜[\
+ÛÜK]KÛÜKœ™XYKÂˆÈ^ˆÛÜK›]\‹İ[Nˆ	ØØ[˜Ù[	ÈKˆÈ^ˆÛÜKœ™\İ\Û”™\ÜÎˆ
+
+HOˆÈ›ÚY\]\Ëœ™[ØY\Ş[˜Ê
+NÈHKˆJNÂˆHØ]ÚÂˆYˆ
+Xİ]™JH[\˜[\
+ÛÜK]KÛÜK™\œ›ÜŠNÂˆBˆJJ
+NÂˆKˆKˆJNÂˆHØ]ÚÂˆËÈÕHÚXÚÜÈ\™HÜ[Û˜[È™]ÛÜšËİ\]K\Ù\šXÙH\ÜİY\È]\İ›İ›ØÚÈ\İ\\‚ˆBˆNÂ‚ˆÛÛœİ[Y\ˆHÙ][Y[İ]
+
+
+HOˆÂˆYˆ
+XXİ]™HİPÚXÚÔİ\Y˜İ\œ™[
+H™]\›ÂˆİPÚXÚÔİ\Y˜İ\œ™[HYNÂˆ›ÚYÚXÚÑ›Ü\\]J
+NÂˆKN
+NÂˆ™]\›ˆ
+
+HOˆÈXİ]™HH˜[ÙNÈÛX\•[Y[İ]
+[Y\ŠNÈNÂˆKÜ™XYK[™İXYÙWJNÂ‚ˆÛÛœİØÚÔİ™]ÚH\ÙTÚ\™Y˜[YJ
+NÂˆÛÛœİ\İØÚÔØÜ›ÛHH\ÙTÚ\™Y˜[YJ
+NÂˆÛÛœİÙY[YZ[“›İXÙRYÈH\ÙT™YÙ]İš[™ÏŠ™]ÈÙ]
+
+JNÂˆÛÛœİØÚÔØÜ›Û[™\ˆH\ÙP[š[X]YØÜ›Û[™\ŠÂˆÛ”ØÜ›Ûˆ
+]™[
+HOˆÂˆÛÛœİ™^HH]™[˜ÛÛ[Ù™œÙ]NÂˆÛÛœİ[HH™^HH\İØÚÔØÜ›ÛK˜[YNÂˆ\İØÚÔØÜ›ÛK˜[YHH™^NÂˆØÚÔİ™]Ú˜[YHHÚ]Üš[™ÊˆX]›X^
+LKX]›Z[ŠK[HÈÌ
+JKˆÈ[\[™ÎˆLKİY™›™\ÜÎˆMŒX\ÜÎˆÈKˆ
+NÂˆKˆÛ‘[™˜YÎˆ
+
+HOˆÂˆØÚÔİ™]Ú˜[YHHÚ]Üš[™ÊÈ[\[™ÎˆLKİY™›™\ÜÎˆMŒX\ÜÎˆÈJNÂˆKˆÛ“[ÛY[[Q[™ˆ
+
+HOˆÂˆØÚÔİ™]Ú˜[YHHÚ]Üš[™ÊÈ[\[™ÎˆLKİY™›™\ÜÎˆMŒX\ÜÎˆÈJNÂˆKˆJNÂ‚ˆÛÛœİ\Ñ\šÈH[YHOOH	Ù\šÉÎÂˆÛÛœİÚÛYQZ[U\ÚÜËÙ]ÛYQZ[U\ÚÜ×HH\ÙTİ]OZ[U\ÚÖ×OŠ×JNÂˆÛÛœİÛYQZ[Q]T™YˆH\ÙT™YŠ	ÉÊNÂˆÛÛœİÚÛYQZ[SØY[™ËÙ]ÛYQZ[SØY[™×HH\ÙTİ]J˜[ÙJNÂ‚ˆÛÛœİØYÛYQZ[U\ÚÜÈH\Ş[˜È
+
+HOˆÂˆYˆ
+]\Ù\ŠH™]\›ÂˆÙ]ÛYQZ[SØY[™ÊYJNÂˆHÂˆÛÛœİ™\İ[H]ØZ]Ù]Z[U\ÚÜÊ
+NÂˆÙ]ÛYQZ[U\ÚÜÊ™\İ[\ÚÜÊNÂˆÛYQZ[Q]T™Y‹˜İ\œ™[H™\İ[™]NÂˆHØ]ÚÂˆËÈÙY\HÛYHØÜ™Y[ˆ\ØX›HYˆHZ[K]\ÚÈÙ\šXÙH\È[\Ü˜\š[H[˜]˜Z[X›K‚ˆHš[˜[HÂˆÙ]ÛYQZ[SØY[™Ê˜[ÙJNÂˆBˆNÂ‚ˆÛÛœİİX‹Ù]X—HH\ÙTİ]OXŠ	ÚÛYIÊNÂˆÛÛœİØ]]ØÜ™Y[‹Ù]]]ØÜ™Y[—HH\ÙTİ]O	ÛÙÚ[‰È	Ü™YÚ\İ\‰È	İ[YÜ˜[IÏŠ	ÛÙÚ[‰ÊNÂˆÛÛœİÜÙ[XİYİXš™XİÙ]Ù[XİYİXš™XİHH\ÙTİ]OİXš™Xİ[Š[
+NÂˆÛÛœİÜÙ[XİYÜXËÙ]Ù[XİYÜX×HH\ÙTİ]OÜXÈ[Š[
+NÂˆÛÛœİÜÚİÔÙ][™ÜËÙ]ÚİÔÙ][™Ü×HH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÚİĞÛÜÛY]XĞÛÛXİ[Û‹Ù]ÚİĞÛÜÛY]XĞÛÛXİ[Û—HH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÚİÔ›Ùš[QY]Ù]ÚİÔ›Ùš[QY]HH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÚİÖ˜Õ˜[œØXİ[ÛœËÙ]ÚİÖ˜Õ˜[œØXİ[Ûœ×HH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÚİÓ˜]šYØ][Û‘˜]Ù\‹Ù]ÚİÓ˜]šYØ][Û‘˜]Ù\—HH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÚİÑZ[U\ÚÜËÙ]ÚİÑZ[U\ÚÜ×HH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜİ\ÜØÜ™Y[‹Ù]İ\ÜØÜ™Y[—HH\ÙTİ]O	ÚÛYIÈ	ØÚ]	È[Š[
+NÂˆÛÛœİÜİ\Ü[š]X[›Û\Ù]İ\Ü[š]X[›Û\HH\ÙTİ]J	ÉÊNÂˆÛÛœİÜÚİÔ™[Z][KÙ]ÚİÔ™[Z][WHH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÚİÑØİ[Y[]Z^‹Ù]ÚİÑØİ[Y[]Z^—HH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÚİÔÛX\˜XİXÙKÙ]ÚİÔÛX\˜XİXÙWHH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÚİÔÚÜÙ]ÚİÔÚÜHH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÚİÔXPYZ[‹Ù]ÚİÔXPYZ[—HH\ÙTİ]J˜[ÙJNÂˆÛÛœİÜÙ[XİYX›XÕ\Ù\›˜[YKÙ]Ù[XİYX›XÕ\Ù\›˜[YWHH\ÙTİ]Oİš[™È[Š[
+NÂˆÛÛœİÙ\™XİY\ÜØYÙU\™Ù]YÙ]\™XİY\ÜØYÙU\™Ù]YHH\ÙTİ]Oİš[™È[Š[
+NÂˆÛÛœİÙ\™XİY\ÜØYÙT™]\›•ËÙ]\™XİY\ÜØYÙT™]\›•×HH\ÙTİ]Oİš[™È[Š[
+NÂˆÛÛœİÜÙX\˜Ú]Y\KÙ]ÙX\˜Ú]Y\WHH\ÙTİ]J	ÉÊNÂ‚ˆ\ÙQY™™Xİ
+
+
+HOˆÂˆYˆ
+XˆOOH	ÚÛYIÈ]\Ù\ŠH™]\›Âˆ›ÚYØYÛYQZ[U\ÚÜÊ
+NÂˆÛÛœİ™Yœ™\Ú]^PÚ[™ÙHHÙ][\˜[
+
+
+HOˆÂˆÛÛœİ\ÚÙ[]HH™]È[‘]U[YQ›Ü›X]
+	Ù[‹PĞIËÂˆ[YV›Û™Nˆ	Ğ\ÚXKÕ\ÚÙ[	ËYX\ˆ	Û[Y\šXÉË[Ûˆ	Ì‹YYÚ]	Ë^Nˆ	Ì‹YYÚ]	ËˆJK™›Ü›X]
+™]È]J
+JNÂˆYˆ
+ÛYQZ[Q]T™Y‹˜İ\œ™[	‰ˆ\ÚÙ[]HOOHÛYQZ[Q]T™Y‹˜İ\œ™[
+H›ÚYØYÛYQZ[U\ÚÜÊ
+NÂˆKŒÌ
+NÂˆ™]\›ˆ
+
+HOˆÛX\’[\˜[
+™Yœ™\Ú]^PÚ[™ÙJNÂˆKİX‹\Ù\ËšYJNÂ‚‚ˆ\ÙQY™™Xİ
+
+
+HOˆÂˆYˆ
+]\Ù\ŠHÈÙY[YZ[“›İXÙRYË˜İ\œ™[˜ÛX\Š
+NÈ™]\›ÈBˆ]Xİ]™HHYNÂˆÛÛœİÛ›İYšXØ][ÛœÈH\Ş[˜È
+
+HOˆÂˆHÂˆÛÛœİ™\İ[H]ØZ]Ù]›İYšXØ][ÛœÊ
+NÂˆYˆ
+XXİ]™JH™]\›ÂˆÛÛœİœ™\ÚH™\İ[š][\Ë™š[\Š][HOˆZ][Kš\Ô™XY	‰ˆ\ÙY[YZ[“›İXÙRYË˜İ\œ™[š\Ê][KšY
+JNÂˆœ™\Ú™›Ü‘XXÚ
+][HOˆÙY[YZ[“›İXÙRYË˜İ\œ™[˜Y
+][KšY
+JNÂˆYˆ
+œ™\Ú›[™İ
+HÂˆÛÛœİ]\İHœ™\ÚœÛXÙJÊNÂˆ[\˜[\
+]\İ›[™İOOHHÈ]\İÌK]Hˆ	ÖX[™ÚHš[\š\Ú›ÛX[\‰Ë]\İ›X\
+][HOˆ	Ú][K]_W‰Ú][K˜›Ù_X
+Kš›Ú[Š	×—‰ÊJNÂˆ]ØZ]›ÛZ\ÙK˜[
+]\İ›X\
+][HOˆX\šÓ›İYšXØ][Û”™XY
+][KšY
+K˜Ø]Ú
+
+
+HOˆ[™Yš[™Y
+JJNÂˆBˆHØ]ÚÈÊˆ›İYšXØ][ÛˆÛ[™È]\İ™]™\ˆ›ØÚÈ›Ü›X[\\ÙKˆ
+‹ÈBˆNÂˆ›ÚYÛ›İYšXØ][ÛœÊ
+NÂˆÛÛœİ[Y\ˆHÙ][\˜[
+
+
+HOˆÈ›ÚYÛ›İYšXØ][ÛœÊ
+NÈKL
+NÂˆ™]\›ˆ
+
+HOˆÈXİ]™HH˜[ÙNÈÛX\’[\˜[
+[Y\ŠNÈNÂˆKİ\Ù\ËšYJNÂ‚ˆÛÛœİ˜XÚÙÜ›İ[™ÛÛÜˆHÚÙ[œË˜ÛÛÜœË˜˜XÚÙÜ›İ[™ÂˆÛÛœİ^ÛÛÜˆHÚÙ[œË˜ÛÛÜœË^ÂˆÛÛœİ]]YÛÛÜˆHÚÙ[œË˜ÛÛÜœË^]]YÂˆÛÛœİ›Ü™\ÛÛÜˆHÚÙ[œË˜ÛÛÜœË™Û\ÜĞ›Ü™\Â‚ˆÛÛœİÜ[•XˆH
+™^XˆXŠHOˆÂˆÙ]ÚİÓ˜]šYØ][Û‘˜]Ù\Š˜[ÙJNÂˆÙ]ÚİÑZ[U\ÚÜÊ˜[ÙJNÂˆËÈHXˆÙ[Xİ[Ûˆ]\İ\ÛZ\ÜÈ]™\H[Ù[ÜÙXÛÛ™\HØÜ™Y[‹[˜ÛY[™Èİ\Ü‚ˆËÈİ\Ú\ÙHHİ\ÜØÜ™Y[ˆ™[XZ[œÈ[İ[YX›İ™HHÙ[XİYX‹‚ˆÙ]İ\ÜØÜ™Y[Š[
+NÂˆÙ]İ\Ü[š]X[›Û\
+	ÉÊNÂˆÙ]XŠ™^XŠNÂˆÙ]ÚİÔÙ][™ÜÊ˜[ÙJNÂˆÙ]ÚİĞÛÜÛY]XĞÛÛXİ[ÛŠ˜[ÙJNÂˆÙ]ÚİÔ›Ùš[QY]
+˜[ÙJNÂˆÙ]ÚİÖ˜Õ˜[œØXİ[ÛœÊ˜[ÙJNÂˆÙ]ÚİÔ™[Z][J˜[ÙJNÂˆÙ]ÚİÑØİ[Y[]Z^Š˜[ÙJNÂˆÙ]ÚİÔÛX\˜XİXÙJ˜[ÙJNÂˆÙ]ÚİÔÚÜ
+˜[ÙJNÂˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ[
+NÂˆÙ]Ù[XİYÜXÊ[
+NÂˆÙ]Ù[XİYİXš™Xİ
+[
+NÂˆNÂ‚ˆÛÛœİ™[™\’ÛYHH
+
+HOˆÂˆÛÛœİ›Ü›X[^™Y]Y\HHÙX\˜Ú]Y\Kš[J
+K››Ü›X[^™J	Ó‘‘	ÊKœ™\XÙJÖ×LÌWLÍ™—KÙË	ÉÊKÓØØ[SİÙ\Ø\ÙJ
+NÂˆÛÛœİ™X]\™\ÈHÂˆÈÙ^Nˆ	ÛX\›‰Ë]Nˆ˜[œÛ]U^
+	Ñ˜[›\ˆ˜H\İ\‰Ë[™İXYÙJK]Z[ˆ˜[œÛ]U^
+	Ñ˜[›\›šH[›[™ËX][\›šHYXÚ[™ÉË[™İXYÙJKXÛÛˆ	Ø›ÛÚË[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	Ø˜]IË]Nˆ	Ğ˜]IË]Z[ˆ˜[œÛ]U^
+	Ô˜\ZX›\ˆš[[ˆš[[H™[\Ú]šIË[™İXYÙJKXÛÛˆ	Ù›\Ú[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	Ü˜[šÚ[™ÉË]Nˆ˜[œÛ]U^
+	Ô™^][™ÉË[™İXYÙJK]Z[ˆ˜[œÛ]U^
+	ÓY\›\ˆ˜H˜]Z˜[\›šHÛø &š[™ÉË[™İXYÙJKXÛÛˆ	İ›ÜK[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	İ]Ü‰Ë]Nˆ˜[œÛ]U^
+	ĞRH\İŞ‰Ë[™İXYÙJK]Z[ˆ˜[œÛ]U^
+	ÔØ]›Û™\š[™ËX][šH\Ú[š[™ÉË[™İXYÙJKXÛÛˆ	ÜÜ\šÛ\Ë[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	ÙœšY[™ÉË]Nˆ˜[œÛ]U^
+	Ò[Z˜[Z^X]	Ë[™İXYÙJK]Z[ˆ˜[œÛ]U^
+	Ğš[[YÛ›\›šHÜ[™È˜Hİ^˜][™ÉË[™İXYÙJKXÛÛˆ	Ü[ÜK[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	Ü›Ùš[IË]Nˆ˜[œÛ]U^
+	Ô›Ùš[	Ë[™İXYÙJK]Z[ˆ˜[œÛ]U^
+	Ò\ÛØ‹]˜]\ˆ˜H]]\[\š[™Ú^‰Ë[™İXYÙJKXÛÛˆ	Ü\œÛÛ‹[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	Ü™[Z][IË]Nˆ	Ô™[Z][IË]Z[ˆ˜[œÛ]U^
+	Ô[ø &Ú[XÚH\šYˆ˜H[ZÛÛš^X]\‰Ë[™İXYÙJKXÛÛˆ	ÙX[[Û™[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	ÜÙ][™ÜÉË]Nˆ˜[œÛ]U^
+	ÔÛŞ›[X[\‰Ë[™İXYÙJK]Z[ˆ˜[œÛ]U^
+	Õ[X]H˜Hš[\š\Ú›ÛX[\‰Ë[™İXYÙJKXÛÛˆ	ÜÙ][™ÜË[İ][™IÈ\ÈÛÛœİKˆNÂˆÛÛœİ™X]\™SX]Ú\ÈH›Ü›X[^™Y]Y\BˆÈ™X]\™\Ë™š[\Š
+][JHOˆ	Ú][K]_H	Ú][K™]Z[X››Ü›X[^™J	Ó‘‘	ÊKœ™\XÙJÖ×LÌWLÍ™—KÙË	ÉÊKÓØØ[SİÙ\Ø\ÙJ
+Kš[˜ÛY\Ê›Ü›X[^™Y]Y\JJBˆˆ×NÂˆÛÛœİİXš™XİX]Ú\ÈH›Ü›X[^™Y]Y\BˆÈX\›š[™ÔİXš™XİË™š[\Š
+İXš™Xİ
+HOˆ	ÜİXš™Xİ›˜[Y_H	İ˜[œÛ]U^
+İXš™Xİ›˜[YK[™İXYÙJ_H	ÜİXš™Xİ™\ØÜš\[ÛŸH	İ˜[œÛ]U^
+İXš™Xİ™\ØÜš\[Û‹[™İXYÙJ_X››Ü›X[^™J	Ó‘‘	ÊKœ™\XÙJÖ×LÌWLÍ™—KÙË	ÉÊKÓØØ[SİÙ\Ø\ÙJ
+Kš[˜ÛY\Ê›Ü›X[^™Y]Y\JJKœÛXÙJ
+Bˆˆ×NÂˆÛÛœİÜXÓX]Ú\ÈH›Ü›X[^™Y]Y\BˆÈX\›š[™ÔİXš™XİË™›]X\
+
+İXš™Xİ
+HOˆİXš™XİÜXÜË™š[\Š
+ÜXÊHOˆ	ÜİXš™Xİ›˜[Y_H	İÜXË›˜[Y_H	İÜXË™\ØÜš\[ÛŸX››Ü›X[^™J	Ó‘‘	ÊKœ™\XÙJÖ×LÌWLÍ™—KÙË	ÉÊKÓØØ[SİÙ\Ø\ÙJ
+Kš[˜ÛY\Ê›Ü›X[^™Y]Y\JJK›X\
+
+ÜXÊHOˆ
+ÈİXš™XİÜXÈJJJKœÛXÙJŒ
+Bˆˆ×NÂˆÛÛœİÜ[‘™X]\™HH
+Ù^Nˆİš[™ÊHOˆÂˆYˆ
+Ù^HOOH	ÙœšY[™ÉÊHÂˆÜ[•XŠ	Ü›Ùš[IÊNÂˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ	××ØÛÛ[][š]W×ÉÊNÂˆ™]\›ÂˆBˆYˆ
+Ù^HOOH	Ü™[Z][IÊHÂˆÜ[•XŠ	Ü›Ùš[IÊNÂˆÙ]ÚİÔ™[Z][JYJNÂˆ™]\›ÂˆBˆYˆ
+Ù^HOOH	ÜÙ][™ÜÉÊHÂˆÜ[•XŠ	Ü›Ùš[IÊNÂˆÙ]ÚİÔÙ][™ÜÊYJNÂˆ™]\›ÂˆBˆYˆ
+Ù^HOOH	İ]Ü‰ÊHÂˆÙ]XŠ	İ]Ü‰ÊNÂˆÙ]ÚİÔÙ][™ÜÊ˜[ÙJNÂˆÙ]ÚİÔ™[Z][J˜[ÙJNÂˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ[
+NÂˆÙ]Ù[XİYİXš™Xİ
+[
+NÂˆÙ]Ù[XİYÜXÊ[
+NÂˆ™]\›ÂˆBˆÜ[•XŠÙ^H\ÈXŠNÂˆNÂ‚ˆ™]\›ˆ
+ˆ‚ˆšY]Èİ[O^Üİ[\ËšÛYRXY\ŸO‚ˆ™\ÜØX›Bˆİ[O^ÖÜİ[\ËšÛYSY[P]Û‹È˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JŒKŒÎLŒMŠIÈˆ	ÈÑ‘‘‘‘‘‰ÊHˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙQ[]˜]Y›Ü™\ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JŒŒŒÍ‹LŒÍ
+IÈˆ	Ü™Ø˜JMKMKMKMJIÊHˆ›Ü™\ÛÛÜ‹‹‹Š\Ó\]ZYÛ\ÜÈÈÈÚYİĞÛÛÜˆ	ÈÍÎMPQIËÚYİÓÜXÚ]NˆŒNÚYİÔ˜Y]\ÎˆMÚYİÓÙ™œÙ]ˆÈÚYˆZYÚˆˆK[]˜][ÛˆÈHˆßJHW_BˆÛ”™\ÜÏ^Ê
+HOˆÙ]ÚİÓ˜]šYØ][Û‘˜]Ù\ŠYJ_BˆXØÙ\ÜÚXš[]T›ÛOH˜]Ûˆ‚ˆXØÙ\ÜÚXš[]SX™[H–[ÛˆY[][šHØÚ\Ú‚ˆ]ÛÜ^ÎBˆ‚ˆ[ÛšXÛÛœÈ˜[YOH›Y[HˆÚ^™O^ÌHÛÛÜ^İ^ÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆšY]Èİ[O^Üİ[\ËšÛYPœ˜[™O‚ˆšY]Èİ[O^Üİ[\ËšÛYPœ˜[™XÛÛŸOØØ[^™Y^İ[O^Üİ[\ËšÛYPœ˜[™]\ŸO–ÓØØ[^™Y^ÕšY]Ï‚ˆšY]Èİ[O^Üİ[\ËšÛYPœ˜[™^O‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ^YXœ›İËÈÛÛÜˆ]]YÛÛÜˆW_O–‘SQSˆÓÔ‘OÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQÜ™Y][™ËÈÛÛÜˆ^ÛÛÜˆW_O”Ø[ÛKİ\Ù\Ë™\Ü^S˜[YH	Ğš[[YÛ‰ßHOÓØØ[^™Y^‚ˆÕšY]Ï‚ˆÕšY]Ï‚ˆ™\ÜØX›Hİ[O^ÖÜİ[\ËšÛYT›Ùš[P]Û‹È˜XÚÙÜ›İ[™ÛÛÜˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙQ[]˜]Y›Ü™\ÛÛÜˆW_HÛ”™\ÜÏ^Ê
+HOˆÜ[•XŠ	Ü›Ùš[IÊ_HXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[H”›Ùš[‚ˆ[ÛšXÛÛœÈ˜[YOHœ\œÛÛ‹[İ][™HˆÚ^™O^ÌN_HÛÛÜ^İ^ÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆÕšY]Ï‚‚ˆšY]Èİ[O^ÖÜİ[\ËšÛYTÙX\˜ÚÈ›Ü™\ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JŒLŒÌŒ
+IÈˆ	Ü™Ø˜JMKMKMKJIÊHˆ›Ü™\ÛÛÜ‹˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JNÌKKM
+IÈˆ	Ü™Ø˜JMKMKMKL
+IÊHˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙHW_O‚ˆ[ÛšXÛÛœÈ˜[YOHœÙX\˜Ú[İ][™HˆÚ^™O^ÌN_HÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆØØ[^™Y^[œ]˜[YO^ÜÙX\˜Ú]Y\_HÛÚ[™ÙU^^ÜÙ]ÙX\˜Ú]Y\_HXÙZÛ\H‘[šÜÚ^XK˜[ˆ[ÚÚHX][šHZY\š[™ÈˆXÙZÛ\•^ÛÛÜ^Û]]YÛÛÜŸHİ[O^ÖÜİ[\ËšÛYTÙX\˜Ú[œ]ÈÛÛÜˆ^ÛÛÜˆW_H™]\›’Ù^U\OHœÙX\˜Úˆ]]ĞÛÜœ™Xİ^Ù˜[Ù_HXØÙ\ÜÚXš[]SX™[H’[İ˜H›ø &[XˆZY\š\ÚˆÏ‚ˆÜÙX\˜Ú]Y\K›[™İˆ	‰ˆ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆÙ]ÙX\˜Ú]Y\J	ÉÊ_H]ÛÜ^ÌLO[ÛšXÛÛœÈ˜[YOH˜ÛÜÙKXÚ\˜ÛHˆÚ^™O^ÌNHÛÛÜ^Û]]YÛÛÜŸHÏÔ™\ÜØX›OŸBˆÕšY]Ï‚‚ˆÛ›Ü›X[^™Y]Y\K›[™İOOH	‰ˆ
+ˆ™\ÜØX›Bˆİ[O^ÖÜİ[\Ë™Z[RÛYPØ\™È˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKMŠIÈˆ	Ü™Ø˜JMKMKMKLŠIÊHˆ\Ñ\šÈÈÚÙ[œË˜ÛÛÜœËœİ\™˜XÙHˆ	ÈÑŒNQ‘‰Ë›Ü™\ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JŒLŒÌŒ
+IÈˆ	Ü™Ø˜JMKMKMKM
+IÊHˆ\Ñ\šÈÈ›Ü™\ÛÛÜˆˆ	Ü™Ø˜JMNKŒLËŒMŠIÈW_BˆÛ”™\ÜÏ^Ê
+HOˆÙ]ÚİÑZ[U\ÚÜÊYJ_BˆXØÙ\ÜÚXš[]T›ÛOH˜]Ûˆ‚ˆXØÙ\ÜÚXš[]SX™[H˜\˜ÚHİ[›ZÈ˜^šY˜[\›šHØÚ\Ú‚ˆ‚ˆšY]Èİ[O^Üİ[\Ë™Z[RÛYUÜO‚ˆšY]Èİ[O^Üİ[\Ë™Z[RÛYRXY[™ßO‚ˆšY]Èİ[O^Üİ[\Ë™Z[RÛYRXÛÛŸO[ÛšXÛÛœÈ˜[YOH™›\ÚˆÚ^™O^ÌNHÛÛÜHˆÑ‘‘‘‘‘ˆˆÏÕšY]Ï‚ˆšY]Èİ[O^ŞÈ›^ˆH_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™Z[RÛYU]KÈÛÛÜˆ^ÛÛÜˆW_O’İ[›ZÈ˜^šY˜[\ÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™Z[RÛYTİX]KÈÛÛÜˆ]]YÛÛÜˆW_O\ÛÜÚ^HX\\ØY\š[™Ú^ˆ˜HYİ[™ÚH˜]Z˜OÓØØ[^™Y^‚ˆÕšY]Ï‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë™Z[UÙ^T[OØØ[^™Y^İ[O^Üİ[\Ë™Z[UÙ^U^O•QÕSÓØØ[^™Y^ÕšY]Ï‚ˆÕšY]Ï‚ˆÚÛYQZ[SØY[™ÈÈ
+ˆšY]Èİ[O^Üİ[\Ë™Z[SØY[™ßOXİ]š]R[™XØ]ÜˆÚ^™OHœÛX[ˆÛÛÜ^İÚÙ[œË˜ÛÛÜœËœš[X\_HÏØØ[^™Y^İ[O^ÖÜİ[\Ë™Z[RÛYTİX]KÈÛÛÜˆ]]YÛÛÜˆW_O•˜^šY˜[\ˆ]ZÛ[›[ÜYK‹‹ÓØØ[^™Y^ÕšY]Ï‚ˆ
+Hˆ
+ˆ‚ˆšY]Èİ[O^Üİ[\Ë™Z[U\ÚÓ\İO‚ˆÚÛYQZ[U\ÚÜËœÛXÙJŠK›X\
+
+\ÚÊHOˆ
+ˆšY]ÈÙ^O^İ\ÚËšYHİ[O^Üİ[\Ë™Z[U\ÚÔ›İßO‚ˆšY]Èİ[O^Üİ[\Ë™Z[U\ÚÓXZ[ŸO‚ˆšY]Èİ[O^ÖÜİ[\Ë™Z[U\ÚĞÚXÚË\ÚË˜ÛÛ\]Y	‰ˆİ[\Ë™Z[U\ÚĞÚXÚÑÛ™W_O‚ˆ[ÛšXÛÛœÈ˜[YO^İ\ÚË˜ÛÛ\]YÈ˜ÚXÚÛX\šÈˆˆ™[\ÙK[İ][™HŸHÚ^™O^ÌM_HÛÛÜ^İ\ÚË˜ÛÛ\]YÈˆÑ‘‘‘‘‘ˆˆˆ]]YÛÛÜŸHÏ‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë™Z[U\ÚĞÛÜ_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™Z[U\ÚÓ˜[YKÈÛÛÜˆ^ÛÛÜˆW_H[X™\“Ù“[™\Ï^Ì_Oİ\ÚË]_OÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™Z[U\ÚÑ\ØÜš\[Û‹ÈÛÛÜˆ]]YÛÛÜˆW_H[X™\“Ù“[™\Ï^Ì_Oİ\ÚË™\ØÜš\[ÛŸOÓØØ[^™Y^‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë™Z[T™]Ø\™[OØØ[^™Y^İ[O^Üİ[\Ë™Z[T™]Ø\™^OŠŞİ\ÚËœ™]Ø\™HÏÓØØ[^™Y^ÕšY]Ï‚ˆÕšY]Ï‚ˆÕšY]Ï‚ˆ
+J_BˆÚÛYQZ[U\ÚÜË›[™İOOH	‰ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™Z[RÛYTİX]KÈÛÛÜˆ]]YÛÛÜˆW_OÚÛYQZ[SØY[™ÈÈ–]ZÛ[›[ÜYK‹‹ˆˆˆYİ[™ÚH˜^šY˜[\›šHÛø &š\ÚXÚ[ˆ›ÜÚ[™ËˆŸOÓØØ[^™Y^ŸBˆÕšY]Ï‚ˆšY]Èİ[O^ŞÈ›^\™Xİ[Ûˆœ›İÈ‹[YÛ’][\Îˆ˜Ù[\ˆ‹\İYPÛÛ[ˆœÜXÙKX™]ÙY[ˆ‹X\™Ú[•ÜˆLˆ_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™Z[RÛYTİX]KÈÛÛÜˆ]]YÛÛÜˆW_OÚÛYQZ[U\ÚÜË™š[\Š
+\ÚÊHOˆ\ÚË˜ÛÛ\]Y
+K›[™İKŞÚÛYQZ[U\ÚÜË›[™İHH˜^šY˜H˜Z˜\š[OÓØØ[^™Y^‚ˆšY]Èİ[O^ŞÈ›^\™Xİ[Ûˆœ›İÈ‹[YÛ’][\Îˆ˜Ù[\ˆ‹Ø\ˆH_O‚ˆØØ[^™Y^İ[O^ŞÈÛÛÜˆÚÙ[œË˜ÛÛÜœËœš[X\K›ÛÚ^™NˆL›ÛÙZYÚˆLˆ_O˜\˜Ú\Ú[šHÛø &š\ÚÓØØ[^™Y^‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMHÛÛÜ^İÚÙ[œË˜ÛÛÜœËœš[X\_HÏ‚ˆÕšY]Ï‚ˆÕšY]Ï‚ˆÏ‚ˆ
+_BˆÔ™\ÜØX›O‚ˆ
+_B‚ˆÛ›Ü›X[^™Y]Y\K›[™İOOH	‰ˆ
+ˆšY]Èİ[O^Üİ[\ËšÛYTİ]Ô›İßO‚ˆšY]Èİ[O^ÖÜİ[\ËšÛYTİ]Ø\™È˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKLŠIÈˆ	Ü™Ø˜JMKMKMK
+IÊHˆ\Ñ\šÈÈÚÙ[œË˜ÛÛÜœËœİ\™˜XÙHˆ	ÈÑNQMIÈW_O‚ˆšY]Èİ[O^ÖÜİ[\ËšÛYTİ]XÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JMNKŒLËŒM
+IÈW_O[ÛšXÛÛœÈ˜[YOHœØÚÛÛ[İ][™HˆÚ^™O^ÌMßHÛÛÜHˆÎMŒÑHˆÏÕšY]Ï‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYTİ]˜[YKÈÛÛÜˆ^ÛÛÜˆW_O““İ\Ù\Ë›]™[ÏÈ_OÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYTİ]X™[ÈÛÛÜˆ]]YÛÛÜˆW_O‘\˜Z˜OÓØØ[^™Y^‚ˆÕšY]Ï‚ˆšY]Èİ[O^ÖÜİ[\ËšÛYTİ]Ø\™È˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKLŠIÈˆ	Ü™Ø˜JMKMKMK
+IÊHˆ\Ñ\šÈÈÚÙ[œË˜ÛÛÜœËœİ\™˜XÙHˆ	ÈÑL‘ŒÑQ	ÈW_O‚ˆšY]Èİ[O^ÖÜİ[\ËšÛYTİ]XÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JLMM‹LÌKŒM
+IÈW_O[ÛšXÛÛœÈ˜[YOHœÜ\šÛ\Ë[İ][™HˆÚ^™O^ÌMßHÛÛÜHˆÌÌPÎÈˆÏÕšY]Ï‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYTİ]˜[YKÈÛÛÜˆ^ÛÛÜˆW_Oİ\Ù\ËÏÈOÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYTİ]X™[ÈÛÛÜˆ]]YÛÛÜˆW_O–˜[ÓØØ[^™Y^‚ˆÕšY]Ï‚ˆšY]Èİ[O^ÖÜİ[\ËšÛYTİ]Ø\™È˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKLŠIÈˆ	Ü™Ø˜JMKMKMK
+IÊHˆ\Ñ\šÈÈÚÙ[œË˜ÛÛÜœËœİ\™˜XÙHˆ	ÈÑ‘‘ŒQ‰ÈW_O‚ˆšY]Èİ[O^ÖÜİ[\ËšÛYTİ]XÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JNL‹LÎÍ‹ŒM
+IÈW_O[ÛšXÛÛœÈ˜[YOHØ[][İ][™HˆÚ^™O^ÌMßHÛÛÜHˆĞÌLˆÏÕšY]Ï‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYTİ]˜[YKÈÛÛÜˆ^ÛÛÜˆW_Oİ\Ù\Ë˜Ğ˜[[˜ÙHÏÈOÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYTİ]X™[ÈÛÛÜˆ]]YÛÛÜˆW_O–È˜[[œÏÓØØ[^™Y^‚ˆÕšY]Ï‚ˆÕšY]Ï‚ˆ
+_B‚ˆÛ›Ü›X[^™Y]Y\K›[™İˆÈ
+ˆšY]Èİ[O^Üİ[\ËšÛYTÙX\˜Ú™\İ[ßO‚ˆÙ™X]\™SX]Ú\Ë›[™İˆ	‰ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYTÙXİ[Û•]KÈÛÛÜˆ]]YÛÛÜˆW_O‘•S’ÔÒVPSTÓØØ[^™Y^ŸBˆÙ™X]\™SX]Ú\Ë›X\
+
+][JHOˆ
+ˆ™\ÜØX›HÙ^O^Ú][KšÙ^_Hİ[O^ÖÜİ[\ËšÛYTÙX\˜Ú›İËÈ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKLŠIÈˆ	Ü™Ø˜JMKMKMK
+IÊHˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙK›Ü™\ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JŒLŒÌŒ
+IÈˆ	Ü™Ø˜JMKMKMKL
+IÊHˆ›Ü™\ÛÛÜˆW_HÛ”™\ÜÏ^Ê
+HOˆÜ[‘™X]\™J][KšÙ^J_O‚ˆšY]Èİ[O^ÖÜİ[\ËšÛYTÙX\˜ÚXÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JLK‹ŒM
+IÈW_O[ÛšXÛÛœÈ˜[YO^Ú][KšXÛÛŸHÚ^™O^ÌN_HÛÛÜ^İÚÙ[œË˜ÛÛÜœËœš[X\SYÚHÏÕšY]Ï‚ˆšY]Èİ[O^Üİ[\ËšÛYQ™X]\™PÛÜ_OØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ™X]\™U]KÈÛÛÜˆ^ÛÛÜˆW_OÚ][K]_OÓØØ[^™Y^ØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ™X]\™Q\ØÜš\[Û‹ÈÛÛÜˆ]]YÛÛÜˆW_OÚ][K™]Z[OÓØØ[^™Y^ÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMßHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆ
+J_BˆÜİXš™XİX]Ú\Ë›[™İˆ	‰ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYTÙXİ[Û•]KÈÛÛÜˆ]]YÛÛÜˆW_O‘S“TÓØØ[^™Y^ŸBˆÜİXš™XİX]Ú\Ë›X\
+
+İXš™Xİ
+HOˆ
+ˆ™\ÜØX›HÙ^O^ÜİXš™XİšYHİ[O^ÖÜİ[\ËšÛYTÙX\˜Ú›İËÈ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKLŠIÈˆ	Ü™Ø˜JMKMKMK
+IÊHˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙK›Ü™\ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JŒLŒÌŒ
+IÈˆ	Ü™Ø˜JMKMKMKJIÊHˆ›Ü™\ÛÛÜˆW_HÛ”™\ÜÏ^Ê
+HOˆÈÜ[•XŠ	ÛX\›‰ÊNÈÙ]Ù[XİYİXš™Xİ
+İXš™Xİ
+NÈ_O‚ˆšY]Èİ[O^ÖÜİ[\ËšÛYTÙX\˜ÚXÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JLK‹ŒM
+IÈW_OØØ[^™Y^İ[O^Üİ[\ËšÛYTÙX\˜ÚÛ\OÜİXš™XİšXÛÛŸOÓØØ[^™Y^ÕšY]Ï‚ˆšY]Èİ[O^Üİ[\ËšÛYQ™X]\™PÛÜ_OØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ™X]\™U]KÈÛÛÜˆ^ÛÛÜˆW_OÜİXš™Xİ›˜[Y_OÓØØ[^™Y^ØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ™X]\™Q\ØÜš\[Û‹ÈÛÛÜˆ]]YÛÛÜˆW_OÜİXš™Xİ™\ØÜš\[ÛŸOÓØØ[^™Y^ÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMßHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆ
+J_BˆİÜXÓX]Ú\Ë›[™İˆ	‰ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYTÙXİ[Û•]KÈÛÛÜˆ]]YÛÛÜˆW_O“PU–•STÓØØ[^™Y^ŸBˆİÜXÓX]Ú\Ë›X\
+
+ÈİXš™XİÜXÈJHOˆ
+ˆ™\ÜØX›HÙ^O^ÜİXš™XİšY
+È	Î‰È
+ÈÜXËšYHİ[O^ÖÜİ[\ËšÛYTÙX\˜Ú›İËÈ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKMŠIÈˆ	Ü™Ø˜JMKMKMKLŠIÊHˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙK›Ü™\ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JŒLŒÌŒ
+IÈˆ	Ü™Ø˜JMKMKMKM
+IÊHˆ›Ü™\ÛÛÜˆW_HÛ”™\ÜÏ^Ê
+HOˆÈÙ]Ù[XİYİXš™Xİ
+İXš™Xİ
+NÈÙ]Ù[XİYÜXÊÜXÊNÈÙ]XŠ	ÛX\›‰ÊNÈ_O‚ˆšY]Èİ[O^ÖÜİ[\ËšÛYTÙX\˜ÚXÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JLK‹ŒM
+IÈW_O[ÛšXÛÛœÈ˜[YOH˜›ÛÚË[İ][™HˆÚ^™O^ÌNHÛÛÜ^İÚÙ[œË˜ÛÛÜœËœš[X\SYÚHÏÕšY]Ï‚ˆšY]Èİ[O^Üİ[\ËšÛYQ™X]\™PÛÜ_OØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ™X]\™U]KÈÛÛÜˆ^ÛÛÜˆW_OİÜXË›˜[Y_OÓØØ[^™Y^ØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ™X]\™Q\ØÜš\[Û‹ÈÛÛÜˆ]]YÛÛÜˆW_OÜİXš™Xİ›˜[Y_H0­ÈİÜXË™\ØÜš\[ÛŸOÓØØ[^™Y^ÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMßHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆ
+J_BˆÙ™X]\™SX]Ú\Ë›[™İ
+ÈİXš™XİX]Ú\Ë›[™İ
+ÈÜXÓX]Ú\Ë›[™İOOH	‰ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ[\KÈÛÛÜˆ]]YÛÛÜˆW_O¸ 'ÜÙX\˜Ú]Y\_x 'H›ø &ZXÚH˜]Z˜HÜ[XYKÓØØ[^™Y^ŸBˆÕšY]Ï‚ˆ
+Hˆ
+ˆ‚ˆšY]Èİ[O^Üİ[\ËšÛYTÙXİ[Û’XY\ŸO‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYTÙXİ[Û•]KÈÛÛÜˆ]]YÛÛÜˆW_OTÒHSRÓÓ’VPUTÓØØ[^™Y^‚ˆšY]Èİ[O^Üİ[\ËšÛYVÚ\O‚ˆ[ÛšXÛÛœÈ˜[YOHœİ\ˆˆÚ^™O^ÌLßHÛÛÜHˆÑPÍLHˆÏ‚ˆØØ[^™Y^İ[O^Üİ[\ËšÛYV^Oİ\Ù\ËÏÈHÓØØ[^™Y^‚ˆÕšY]Ï‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\ËšÛYQ™X]\™QÜšYO‚ˆÙ™X]\™\Ë›X\
+
+][K[™^
+HOˆÂˆÛÛœİ\İ[HÉÈÑŒN‘‰Ë	ÈÑMQQŒ	Ë	ÈÑ‘‘ŒÑ‰Ë	ÈÑÑNQŒ	×VÚ[™^	HNÂˆÛÛœİXØÙ[HÉÈÎLÍŒÑIË	ÈÌÌPÎÉË	ÈĞÌL	Ë	ÈĞÍLI×VÚ[™^	HNÂˆ™]\›ˆ
+ˆ™\ÜØX›HÙ^O^Ú][KšÙ^_Hİ[O^ÊÈ™\ÜÙYJHOˆÜİ[\ËšÛYQ™X]\™PØ\™È˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKN
+IÈˆ	Ü™Ø˜JMKMKMKM
+IÊHˆ\Ñ\šÈÈÚÙ[œË˜ÛÛÜœËœİ\™˜XÙHˆ\İ[›Ü™\ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JŒLŒÌŒ
+IÈˆ	Ü™Ø˜JMKMKMKMŠIÊHˆ\Ñ\šÈÈ›Ü™\ÛÛÜˆˆ	İ˜[œÜ\™[	Ë‹‹Š\Ó\]ZYÛ\ÜÈÈÈÚYİĞÛÛÜˆ	ÈÍÎMPQIËÚYİÓÜXÚ]NˆŒM‹ÚYİÔ˜Y]\ÎˆNÚYİÓÙ™œÙ]ˆÈÚYˆZYÚˆÈK[]˜][ÛˆÈHˆßJHK™\ÜÙY	‰ˆİ[\ËšÛYQ™X]\™T™\ÜÙY_HÛ”™\ÜÏ^Ê
+HOˆÜ[‘™X]\™J][KšÙ^J_OÚ\Ó\]ZYÛ\ÜÈÈ›\•šY]ÈÚ[\‘]™[ÏH››Û™Hˆ[[œÚ]O^ÍNH[^Ú\Ñ\šÈÈ	Ù\šÉÈˆ	ÛYÚ	ßHİ[O^Ôİ[TÚY]˜XœÛÛ]Qš[HÏˆˆ[BˆšY]Èİ[O^ÖÜİ[\ËšÛYQ™X]\™RXÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÈÈ	Ü™Ø˜JLK‹ŒM
+IÈˆ	Ü™Ø˜JMKMKMKÎ
+IÈW_O‚ˆ[ÛšXÛÛœÈ˜[YO^Ú][KšXÛÛŸHÚ^™O^ÌŒ_HÛÛÜ^Ú\Ñ\šÈÈÚÙ[œË˜ÛÛÜœËœš[X\SYÚˆXØÙ[HÏ‚ˆÕšY]Ï‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ™X]\™U]KÈÛÛÜˆ^ÛÛÜˆW_OÚ][K]_OÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ™X]\™Q\ØÜš\[Û‹ÈÛÛÜˆ]]YÛÛÜˆW_H[X™\“Ù“[™\Ï^ÌŸOÚ][K™]Z[OÓØØ[^™Y^‚ˆšY]Èİ[O^Üİ[\ËšÛYQ™X]\™P\œ›İßO[ÛšXÛÛœÈ˜[YOH˜\œ›İËY›ÜØ\™ˆÚ^™O^ÌM_HÛÛÜ^Û]]YÛÛÜŸHÏÕšY]Ï‚ˆÔ™\ÜØX›O‚ˆ
+NÂˆJ_BˆÕšY]Ï‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËšÛYQ›Ûİ\•^ÈÛÛÜˆ]]YÛÛÜˆW_Oš[[Z[™ÛšHÜÚ\‹ˆ™[\Úˆ˜]Z˜[™ÛšHÛø &œØ]ÓØØ[^™Y^‚ˆÏ‚ˆ
+_BˆÏ‚ˆ
+NÂˆNÂ‚ˆÛÛœİ™[™\“İ\•XˆH
+
+HOˆÂˆYˆ
+XˆOOH	ÛX\›‰ÊHÂˆ™]\›ˆ
+ˆX\›”ØÜ™Y[‚ˆØÚÔİ™]Ú^ÙØÚÔİ™]ÚBˆ[š]X[İXš™Xİ^ÜÙ[XİYİXš™XİBˆÛ•ÜXÔÙ[Xİ^ÊİXš™XİÜXÊHOˆÂˆÙ]Ù[XİYİXš™Xİ
+İXš™Xİ
+NÂˆÙ]Ù[XİYÜXÊÜXÊNÂˆ_BˆÏ‚ˆ
+NÂˆB‚ˆYˆ
+XˆOOH	Ü›Ùš[IÊHÂˆYˆ
+Ù[XİYX›XÕ\Ù\›˜[YHOOH	××ØÛÛ[][š]WÛY\ÜØYÙ\××ÉÊHÂˆ™]\›ˆ
+ˆ\™XİY\ÜØYÙ\ÔØÜ™Y[‚ˆ[š]X[\Ù\’Y^Ù\™XİY\ÜØYÙU\™Ù]YBˆÛ˜XÚÏ^Ê
+HOˆÂˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ\™XİY\ÜØYÙT™]\›•ÊNÂˆÙ]\™XİY\ÜØYÙU\™Ù]Y
+[
+NÂˆÙ]\™XİY\ÜØYÙT™]\›•Ê[
+NÂˆ_BˆÏ‚ˆ
+NÂˆB‚ˆYˆ
+Ù[XİYX›XÕ\Ù\›˜[YHOOH	××ØÛÛ[][š]W×ÉÊHÂˆ™]\›ˆ
+ˆÛÛ[][š]TØÜ™Y[‚ˆÛ˜XÚÏ^Ê
+HOˆÜ[•XŠ	ÚÛYIÊ_BˆÛ‘\ØÛİ™\•\Ù\œÏ^Ê
+HOˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ	××ØÛÛ[][š]WÙ\ØÛİ™\—×ÉÊ_BˆÛ“Y\ÜØYÙ\Ï^Ê
+HOˆÂˆÙ]\™XİY\ÜØYÙU\™Ù]Y
+[
+NÂˆÙ]\™XİY\ÜØYÙT™]\›•Ê	××ØÛÛ[][š]W×ÉÊNÂˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ	××ØÛÛ[][š]WÛY\ÜØYÙ\××ÉÊNÂˆ_BˆÛÚ[[™Ù\Ï^Ê
+HOˆÈÙ]Ù[XİYX›XÕ\Ù\›˜[YJ[
+NÈÜ[•XŠ	Ø˜]IÊNÈ_BˆÛ‘Z[U\ÚÜÏ^Ê
+HOˆÈÜ[•XŠ	ÚÛYIÊNÈÙ]ÚİÑZ[U\ÚÜÊYJNÈ_BˆÛ•]Ü^Ê
+HOˆÈÙ]Ù[XİYX›XÕ\Ù\›˜[YJ[
+NÈÜ[•XŠ	İ]Ü‰ÊNÈ_BˆÛ•\Ù\”™\ÜÏ^Ê\Ù\›˜[YJHOˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ\Ù\›˜[YJ_BˆÏ‚ˆ
+NÂˆB‚ˆYˆ
+Ù[XİYX›XÕ\Ù\›˜[YHOOH	××ØÛÛ[][š]WÙ\ØÛİ™\—×ÉÊHÂˆ™]\›ˆ
+ˆ\ØÛİ™\•\Ù\œÔØÜ™Y[‚ˆÛ˜XÚÏ^Ê
+HOˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ	××ØÛÛ[][š]W×ÉÊ_BˆÛ•\Ù\”™\ÜÏ^Ê\Ù\›˜[YJHOˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ\Ù\›˜[YJ_BˆÏ‚ˆ
+NÂˆB‚ˆYˆ
+Ù[XİYX›XÕ\Ù\›˜[YHOOH	××Ù\ØÛİ™\—×ÉÊHÂˆ™]\›ˆ
+ˆ\ØÛİ™\•\Ù\œÔØÜ™Y[‚ˆÛ˜XÚÏ^Ê
+HOˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ[
+_BˆÛ•\Ù\”™\ÜÏ^Ê\Ù\›˜[YJHOˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ\Ù\›˜[YJ_BˆÏ‚ˆ
+NÂˆB‚ˆYˆ
+Ù[XİYX›XÕ\Ù\›˜[YJHÂˆ™]\›ˆ
+ˆX›XÔ›Ùš[TØÜ™Y[‚ˆ\Ù\›˜[YO^ÜÙ[XİYX›XÕ\Ù\›˜[Y_BˆÛ˜XÚÏ^Ê
+HOˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ[
+_BˆÛ“Y\ÜØYÙT™\ÜÏ^Ê\Ù\’Y
+HOˆÂˆÙ]\™XİY\ÜØYÙU\™Ù]Y
+\Ù\’Y
+NÂˆÙ]\™XİY\ÜØYÙT™]\›•ÊÙ[XİYX›XÕ\Ù\›˜[YJNÂˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ	××ØÛÛ[][š]WÛY\ÜØYÙ\××ÉÊNÂˆ_BˆÏ‚ˆ
+NÂˆB‚ˆYˆ
+ÚİÖ˜Õ˜[œØXİ[ÛœÊHÂˆ™]\›ˆ˜Õ˜[œØXİ[ÛœÔØÜ™Y[ˆÛ˜XÚÏ^Ê
+HOˆÙ]ÚİÖ˜Õ˜[œØXİ[ÛœÊ˜[ÙJ_HÏÂˆB‚ˆYˆ
+ÚİÔÚÜ
+HÂˆ™]\›ˆÚÜØÜ™Y[ˆÛ˜XÚÏ^Ê
+HOˆÙ]ÚİÔÚÜ
+˜[ÙJ_HÏÂˆB‚ˆYˆ
+ÚİÔ™[Z][JHÂˆ™]\›ˆ™[Z][TØÜ™Y[ˆÛ˜XÚÏ^Ê
+HOˆÙ]ÚİÔ™[Z][J˜[ÙJ_HÏÂˆB‚ˆ™]\›ˆ
+ˆ›Ùš[TØÜ™Y[‚ˆÛÛÜÙT™\ÜÏ^Ê
+HOˆÜ[•XŠ	ÚÛYIÊ_BˆÛ”Ù][™ÜÔ™\ÜÏ^Ê
+HOˆÙ]ÚİÔÙ][™ÜÊYJ_BˆÛ‘Y]™\ÜÏ^Ê
+HOˆÙ]ÚİÔ›Ùš[QY]
+YJ_BˆÛ”™[Z][T™\ÜÏ^Ê
+HOˆÙ]ÚİÔ™[Z][JYJ_BˆÛ”ÚÜ™\ÜÏ^Ê
+HOˆÙ]ÚİÔÚÜ
+YJ_BˆÛ•˜[œØXİ[ÛœÔ™\ÜÏ^Ê
+HOˆÙ]ÚİÖ˜Õ˜[œØXİ[ÛœÊYJ_BˆÛ•\Ù\”™\ÜÏ^Ê\Ù\›˜[YJHOˆÙ]Ù[XİYX›XÕ\Ù\›˜[YJ\Ù\›˜[YHOOH	Ù\ØÛİ™\‰ÈÈ	××Ù\ØÛİ™\—×ÉÈˆ\Ù\›˜[YJ_BˆØÚÔİ™]Ú^ÙØÚÔİ™]ÚBˆÏ‚ˆ
+NÂˆB‚ˆÛÛœİYÙ\ÈHÂˆ˜]NˆÂˆ]Nˆ	Ğ˜]HX^YÛšIËˆ\ØÜš\[Ûˆ‘ÉÜİ\š[™È[ÚÚHRH˜\ZX›\ˆš[[ˆš[[H™[\Ú]šKˆ‹ˆXÛÛˆ	Ù›\Ú[İ][™IÈ\ÈÛÛœİˆKˆ˜[šÚ[™ÎˆÂˆ]Nˆ	Ô™^][™ÉËˆ\ØÜš\[Ûˆ‘[™ÈİXÚHš[[YÛ›\ˆØYšY[ˆ›ŞHYØ[Kˆ‹ˆXÛÛˆ	İ›ÜK[İ][™IÈ\ÈÛÛœİˆKˆNÂ‚ˆYˆ
+XˆOOH	Ø˜]IÈ	‰ˆXˆOOH	Ü˜[šÚ[™ÉÊHÂˆ™]\›ˆ[ÂˆB‚ˆÛÛœİYÙHHYÙ\ÖİX—NÂ‚ˆ™]\›ˆ
+ˆšY]Èİ[O^Üİ[\Ë™[\TYÙ_O‚ˆ[ÛšXÛÛœÈ˜[YO^ÜYÙKšXÛÛŸHÚ^™O^Í_HÛÛÜ^İÚÙ[œË˜ÛÛÜœËœš[X\_HÏ‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËœYÙU]KÈÛÛÜˆ^ÛÛÜˆW_O‚ˆÜYÙK]_BˆÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\ËœYÙQ\ØÜš\[Û‹ÈÛÛÜˆ]]YÛÛÜˆW_O‚ˆÜYÙK™\ØÜš\[ÛŸBˆÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\Ë˜ÛÛZ[™ÔÛÛÛŸO‚ˆH›É˜\ÜÎÛ[HÙ^Z[™ÚH›ÜÜZXÚH\ÚXˆÚ\Z[YK‚ˆÓØØ[^™Y^‚ˆÕšY]Ï‚ˆ
+NÂˆNÂ‚ˆYˆ
+\™XYHØY[™ÊHÂˆ™]\›ˆ
+ˆØY™P\™XUšY]Âˆİ[O^ÖÜİ[\Ë›ØY[™ÔØÜ™Y[‹È˜XÚÙÜ›İ[™ÛÛÜˆW_BˆYÙ\Ï^ÖÉİÜ	Ë	Ø›İÛI×_Bˆ‚ˆİ]\Ğ˜\ˆİ[O^Ú\Ñ\šÈÈ	ÛYÚ	Èˆ	Ù\šÉßHÏ‚ˆÛ›İÙ˜[Ï‚ˆXİ]š]R[™XØ]ÜˆÚ^™OH›\™ÙHˆÛÛÜHˆĞN‘‘ˆˆÏ‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë›ØY[™Õ^ÈÛÛÜˆ]]YÛÛÜˆW_O‚ˆ‘SQSˆÓÔ‘H]ZÛ[›[ÜYK‹‹‚ˆÓØØ[^™Y^‚ˆÔØY™P\™XUšY]Ï‚ˆ
+NÂˆB‚ˆYˆ
+]\Ù\ŠHÂˆ™]\›ˆ
+ˆØY™P\™XUšY]Âˆİ[O^ÖÜİ[\ËœØY™KÈ˜XÚÙÜ›İ[™ÛÛÜˆW_BˆYÙ\Ï^ÖÉİÜ	Ë	Ø›İÛI×_Bˆ‚ˆİ]\Ğ˜\ˆİ[O^Ú\Ñ\šÈÈ	ÛYÚ	Èˆ	Ù\šÉßHÏ‚ˆÛ›İÙ˜[Ï‚‚ˆØ]]ØÜ™Y[ˆOOH	ÛÙÚ[‰ÈÈ
+ˆÙÚ[”ØÜ™Y[‚ˆÛ“ÙÚ[^ÛÙÚ[ŸBˆÛ”™YÚ\İ\”™\ÜÏ^Ê
+HOˆÙ]]]ØÜ™Y[Š	Ü™YÚ\İ\‰Ê_BˆÛ‘ÛÛÙÛSÙÚ[^Üİ\ÛÛÙÛSÙÚ[ŸBˆÛ•[YÜ˜[SÙÚ[^Ø\Ş[˜È
+
+HOˆÈÙ]]]ØÜ™Y[Š	İ[YÜ˜[IÊNÈ_BˆÛ”\ÜİÛÜ™™\Ù]™\]Y\İ^Ü™\]Y\İ[XZ[\ÜİÛÜ™™\Ù]BˆÛ”\ÜİÛÜ™™\Ù]^Ü™\Ù][XZ[\ÜİÛÜ™BˆÏ‚ˆ
+Hˆ]]ØÜ™Y[ˆOOH	Ü™YÚ\İ\‰ÈÈ
+ˆ™YÚ\İ\”ØÜ™Y[‚ˆÛ”™YÚ\İ\^Ü™YÚ\İ\ŸBˆÛ“ÙÚ[”™\ÜÏ^Ê
+HOˆÙ]]]ØÜ™Y[Š	ÛÙÚ[‰Ê_BˆÛ•[YÜ˜[T™YÚ\İ\”™\ÜÏ^Ê
+HOˆÙ]]]ØÜ™Y[Š	İ[YÜ˜[IÊ_BˆÏ‚ˆ
+Hˆ
+ˆ[YÜ˜[T™YÚ\İ˜][Û”ØÜ™Y[‚ˆÛÜ™X]TÙ\ÜÚ[Û^ØÜ™X]U[YÜ˜[T™YÚ\İ˜][ÛŸBˆÛ•™\šYO^İ™\šYU[YÜ˜[T™YÚ\İ˜][ÛŸBˆÛÛÛ[YO^ØÛÛ\]U[YÜ˜[T™YÚ\İ˜][ÛŸBˆÛ˜XÚÏ^Ê
+HOˆÙ]]]ØÜ™Y[Š	Ü™YÚ\İ\‰Ê_BˆÏ‚ˆ
+_BˆÔØY™P\™XUšY]Ï‚ˆ
+NÂˆB‚ˆÛÛœİ›İÛR[œÙ]HX]›X^
+[œÙ]Ë˜›İÛK
+NÂ‚ˆ™]\›ˆ
+ˆØY™P\™XUšY]Âˆİ[O^ÖÜİ[\ËœØY™KÈ˜XÚÙÜ›İ[™ÛÛÜˆW_BˆYÙ\Ï^ÖÉİÜ	Ë	ÛY	Ë	ÜšYÚ	×_Bˆ‚ˆİ]\Ğ˜\ˆİ[O^Ú\Ñ\šÈÈ	ÛYÚ	Èˆ	Ù\šÉßHÏ‚ˆÈJXˆOOH	Ü›Ùš[IÈ	‰ˆÙ[XİYX›XÕ\Ù\›˜[YHOOH	××ØÛÛ[][š]W×ÉÊH	‰ˆÛ›İÙ˜[ÏŸB‚ˆ[Ù[ˆš\ÚX›O^ÜÚİÓ˜]šYØ][Û‘˜]Ù\ŸBˆ˜[œÜ\™[ˆ[š[X][Û•\OHœÛYH‚ˆİ]\Ğ˜\•˜[œÛXÙ[ˆÛ”™\]Y\İÛÜÙO^Ê
+HOˆÙ]ÚİÓ˜]šYØ][Û‘˜]Ù\Š˜[ÙJ_Bˆ‚ˆšY]Èİ[O^Üİ[\Ë™˜]Ù\“İ™\›^_O‚ˆ™\ÜØX›Bˆİ[O^Üİ[\Ë™˜]Ù\˜XÚÙ›ÜBˆÛ”™\ÜÏ^Ê
+HOˆÙ]ÚİÓ˜]šYØ][Û‘˜]Ù\Š˜[ÙJ_BˆXØÙ\ÜÚXš[]T›ÛOH˜]Ûˆ‚ˆXØÙ\ÜÚXš[]SX™[H“Y[X[šH[Ü\Ú‚ˆÏ‚ˆØY™P\™XUšY]ÂˆYÙ\Ï^ÖÉİÜ	Ë	Ø›İÛI×_Bˆİ[O^ÖÜİ[\Ë™˜]Ù\”[™[È˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKMËÌKÎ
+IÈˆ	Ü™Ø˜JŒÍKL‹
+IÊHˆÚÙ[œË˜ÛÛÜœË˜˜XÚÙÜ›İ[™›Ü™\ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JŒLŒÌŒ
+IÈˆ	Ü™Ø˜JMKMKMKJIÊHˆ›Ü™\ÛÛÜˆW_Bˆ‚ˆÚ\Ó\]ZYÛ\ÜÈÈ›\•šY]ÈÚ[\‘]™[ÏH››Û™Hˆ[[œÚ]O^ÍŒH[^Ú\Ñ\šÈÈ	Ù\šÉÈˆ	ÛYÚ	ßHİ[O^Ôİ[TÚY]˜XœÛÛ]Qš[HÏˆˆ[BˆšY]Èİ[O^Üİ[\Ë™˜]Ù\•Ü›İßO‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\œ˜[™ÈÛÛÜˆ^ÛÛÜˆW_O–‘SQSˆÓÔ‘OÓØØ[^™Y^‚ˆ™\ÜØX›HÛ”™\ÜÏ^Ê
+HOˆÙ]ÚİÓ˜]šYØ][Û‘˜]Ù\Š˜[ÙJ_Hİ[O^Üİ[\Ë™˜]Ù\ÛÜÙ_HXØÙ\ÜÚXš[]T›ÛOH˜]ÛˆˆXØÙ\ÜÚXš[]SX™[H–[Ü\Ú‚ˆ[ÛšXÛÛœÈ˜[YOH˜ÛÜÙHˆÚ^™O^ÌŒŸHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆÕšY]Ï‚ˆ™\ÜØX›Bˆİ[O^ÖÜİ[\Ë™˜]Ù\”›Ùš[KÈ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKMŠIÈˆ	Ü™Ø˜JMKMKMKLŠIÊHˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙK›Ü™\ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JŒLŒÌŒ
+IÈˆ	Ü™Ø˜JMKMKMKM
+IÊHˆ›Ü™\ÛÛÜˆW_BˆÛ”™\ÜÏ^Ê
+HOˆÜ[•XŠ	Ü›Ùš[IÊ_BˆXØÙ\ÜÚXš[]T›ÛOH˜]Ûˆ‚ˆXØÙ\ÜÚXš[]SX™[H”›Ùš[šHØÚ\Ú‚ˆ‚ˆİ\Ù\‹˜]˜]\•\›È
+ˆ[XYÙHÛİ\˜ÙO^ŞÈ\šNˆ\Ù\‹˜]˜]\•\›_Hİ[O^Üİ[\Ë™˜]Ù\]˜]\ŸHÏ‚ˆ
+Hˆ
+ˆšY]Èİ[O^ÖÜİ[\Ë™˜]Ù\]˜]\‹İ[\Ë™˜]Ù\]˜]\‘˜[˜XÚ×_O‚ˆØØ[^™Y^İ[O^Üİ[\Ë™˜]Ù\]˜]\’[š]X[ßOİ\Ù\‹™\Ü^S˜[YKœÜ]
+	È	ÊK™š[\Š›ÛÛX[ŠK›X\
+
+\
+HOˆ\ÌJKš›Ú[Š	ÉÊKœÛXÙJŠKÕ\\Ø\ÙJ
+_OÓØØ[^™Y^‚ˆÕšY]Ï‚ˆ
+_BˆšY]Èİ[O^Üİ[\Ë™˜]Ù\”›Ùš[PÛÜ_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\•\Ù\“˜[YKÈÛÛÜˆ^ÛÛÜˆW_H[X™\“Ù“[™\Ï^Ì_Oİ\Ù\‹™\Ü^S˜[Y_OÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\•\Ù\›˜[YKÈÛÛÜˆ]]YÛÛÜˆW_H[X™\“Ù“[™\Ï^Ì_Oİ\Ù\‹\Ù\›˜[Y_OÓØØ[^™Y^‚ˆšY]Èİ[O^Üİ[\Ë™˜]Ù\”İ]ßO‚ˆØØ[^™Y^İ[O^Üİ[\Ë™˜]Ù\”İ]^O““İ\Ù\‹›]™[OÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\Ë™˜]Ù\”İ]]šY\ŸO°­ÏÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\Ë™˜]Ù\”İ]^Oİ\Ù\‹˜Ğ˜[[˜ÙHÏÈHÏÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\Ë™˜]Ù\”İ]]šY\ŸO°­ÏÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^Üİ[\Ë™˜]Ù\”İ]^Oİ\Ù\‹ÏÈHÓØØ[^™Y^‚ˆÕšY]Ï‚ˆÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌNHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚‚ˆ[š[X]Y”ØÜ›ÛšY]Èİ[O^Üİ[\Ë™˜]Ù\”ØÜ›ÛHÛÛ[ÛÛZ[™\”İ[O^Üİ[\Ë™˜]Ù\”ØÜ›ÛÛÛ[HÚİÜÕ™\XØ[ØÜ›Û[™XØ]Ü^Ù˜[Ù_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\”ÙXİ[Û“X™[ÈÛÛÜˆ]]YÛÛÜˆW_O•QÕS‘ÒHSÓRÏÓØØ[^™Y^‚ˆ™\ÜØX›Bˆİ[O^ÖÜİ[\Ë™˜]Ù\’][KÈ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKMŠIÈˆ	Ü™Ø˜JMKMKMKL
+IÊHˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙHW_BˆÛ”™\ÜÏ^Ê
+HOˆÈÙ]ÚİÓ˜]šYØ][Û‘˜]Ù\Š˜[ÙJNÈÙ]ÚİÑZ[U\ÚÜÊYJNÈ_BˆXØÙ\ÜÚXš[]T›ÛOH˜]Ûˆ‚ˆXØÙ\ÜÚXš[]SX™[H’İ[›ZÈ˜^šY˜[\›šHØÚ\Ú‚ˆ‚ˆšY]Èİ[O^ÖÜİ[\Ë™˜]Ù\’][RXÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JÎKNKLÎŒMŠIÈW_O‚ˆ[ÛšXÛÛœÈ˜[YOH™›\ÚˆÚ^™O^ÌN_HÛÛÜHˆÌĞNHˆÏ‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë™˜]Ù\’][PÛÜ_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\’][U]KÈÛÛÜˆ^ÛÛÜˆW_O’İ[›ZÈ˜^šY˜[\ÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\’][Q]Z[ÈÛÛÜˆ]]YÛÛÜˆW_OYİ[™ÚHX\\ØY\ˆ˜HÈ]ZÛÙ›İ\šOÓØØ[^™Y^‚ˆÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë™Z[T™]Ø\™[O‚ˆØØ[^™Y^İ[O^Üİ[\Ë™Z[T™]Ø\™^OÚÛYQZ[U\ÚÜË™š[\Š
+\ÚÊHOˆ\ÚË˜ÛÛ\]Y
+K›[™İKŞÚÛYQZ[U\ÚÜË›[™İOÓØØ[^™Y^‚ˆÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMßHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\”ÙXİ[Û“X™[ÈÛÛÜˆ]]YÛÛÜˆW_O‘S“TÓØØ[^™Y^‚ˆ™\ÜØX›Hİ[O^ÖÜİ[\Ë™˜]Ù\’][KÈ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKMŠIÈˆ	Ü™Ø˜JMKMKMKL
+IÊHˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙHW_HÛ”™\ÜÏ^Ê
+HOˆÜ[•XŠ	ÛX\›‰Ê_O‚ˆšY]Èİ[O^ÖÜİ[\Ë™˜]Ù\’][RXÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JLÎKLMKŒÌŒMŠIÈW_O[ÛšXÛÛœÈ˜[YOH˜›ÛÚË[İ][™HˆÚ^™O^ÌN_HÛÛÜ^İÚÙ[œË˜ÛÛÜœËœš[X\_HÏÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë™˜]Ù\’][PÛÜ_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\’][U]KÈÛÛÜˆ^ÛÛÜˆW_O˜\˜ÚH˜[›\ÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\’][Q]Z[ÈÛÛÜˆ]]YÛÛÜˆW_O‘˜[ˆ˜HX][\›šH[›[™ÏÓØØ[^™Y^‚ˆÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMßHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆ™\ÜØX›Hİ[O^ÖÜİ[\Ë™˜]Ù\’][KÈ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKMŠIÈˆ	Ü™Ø˜JMKMKMKL
+IÊHˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙHW_HÛ”™\ÜÏ^Ê
+HOˆÈÙ]ÚİÓ˜]šYØ][Û‘˜]Ù\Š˜[ÙJNÈÜ[•XŠ	ÛX\›‰ÊNÈÙ]ÚİÔÛX\˜XİXÙJYJNÈ_O‚ˆšY]Èİ[O^ÖÜİ[\Ë™˜]Ù\’][RXÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JÎKNKLÎŒMŠIÈW_O[ÛšXÛÛœÈ˜[YOH˜[‹[İ][™HˆÚ^™O^ÌN_HÛÛÜHˆÌĞNHˆÏÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë™˜]Ù\’][PÛÜ_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\’][U]KÈÛÛÜˆ^ÛÛÜˆW_O”ÛX\˜XİXÙOÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\’][Q]Z[ÈÛÛÜˆ]]YÛÛÜˆW_O–]Û\š[™Ú^ˆ\ÛÜÚYHÚ^Ú^HX\ÚOÓØØ[^™Y^‚ˆÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMßHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆ™\ÜØX›Hİ[O^ÖÜİ[\Ë™˜]Ù\’][KÈ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ
+\Ñ\šÈÈ	Ü™Ø˜JKŒKMŠIÈˆ	Ü™Ø˜JMKMKMKL
+IÊHˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙHW_HÛ”™\ÜÏ^Ê
+HOˆÈÙ]ÚİÓ˜]šYØ][Û‘˜]Ù\Š˜[ÙJNÈÜ[•XŠ	ÛX\›‰ÊNÈÙ]ÚİÑØİ[Y[]Z^ŠYJNÈ_O‚ˆšY]Èİ[O^ÖÜİ[\Ë™˜]Ù\’][RXÛÛ‹È˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JLŒKŒKŒMŠIÈW_O[ÛšXÛÛœÈ˜[YOH™Øİ[Y[]^[İ][™HˆÚ^™O^ÌN_HÛÛÜHˆĞMÎ‘HˆÏÕšY]Ï‚ˆšY]Èİ[O^Üİ[\Ë™˜]Ù\’][PÛÜ_O‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\’][U]KÈÛÛÜˆ^ÛÛÜˆW_O’Zš˜][ˆ\İX\˜]\ÚÓØØ[^™Y^‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\’][Q]Z[ÈÛÛÜˆ]]YÛÛÜˆW_O”ˆ[ÚÚHÛÜ™˜^[[ˆRH\İÓØØ[^™Y^‚ˆÕšY]Ï‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMßHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\”ÙXİ[Û“X™[ÈÛÛÜˆ]]YÛÛÜˆW_OTÓÔÒVH“ø &SSTÓØØ[^™Y^‚ˆÖÂˆÈÙ^Nˆ	ÚÛYIË]Nˆ	Ğ›ÜÚØZY˜IË]Z[ˆ	Ğ\ÛÜÚ^H[™[	ËXÛÛˆ	ÚÛYK[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	Ø˜]IË]Nˆ	Ğ˜]IË]Z[ˆ	Ğš[[H™[\Ú]›\šIËXÛÛˆ	Ù›\Ú[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	Ü˜[šÚ[™ÉË]Nˆ	Ô™^][™ÉË]Z[ˆ	ÖY]ZØÚHš[[YÛ›\‰ËXÛÛˆ	İ›ÜK[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	İ]Ü‰Ë]Nˆ	ĞRH\İŞ‰Ë]Z[ˆ	ÔÚ^Ú^HRH[Ü™[XÚIËXÛÛˆ	ÜÜ\šÛ\Ë[İ][™IÈ\ÈÛÛœİKˆÈÙ^Nˆ	Ü›Ùš[IË]Nˆ	Ô›Ùš[	Ë]Z[ˆ	Ò\ÛØˆ˜H]]\[\‰ËXÛÛˆ	Ü\œÛÛ‹[İ][™IÈ\ÈÛÛœİKˆK›X\
+
+][JHOˆ
+ˆ™\ÜØX›HÙ^O^Ú][KšÙ^_Hİ[O^ÖÜİ[\Ë™˜]Ù\ÛÛ\Xİ][KÈ›Ü™\›İÛPÛÛÜˆ›Ü™\ÛÛÜˆW_HÛ”™\ÜÏ^Ê
+HOˆÜ[•XŠ][KšÙ^H\ÈXŠ_O‚ˆ[ÛšXÛÛœÈ˜[YO^Ú][KšXÛÛŸHÚ^™O^ÌN_HÛÛÜ^İÚÙ[œË˜ÛÛÜœËœš[X\_HÏ‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\ÛÛ\Xİ]KÈÛÛÜˆ^ÛÛÜˆW_OÚ][K]_OÓØØ[^™Y^‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMŸHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆ
+J_Bˆİ\Ù\‹œ›ÛHOOH	ØYZ[‰È	‰ˆ
+ˆ™\ÜØX›Hİ[O^ÖÜİ[\Ë™˜]Ù\ÛÛ\Xİ][KÈ›Ü™\›İÛPÛÛÜˆ›Ü™\ÛÛÜˆW_HÛ”™\ÜÏ^Ê
+HOˆÈÙ]ÚİÓ˜]šYØ][Û‘˜]Ù\Š˜[ÙJNÈÙ]ÚİÔXPYZ[ŠYJNÈ_O‚ˆ[ÛšXÛÛœÈ˜[YOHœÚY[XÚXÚÛX\šË[İ][™HˆÚ^™O^ÌN_HÛÛÜHˆĞMÎ‘HˆÏ‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\ÛÛ\Xİ]KÈÛÛÜˆ^ÛÛÜˆW_O”PH›ÜÚX\]šOÓØØ[^™Y^‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMŸHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆ
+_Bˆ™\ÜØX›Hİ[O^ÖÜİ[\Ë™˜]Ù\ÛÛ\Xİ][KÈ›Ü™\›İÛPÛÛÜˆ›Ü™\ÛÛÜˆW_HÛ”™\ÜÏ^Ê
+HOˆÈÙ]ÚİÓ˜]šYØ][Û‘˜]Ù\Š˜[ÙJNÈÜ[•XŠ	Ü›Ùš[IÊNÈÙ]ÚİÔÙ][™ÜÊYJNÈ_O‚ˆ[ÛšXÛÛœÈ˜[YOHœÙ][™ÜË[İ][™HˆÚ^™O^ÌN_HÛÛÜ^İÚÙ[œË˜ÛÛÜœËœš[X\_HÏ‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\ÛÛ\Xİ]KÈÛÛÜˆ^ÛÛÜˆW_O”ÛŞ›[X[\ÓØØ[^™Y^‚ˆ[ÛšXÛÛœÈ˜[YOH˜Ú]œ›Û‹Y›ÜØ\™ˆÚ^™O^ÌMŸHÛÛÜ^Û]]YÛÛÜŸHÏ‚ˆÔ™\ÜØX›O‚ˆĞ[š[X]Y”ØÜ›ÛšY]Ï‚ˆØØ[^™Y^İ[O^ÖÜİ[\Ë™˜]Ù\‘›Ûİ\‹ÈÛÛÜˆ]]YÛÛÜˆW_Oš[[Z[™ÛšHÜÚ\‹ˆ™[\Úˆš]›Ú›[‹ÓØØ[^™Y^‚ˆÛ›İÙ˜[Ï‚ˆÔØY™P\™XUšY]Ï‚ˆÕšY]Ï‚ˆÓ[Ù[‚‚ˆšY]ÈÚ[\‘]™[ÏH››Û™Hˆİ[O^Üİ[\Ë˜[XšY[˜XÚÙÜ›İ[™O‚ˆšY]Âˆİ[O^ÖÂˆİ[\Ë˜[XšY[Ü˜‹ˆİ[\Ë˜[XšY[Ü˜“Û™KˆÂˆ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ	Ü™Ø˜JLŒ‹NLŒÍKŒŒŠIÈˆ	İ˜[œÜ\™[	ËˆKˆ_BˆÏ‚ˆšY]Âˆİ[O^ÖÂˆİ[\Ë˜[XšY[Ü˜‹ˆİ[\Ë˜[XšY[Ü˜•ÛËˆÂˆ˜XÚÙÜ›İ[™ÛÛÜˆ\Ó\]ZYÛ\ÜÈÈ	Ü™Ø˜JMÍ‹MŒÍKŒN
+IÈˆ	İ˜[œÜ\™[	ËˆKˆ_BˆÏ‚ˆÕšY]Ï‚‚ˆÜÚİÔXPYZ[ˆ	‰ˆ\Ù\‹œ›ÛHOOH	ØYZ[‰ÈÈ
+ˆXPYZ[”ØÜ™Y[ˆÛ˜XÚÏ^Ê
+HOˆÙ]ÚİÔXPYZ[Š˜[ÙJ_HÏ‚ˆ
+HˆÚİÑZ[U\ÚÜÈÈ
+ˆZ[U\ÚÜÔØÜ™Y[ˆÛ˜XÚÏ^Ê
+HOˆÙ]ÚİÑZ[U\ÚÜÊ˜[ÙJ_HÏ‚ˆ
+Hˆİ\ÜØÜ™Y[ˆOOH	ØÚ]	ÈÈ
+ˆİ\ÜÚ]ØÜ™Y[‚ˆÛ˜XÚÏ^Ê
+HOˆÙ]İ\ÜØÜ™Y[Š	ÚÛYIÊ_Bˆ›İÛQØÚÔÜXÙO^ÎMŸBˆØÚÔİ™]Ú^ÙØÚÔİ™]ÚBˆ[™İXYÙO^Û[™İXYÙ_Bˆ[š]X[›Û\^Üİ\Ü[š]X[›Û\BˆÏ‚ˆ
+Hˆİ\ÜØÜ™Y[ˆOOH	ÚÛYIÈÈ
+ˆİ\ÜÛYTØÜ™Y[‚ˆÛ˜XÚÏ^Ê
+HOˆÈÙ]İ\ÜØÜ™Y[Š[
+NÈÙ]ÚİÔÙ][™ÜÊYJNÈ_BˆÛ“Ü[Ú]^Ê›Û\
+HOˆÂˆÙ]İ\Ü[š]X[›Û\
+›Û\ÏÈ	ÉÊNÂˆÙ]İ\ÜØÜ™Y[Š	ØÚ]	ÊNÂˆ_BˆÏ‚ˆ
+HˆÚİĞÛÜÛY]XĞÛÛXİ[ÛˆÈ
+ˆÛÜÛY]XĞÛÛXİ[Û”ØÜ™Y[ˆÛ˜XÚÏ^Ê
+HOˆÈÙ]ÚİĞÛÜÛY]XĞÛÛXİ[ÛŠ˜[ÙJNÈÙ]ÚİÔ›Ùš[QY]
+YJNÈ_HÏ‚ˆ
+HˆÚİÔ›Ùš[QY]È
+ˆ›Ùš[QY]ØÜ™Y[ˆÛ˜XÚÏ^Ê
+HOˆÙ]ÚİÔ›Ùš[QY]
+˜[ÙJ_HÛÛÛXİ[Û”™\ÜÏ^Ê
+HOˆÈÙ]ÚİÔ›Ùš[QY]
+˜[ÙJNÈÙ]ÚİĞÛÜÛY]XĞÛÛXİ[ÛŠYJNÈ_HÏ‚ˆ
+HˆÚİÔÙ][™ÜÈÈ
+ˆÙ][™ÜÔØÜ™Y[‚ˆÛ˜XÚÏ^Ê
+HOˆÙ]ÚİÔÙ][™ÜÊ˜[ÙJ_BˆÛ’[^Ê
+HOˆÈÙ]ÚİÔÙ][™ÜÊ˜[ÙJNÈÙ]İ\ÜØÜ™Y[Š	ÚÛYIÊNÈ_BˆØÚÔİ™]Ú^ÙØÚÔİ™]ÚBˆÏ‚ˆ
+HˆÚİÔÛX\˜XİXÙHÈ
+ˆÛX\˜XİXÙTØÜ™Y[‚ˆÛ˜XÚÏ^Ê
+HOˆÙ]ÚİÔÛX\˜XİXÙJ˜[ÙJ_Bˆ[™İXYÙO^Û[™İXYÙ_BˆÏ‚ˆ
+HˆÚİÑØİ[Y[]Z^ˆÈ
+ˆØİ[Y[]Z^”ØÜ™Y[‚ˆÛ˜XÚÏ^Ê
+HOˆÙ]ÚİÑØİ[Y[]Z^Š˜[ÙJ_Bˆ[™İXYÙO^Û[™İXYÙ_BˆÏ‚ˆ
+HˆÙ[XİYÜXÈ	‰ˆÙ[XİYİXš™XİÈ
+ˆ]Z^”ØÜ™Y[‚ˆİXš™Xİ^ÜÙ[XİYİXš™XİBˆÜXÏ^ÜÙ[XİYÜXßBˆÛ˜XÚÏ^Ê
+HOˆÙ]Ù[XİYÜXÊ[
+_BˆØÚÔİ™]Ú^ÙØÚÔİ™]ÚBˆÏ‚ˆ
+HˆXˆOOH	İ]Ü‰ÈÈ
+ˆZU]Ü”ØÜ™Y[‚ˆÛ˜XÚÏ^Ê
+HOˆÜ[•XŠ	ÚÛYIÊ_Bˆ›İÛQØÚÔÜXÙO^ÎMŸBˆØÚÔİ™]Ú^ÙØÚÔİ™]ÚBˆÏ‚ˆ
+HˆXˆOOH	Ø˜]IÈXˆOOH	Ü˜[šÚ[™ÉÈÈ
+ˆ˜]TØÜ™Y[‚ˆ\Ñ\šÏ^Ú\Ñ\šßBˆ[š]X[ÙXİ[Û^İXˆOOH	Ü˜[šÚ[™ÉÈÈ	ÛXY\˜›Ø\™	Èˆ	Ø˜]IßBˆØÚÔİ™]Ú^ÙØÚÔİ™]ÚBˆÏ‚ˆ
+HˆXˆOOH	Ü›Ùš[IÈ	‰ˆ
+Ù[XİYX›XÕ\Ù\›˜[YHOOH	××ØÛÛ[][š]W×ÉÈÙ[XİYX›XÕ\Ù\›˜[YHOOH	××ØÛÛ[][š]WÛY\ÜØYÙ\××ÉÊHÈ
+ˆËÈÛÛ[][š]K™Y[Ë[™\™XİY\ÜØYÙ\È]\İİÛˆH[šY]ÜÜ‚ˆËÈ™\İ[™ÈÚ][ˆHÛYH[š[X]Y”ØÜ›ÛšY]ÈÛÛœİ˜Z[œÈ]ÈZYÚ[™ˆËÈX]™\ÈH\™ÙH›[šÈ\™XH™[İÈHÛÛ™\œØ][ÛˆÛˆ[Øš[HÙX‹‚ˆ™[™\“İ\•XŠ
+Bˆ
+Hˆ
+ˆ[š[X]Y”ØÜ›ÛšY]ÂˆÛ”ØÜ›Û^ÙØÚÔØÜ›Û[™\ŸBˆØÜ›Û]™[›İO^ÌMŸBˆİ[O^Üİ[\ËœØÜ›ÛBˆÛÛ[ÛÛZ[™\”İ[O^ÖÂˆİ[\Ë˜ÛÛ[ˆÈY[™Ğ›İÛNˆ
+XˆOOH	Ü›Ùš[IÈ	‰ˆÙ[XİYX›XÕ\Ù\›˜[YHOOH[ÈˆLMŠH
+È›İÛR[œÙ]Kˆ_BˆÚİÜÕ™\XØ[ØÜ›Û[™XØ]Ü^Ù˜[Ù_BˆÙ^X›Ø\™Úİ[\œÚ\İ\ÏHš[™Y‚ˆ‚ˆİXˆOOH	ÚÛYIÈÈ
+ˆ™[™\’ÛYJ
+Bˆ
+Hˆ
+ˆ™[™\“İ\•XŠ
+Bˆ
+_BˆĞ[š[X]Y”ØÜ›ÛšY]Ï‚ˆ
+_BˆÈJXˆOOH	Ü›Ùš[IÈ	‰ˆÙ[XİYX›XÕ\Ù\›˜[YHOOH[
+H	‰ˆ
+ˆ\]ZYØÚÂˆ][\Ï^Û˜]šYØ][ÛŸBˆXİ]™RÙ^O^İXˆOOH	İ]Ü‰ÈÈ	ÚÛYIÈˆXŸBˆÛ”Ù[Xİ^ÊÙ^JHOˆÜ[•XŠÙ^H\ÈXŠ_Bˆ›İÛR[œÙ]^Ø›İÛR[œÙ]BˆØÜ›Ûİ™]Ú^ÙØÚÔİ™]ÚBˆÏ‚ˆ
+_BˆÔØY™P\™XUšY]Ï‚ˆ
+NÂŸB‚™^ÜY˜][[˜İ[Ûˆ\
+
+HÂˆÛÛœİÙÛ™KÙ]Û™WHH\ÙTİ]J˜[ÙJNÂˆÛÛœİ˜]]™TÜ\ÚY[ˆH\ÙT™YŠ˜[ÙJNÂ‚ˆÛÛœİ[™T›Ûİ^[İ]H
+
+HOˆÂˆYˆ
+˜]]™TÜ\ÚY[‹˜İ\œ™[
+HÂˆ™]\›ÂˆB‚ˆ˜]]™TÜ\ÚY[‹˜İ\œ™[HYNÂˆ›ÚYÜ\ÚØÜ™Y[‹šYP\Ş[˜Ê
+K˜Ø]Ú
+
+
+HOˆ[™Yš[™Y
+NÂˆNÂ‚ˆ™]\›ˆ
+ˆšY]Èİ[O^ŞÈ›^ˆH_HÛ“^[İ]^Ú[™T›Ûİ^[İ]O‚ˆØY™P\™XT›İšY\‚ˆ\Ù][™ÜÔ›İšY\‚ˆ[YT›İšY\‚ˆ]]›İšY\‚ˆ\ÛÛ[Ï‚ˆĞ]]›İšY\‚ˆÕ[YT›İšY\‚ˆĞ\Ù][™ÜÔ›İšY\‚ˆÔØY™P\™XT›İšY\‚‚ˆÈYÛ™H	‰ˆ[š[X]YÜ\ÚÛ‘š[š\Ú^Ê
+HOˆÙ]Û™JYJ_HÏŸBˆÕšY]Ï‚ˆ
+NÂŸB‚˜ÛÛœİİ[\ÈHİ[TÚY]˜Ü™X]JÂ‚‚‚ˆÛYSY[P]ÛˆÈÚYˆ‹ZYÚˆ‹›Ü™\”˜Y]\ÎˆMK›Ü™\•ÚYˆK[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ËX\™Ú[”šYÚˆLKˆ˜]Ù\“İ™\›^NˆÈ›^ˆK›^\™Xİ[Ûˆ	Ü›İÉË˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JËNMŠIÈKˆ˜]Ù\˜XÚÙ›Üˆİ[TÚY]˜XœÛÛ]Qš[ˆ˜]Ù\”[™[ˆÈÚYˆ	Î‰IËX^ÚYˆÎZYÚˆ	ÌL	IË›Ü™\”šYÚÚYˆKY[™ÒÜš^›Û[ˆMËY[™ÕÜˆY[™Ğ›İÛNˆİ™\™›İÎˆ	ÚY[‰ËÚYİĞÛÛÜˆ	ÈÌ	ËÚYİÓÙ™œÙ]ˆÈÚYˆZYÚˆKÚYİÓÜXÚ]NˆŒÚYİÔ˜Y]\ÎˆŒ[]˜][ÛˆKˆ˜]Ù\•Ü›İÎˆÈZ[’ZYÚˆË›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰ËX\™Ú[›İÛNˆLKˆ˜]Ù\œ˜[™ˆÈ›ÛÚ^™NˆL‹›ÛÙZYÚˆ	ÎL	Ë]\”ÜXÚ[™ÎˆKKˆ˜]Ù\ÛÜÙNˆÈÚYˆÍ‹ZYÚˆÍ‹›Ü™\”˜Y]\ÎˆLK[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰Ë˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JMLÌMÌŒLŠIÈKˆ˜]Ù\”›Ùš[NˆÈZ[’ZYÚˆN›Ü™\•ÚYˆK›Ü™\”˜Y]\ÎˆŒKY[™ÎˆL‹›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLKX\™Ú[›İÛNˆŒKˆ˜]Ù\]˜]\ˆÈÚYˆMZYÚˆM›Ü™\”˜Y]\ÎˆMË˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÍÍMÑN	ÈKˆ˜]Ù\]˜]\‘˜[˜XÚÎˆÈ[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆ˜]Ù\]˜]\’[š]X[ÎˆÈÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ë›ÛÚ^™NˆNK›ÛÙZYÚˆ	ÎL	ÈKˆ˜]Ù\”›Ùš[PÛÜNˆÈ›^ˆKZ[•ÚYˆØ\ˆÈKˆ˜]Ù\•\Ù\“˜[YNˆÈ›ÛÚ^™NˆM›ÛÙZYÚˆ	ÎL	ÈKˆ˜]Ù\•\Ù\›˜[YNˆÈ›ÛÚ^™NˆL›ÛÙZYÚˆ	ÍŒ	ÈKˆ˜]Ù\”İ]ÎˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆ‹X\™Ú[•ÜˆÈKˆ˜]Ù\”İ]^ˆÈÛÛÜˆ	ÈĞNNMQ‘‰Ë›ÛÚ^™NˆK›ÛÙZYÚˆ	ÎL	ÈKˆ˜]Ù\”İ]]šY\ˆÈÛÛÜˆ	ÈÎNÎPÉË›ÛÚ^™NˆLKˆ˜]Ù\”ØÜ›ÛˆÈ›^ˆHKˆ˜]Ù\”ØÜ›ÛÛÛ[ˆÈY[™Ğ›İÛNˆM‹Ø\ˆKˆ˜]Ù\”ÙXİ[Û“X™[ˆÈ›ÛÚ^™NˆK›ÛÙZYÚˆ	ÎL	Ë]\”ÜXÚ[™ÎˆKKX\™Ú[•ÜˆËX\™Ú[›İÛNˆÈKˆ˜]Ù\’][NˆÈZ[’ZYÚˆÌ‹›Ü™\”˜Y]\ÎˆMËY[™ÒÜš^›Û[ˆLY[™Õ™\XØ[ˆK›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLKˆ˜]Ù\’][RXÛÛˆÈÚYˆ‹ZYÚˆ‹›Ü™\”˜Y]\ÎˆM[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆ˜]Ù\’][PÛÜNˆÈ›^ˆKZ[•ÚYˆØ\ˆÈKˆ˜]Ù\’][U]NˆÈ›ÛÚ^™NˆLK›ÛÙZYÚˆ	ÎL	ÈKˆ˜]Ù\’][Q]Z[ˆÈ›ÛÚ^™NˆK[™RZYÚˆLÈKˆ˜]Ù\ÛÛ\Xİ][NˆÈZ[’ZYÚˆK›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆL‹›Ü™\›İÛUÚYˆİ[TÚY]šZ\›[™UÚYY[™ÒÜš^›Û[ˆKˆ˜]Ù\ÛÛ\Xİ]NˆÈ›^ˆK›ÛÚ^™NˆLK›ÛÙZYÚˆ	ÍÌ	ÈKˆ˜]Ù\‘›Ûİ\ˆÈ›ÛÚ^™NˆK^[YÛˆ	ØÙ[\‰ËY[™Õ™\XØ[ˆKˆÛYRXY\ˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰ËX\™Ú[›İÛNˆNHKˆÛYPœ˜[™ˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLK›^ˆHKˆÛYPœ˜[™XÛÛˆÈÚYˆ‹ZYÚˆ‹›Ü™\”˜Y]\ÎˆM‹˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÎMŒÑIË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆÛYPœ˜[™]\ˆÈÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ë›ÛÚ^™NˆŒË›ÛÙZYÚˆ	ÎL	ÈKˆÛYPœ˜[™^ˆÈ›^ˆKZ[•ÚYˆKˆÛYQ^YXœ›İÎˆÈ›ÛÚ^™NˆK›ÛÙZYÚˆ	ÎL	Ë]\”ÜXÚ[™ÎˆKKˆÛYQÜ™Y][™ÎˆÈ›ÛÚ^™NˆŒ›ÛÙZYÚˆ	ÎL	ËX\™Ú[•ÜˆË]\”ÜXÚ[™ÎˆLŒÍHKˆÛYT›Ùš[P]ÛˆÈÚYˆ‹ZYÚˆ‹›Ü™\”˜Y]\ÎˆMK›Ü™\•ÚYˆK[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆÛYTÙX\˜ÚˆÈZ[’ZYÚˆM›Ü™\”˜Y]\ÎˆŒ›Ü™\•ÚYˆKY[™ÒÜš^›Û[ˆL‹›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆKX\™Ú[›İÛNˆŒˆKˆÛYTÙX\˜Ú[œ]ˆÈ›^ˆKZ[•ÚYˆY[™Õ™\XØ[ˆL‹›ÛÚ^™NˆMKˆZ[RÛYPØ\™ˆÈ›Ü™\•ÚYˆK›Ü™\”˜Y]\Îˆ‹Y[™ÎˆNX\™Ú[›İÛNˆİ™\™›İÎˆ	ÚY[‰ÈKˆZ[RÛYUÜˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰ËX\™Ú[›İÛNˆLÈKˆZ[RÛYRXY[™ÎˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆL›^ˆHKˆZ[RÛYRXÛÛˆÈÚYˆ‹ZYÚˆ‹›Ü™\”˜Y]\ÎˆM˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÍÎŒ‘	Ë[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆZ[RÛYU]NˆÈ›ÛÚ^™NˆMK›ÛÙZYÚˆ	ÎL	ÈKˆZ[RÛYTİX]NˆÈ›ÛÚ^™NˆLK[™RZYÚˆMËX\™Ú[•ÜˆKˆZ[UÙ^T[ˆÈ›Ü™\”˜Y]\ÎˆË˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JLŒNŒM‹ŒM
+IËY[™ÒÜš^›Û[ˆY[™Õ™\XØ[ˆHKˆZ[UÙ^U^ˆÈÛÛÜˆ	ÈĞNNMQ‘‰Ë›ÛÚ^™NˆK›ÛÙZYÚˆ	ÎL	Ë]\”ÜXÚ[™ÎˆKˆZ[SØY[™ÎˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆKY[™Õ™\XØ[ˆLˆKˆZ[U\ÚÓ\İˆÈØ\ˆLÈKˆZ[U\ÚÔ›İÎˆÈY[™ÕÜˆLK›Ü™\•ÜÚYˆİ[TÚY]šZ\›[™UÚY›Ü™\•ÜÛÛÜˆ	Ü™Ø˜JMLÌMÌŒŠIÈKˆZ[U\ÚÓXZ[ˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆKˆZ[U\ÚĞÚXÚÎˆÈÚYˆKZYÚˆK›Ü™\”˜Y]\ÎˆK›Ü™\•ÚYˆK›Ü™\ÛÛÜˆ	Ü™Ø˜JMŒMLNLJIË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆZ[U\ÚĞÚXÚÑÛ™NˆÈ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌĞNIË›Ü™\ÛÛÜˆ	ÈÌĞNIÈKˆZ[U\ÚĞÛÜNˆÈ›^ˆKZ[•ÚYˆKˆZ[U\ÚÓ˜[YNˆÈ›ÛÚ^™NˆLK›ÛÙZYÚˆ	Î	ÈKˆZ[U\ÚÑ\ØÜš\[ÛˆÈ›ÛÚ^™NˆK[™RZYÚˆLËX\™Ú[•ÜˆÈKˆZ[T™]Ø\™[ˆÈ˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JÎKNKLÎŒLÊIË›Ü™\”˜Y]\ÎˆËY[™ÒÜš^›Û[ˆËY[™Õ™\XØ[ˆHKˆZ[T™]Ø\™^ˆÈÛÛÜˆ	ÈÌĞNIË›ÛÚ^™NˆK›ÛÙZYÚˆ	ÎL	ÈKˆZ[T›ÙÜ™\ÜÓ[™NˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆX\™Ú[“YˆÌËX\™Ú[•ÜˆKˆZ[T›ÙÜ™\ÜÕ˜XÚÎˆÈ›^ˆKZYÚˆK›Ü™\”˜Y]\ÎˆKİ™\™›İÎˆ	ÚY[‰ÈKˆZ[T›ÙÜ™\ÜÑš[ˆÈZYÚˆK›Ü™\”˜Y]\ÎˆK˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÎÌÑM‰ÈKˆZ[T›ÙÜ™\ÜÕ^ˆÈ›ÛÚ^™NˆK›ÛÙZYÚˆ	Î	ËZ[•ÚYˆË^[YÛˆ	ÜšYÚ	ÈKˆZ[PÛZ[P]ÛˆÈ[YÛ”Ù[ˆ	Ù›^\İ\	ËX\™Ú[“YˆÌËX\™Ú[•ÜˆZ[’ZYÚˆK›Ü™\”˜Y]\Îˆ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÍÎŒ‘	ËY[™ÒÜš^›Û[ˆL›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆˆKˆZ[PÛZ[U^ˆÈÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ë›ÛÚ^™NˆK›ÛÙZYÚˆ	ÎL	ÈKˆZ[PÛZ[YY^ˆÈÛÛÜˆ	ÈÌĞNIË›ÛÚ^™NˆK›ÛÙZYÚˆ	Î	ËX\™Ú[“YˆÌËX\™Ú[•ÜˆÈKˆZ[RÛYQ›Ûİ\ˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆ‹X\™Ú[•ÜˆLËY[™ÕÜˆL›Ü™\•ÜÚYˆİ[TÚY]šZ\›[™UÚY›Ü™\•ÜÛÛÜˆ	Ü™Ø˜JMLÌMÌŒŠIÈKˆZ[RÛYQ›Ûİ\•^ˆÈ›ÛÚ^™NˆK›^ˆHKˆÛYTİ]Ô›İÎˆÈ›^\™Xİ[Ûˆ	Ü›İÉËØ\ˆKX\™Ú[•ÜˆMKX\™Ú[›İÛNˆŒˆKˆÛYTİ]Ø\™ˆÈ›^ˆKZ[•ÚYˆZ[’ZYÚˆM‹›Ü™\”˜Y]\ÎˆŒKY[™ÎˆLK\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆÛYTİ]XÛÛˆÈÚYˆÌZYÚˆÌ›Ü™\”˜Y]\ÎˆL[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ËX\™Ú[›İÛNˆÈKˆÛYTİ]˜[YNˆÈ›ÛÚ^™NˆM‹›ÛÙZYÚˆ	ÎL	Ë]\”ÜXÚ[™ÎˆLŒÈKˆÛYTİ]X™[ˆÈ›ÛÚ^™NˆK›ÛÙZYÚˆ	ÍÌ	ËX\™Ú[•ÜˆÈKˆÛYTÙXİ[Û’XY\ˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰ËX\™Ú[›İÛNˆMKˆÛYTÙXİ[Û•]NˆÈ›ÛÚ^™NˆL›ÛÙZYÚˆ	ÎL	Ë]\”ÜXÚ[™ÎˆKŒÍHKˆÛYVÚ\ˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆK˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JKNM‹KŒLŠIË›Ü™\”˜Y]\ÎˆËY[™ÒÜš^›Û[ˆY[™Õ™\XØ[ˆHKˆÛYV^ˆÈÛÛÜˆ	ÈÑPÍLIË›ÛÚ^™NˆL›ÛÙZYÚˆ	ÎL	ÈKˆÛYQ™X]\™QÜšYˆÈ›^\™Xİ[Ûˆ	Ü›İÉË›^Ü˜\ˆ	İÜ˜\	Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰Ë›İÑØ\ˆLÈKˆÛYQ™X]\™PØ\™ˆÂˆİ™\™›İÎˆ	ÚY[‰ËÚYˆ	ÍIIËZ[’ZYÚˆMN›Ü™\”˜Y]\ÎˆK›Ü™\•ÚYˆKY[™ÎˆMKÜÚ][Ûˆ	Ü™[]]™IË\İYPÛÛ[ˆ	Ù›^\İ\	ÈKˆÛYQ™X]\™T™\ÜÙYˆÈÜXÚ]NˆÌ‹˜[œÙ›Ü›NˆŞÈØØ[NˆNHWHKˆÛYQ™X]\™RXÛÛˆÈÚYˆ‹ZYÚˆ‹›Ü™\”˜Y]\ÎˆM[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ËX\™Ú[›İÛNˆLKˆÛYQ™X]\™U]NˆÈ›ÛÚ^™NˆM›ÛÙZYÚˆ	ÎL	ÈKˆÛYQ™X]\™Q\ØÜš\[ÛˆÈ›ÛÚ^™NˆLK[™RZYÚˆM‹X\™Ú[•Üˆ‹Y[™ÔšYÚˆÈKˆÛYQ™X]\™P\œ›İÎˆÈÜÚ][Ûˆ	ØXœÛÛ]IËšYÚˆLÜˆLKÜXÚ]NˆÈKˆÛYQ™X]\™PÛÜNˆÈ›^ˆKZ[•ÚYˆKˆÛYTÙX\˜Ú™\İ[ÎˆÈØ\ˆX\™Ú[›İÛNˆŒKˆÛYTÙX\˜Ú›İÎˆÈZ[’ZYÚˆ›Ü™\”˜Y]\ÎˆMË›Ü™\•ÚYˆKY[™ÒÜš^›Û[ˆLY[™Õ™\XØ[ˆ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLKˆÛYTÙX\˜ÚXÛÛˆÈÚYˆ‹ZYÚˆ‹›Ü™\”˜Y]\ÎˆM[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆÛYTÙX\˜ÚÛ\ˆÈÛÛÜˆ	ÈĞPPÑ‘‰Ë›ÛÚ^™NˆNK›ÛÙZYÚˆ	ÍÌ	ÈKˆÛYQ[\NˆÈ›ÛÚ^™NˆL‹Y[™Õ™\XØ[ˆŒ^[YÛˆ	ØÙ[\‰ÈKˆÛYQ›Ûİ\•^ˆÈ^[YÛˆ	ØÙ[\‰Ë›ÛÚ^™NˆLX\™Ú[•ÜˆNX\™Ú[›İÛNˆLKˆ\ØÛÜ™XY\ˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLKX\™Ú[›İÛNˆŒKˆ\ØÛÜ™œ˜[™XÛÛˆÈÚYˆËZYÚˆË›Ü™\”˜Y]\ÎˆM˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÍNQŒ‰Ë[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆ\ØÛÜ™œ˜[™]\ˆÈÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ë›ÛÚ^™Nˆ›ÛÙZYÚˆ	ÎL	ÈKˆ\ØÛÜ™œ˜[™ÛÜNˆÈ›^ˆKZ[•ÚYˆKˆ\ØÛÜ™^YXœ›İÎˆÈÛÛÜˆ	ÈĞPPŒÉË›ÛÚ^™NˆK›ÛÙZYÚˆ	ÎL	Ë]\”ÜXÚ[™ÎˆKKˆ\ØÛÜ™œ˜[™]NˆÈÛÛÜˆ	ÈÑŒ‘ŒÑIË›ÛÚ^™NˆMË›ÛÙZYÚˆ	Î	ËX\™Ú[•ÜˆÈKˆ\ØÛÜ™XY\Xİ[ÛˆÈÚYˆÎZYÚˆÎ›Ü™\”˜Y]\ÎˆL‹˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌŒ‘ÌIË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆ\ØÛÜ™]˜]\ˆÈÚYˆÎKZYÚˆÎK›Ü™\”˜Y]\ÎˆM˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÍNQŒ‰Ë[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆ\ØÛÜ™]˜]\•^ˆÈÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ë›ÛÚ^™NˆMË›ÛÙZYÚˆ	Î	ÈKˆ\ØÛÜ™Û›[™QİˆÈÜÚ][Ûˆ	ØXœÛÛ]IËšYÚˆL‹›İÛNˆL‹ÚYˆL‹ZYÚˆL‹›Ü™\”˜Y]\Îˆ‹˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌŒĞMMNIË›Ü™\•ÚYˆ‹›Ü™\ÛÛÜˆ	ÈÌÌLÌÌÎ	ÈKˆ\ØÛÜ™Ù[ÛÛYNˆÈX\™Ú[›İÛNˆMÈKˆ\ØÛÜ™Ù[ÛÛYU]NˆÈÛÛÜˆ	ÈÑŒ‘ŒÑIË›ÛÚ^™NˆŒK›ÛÙZYÚˆ	Î	Ë]\”ÜXÚ[™ÎˆLKˆ\ØÛÜ™Ù[ÛÛYTİX]NˆÈÛÛÜˆ	ÈĞPPÌIË›ÛÚ^™NˆLËX\™Ú[•ÜˆHKˆ\ØÛÜ™ÙX\˜ÚˆÈZ[’ZYÚˆ‹›Ü™\”˜Y]\ÎˆL‹›Ü™\•ÚYˆKY[™ÒÜš^›Û[ˆLË›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆKX\™Ú[›İÛNˆŒÈKˆ\ØÛÜ™ÙX\˜Ú[œ]ˆÈ›^ˆKZ[•ÚYˆY[™Õ™\XØ[ˆLK›ÛÚ^™NˆLÈKˆ\ØÛÜ™ÙXİ[Û’XY\ˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰ËX\™Ú[›İÛNˆLX\™Ú[•ÜˆˆKˆ\ØÛÜ™ÙXİ[Û•]NˆÈÛÛÜˆ	ÈĞPPŒÉË›ÛÚ^™NˆL›ÛÙZYÚˆ	ÎL	Ë]\”ÜXÚ[™ÎˆKŒˆKˆ\ØÛÜ™ÙXİ[Û“Y]NˆÈÛÛÜˆ	ÈÍÌÎNÉË›ÛÚ^™NˆK›ÛÙZYÚˆ	Î	Ë]\”ÜXÚ[™ÎˆÈKˆ\ØÛÜ™Ú[›™[[™[ˆÈ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌŒ‘ÌIË›Ü™\”˜Y]\ÎˆMY[™ÒÜš^›Û[ˆL‹Y[™Õ™\XØ[ˆËX\™Ú[›İÛNˆŒË›Ü™\•ÚYˆK›Ü™\ÛÛÜˆ	Ü™Ø˜JMKMKMKŒJIÈKˆ\ØÛÜ™Ú[›™[›İÎˆÈZ[’ZYÚˆ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLKÜÚ][Ûˆ	Ü™[]]™IÈKˆ\ØÛÜ™™\ÜÙYˆÈÜXÚ]NˆÍˆKˆ\ØÛÜ™Ú[›™[XÛÛˆÈÚYˆÍËZYÚˆÍË›Ü™\”˜Y]\ÎˆLK˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JLK‹ŒMJIË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆ\ØÛÜ™Ú[›™[ÛÜNˆÈ›^ˆKZ[•ÚYˆKˆ\ØÛÜ™Ú[›™[˜[YNˆÈÛÛÜˆ	ÈÑŒ‘ŒÑIË›ÛÚ^™NˆLË›ÛÙZYÚˆ	Î	ÈKˆ\ØÛÜ™Ú[›™[]Z[ˆÈÛÛÜˆ	ÈÎMPM	Ë›ÛÚ^™NˆLKX\™Ú[•ÜˆKˆ\ØÛÜ™Ú[›™[]šY\ˆÈÜÚ][Ûˆ	ØXœÛÛ]IË›İÛNˆYˆšYÚˆZYÚˆİ[TÚY]šZ\›[™UÚY˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JMKMKMKŒÊIÈKˆ\ØÛÜ™İ]Ô[™[ˆÈZ[’ZYÚˆÎ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌŒ‘ÌIË›Ü™\”˜Y]\ÎˆMY[™ÒÜš^›Û[ˆM›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë›Ü™\•ÚYˆK›Ü™\ÛÛÜˆ	Ü™Ø˜JMKMKMKŒJIËX\™Ú[›İÛNˆMÈKˆ\ØÛÜ™İ]ˆÈ›^ˆK›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLKˆ\ØÛÜ™İ]XÛÛˆÈÚYˆÍ‹ZYÚˆÍ‹›Ü™\”˜Y]\ÎˆLK[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆ\ØÛÜ™İ]˜[YNˆÈÛÛÜˆ	ÈÑŒ‘ŒÑIË›ÛÚ^™NˆM›ÛÙZYÚˆ	ÎL	ÈKˆ\ØÛÜ™İ]X™[ˆÈÛÛÜˆ	ÈÎMPM	Ë›ÛÚ^™NˆLX\™Ú[•ÜˆÈKˆ\ØÛÜ™İ]]šY\ˆÈÚYˆKZYÚˆÍ˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JMKMKMKŒJIËX\™Ú[’Üš^›Û[ˆLKˆ\ØÛÜ™Ú[[™ÙNˆÈ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌŒÌ	Ë›Ü™\”˜Y]\ÎˆM‹›Ü™\•ÚYˆK›Ü™\ÛÛÜˆ	Ü™Ø˜JLK‹ŒÌŠIËY[™ÎˆM‹X\™Ú[›İÛNˆLˆKˆ\ØÛÜ™Ú[[™ÙUÜˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰ËX\™Ú[›İÛNˆLÈKˆ\ØÛÜ™Ú[[™ÙP˜YÙNˆÈ›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆK˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÍNQŒ‰Ë›Ü™\”˜Y]\Îˆ‹Y[™ÒÜš^›Û[ˆY[™Õ™\XØ[ˆHKˆ\ØÛÜ™Ú[[™ÙP˜YÙU^ˆÈÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ë›ÛÚ^™NˆK›ÛÙZYÚˆ	ÎL	Ë]\”ÜXÚ[™ÎˆˆKˆ\ØÛÜ™Ú[[™ÙU]NˆÈÛÛÜˆ	ÈÑŒ‘ŒÑIË›ÛÚ^™NˆMË›ÛÙZYÚˆ	ÎL	ÈKˆ\ØÛÜ™Ú[[™ÙU^ˆÈÛÛÜˆ	ÈĞPPÌIË›ÛÚ^™NˆL‹[™RZYÚˆNX\™Ú[•ÜˆˆKˆ\ØÛÜ™Ú[[™ÙPXİ[ÛˆÈ[YÛ”Ù[ˆ	Ù›^\İ\	ËZ[’ZYÚˆÍ‹›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÍNQŒ‰Ë›Ü™\”˜Y]\ÎˆKY[™ÒÜš^›Û[ˆL‹X\™Ú[•ÜˆMKˆ\ØÛÜ™Ú[[™ÙPXİ[Û•^ˆÈÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ë›ÛÚ^™NˆLK›ÛÙZYÚˆ	Î	ÈKˆ\ØÛÜ™]Ü”›İÎˆÈZ[’ZYÚˆK›^\™Xİ[Ûˆ	Ü›İÉË[YÛ’][\Îˆ	ØÙ[\‰ËØ\ˆLK˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌŒ‘ÌIË›Ü™\”˜Y]\ÎˆLËY[™ÒÜš^›Û[ˆL‹X\™Ú[›İÛNˆŒˆKˆ\ØÛÜ™]Ü’XÛÛˆÈÚYˆÍËZYÚˆÍË›Ü™\”˜Y]\ÎˆLK˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JNKM‹MKŒM
+IË[YÛ’][\Îˆ	ØÙ[\‰Ë\İYPÛÛ[ˆ	ØÙ[\‰ÈKˆ\ØÛÜ™]Ü•]NˆÈÛÛÜˆ	ÈÑŒ‘ŒÑIË›ÛÚ^™NˆL‹›ÛÙZYÚˆ	Î	ÈKˆØY™NˆÂˆ›^ˆKˆ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌQ	ËˆKˆ[XšY[˜XÚÙÜ›İ[™ˆÂˆ‹‹”İ[TÚY]˜XœÛÛ]Qš[ˆİ™\™›İÎˆ	ÚY[‰ËˆKˆ[XšY[Ü˜ˆÂˆÜÚ][Ûˆ	ØXœÛÛ]IËˆ›Ü™\”˜Y]\ÎˆNNKˆKˆ[XšY[Ü˜“Û™NˆÂˆÚYˆŒˆZYÚˆŒˆÜˆŒˆšYÚˆLLŒˆKˆ[XšY[Ü˜•ÛÎˆÂˆÚYˆŒŒˆZYÚˆŒŒˆÜˆÌˆYˆLLŒˆKˆØY[™ÔØÜ™Y[ˆÂˆ›^ˆKˆ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌŒLŒ	Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰Ëˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆKˆØY[™Õ^ˆÂˆÛÛÜˆ	ÈÎNLĞPIËˆX\™Ú[•ÜˆMKˆ›ÛÚ^™NˆLËˆKˆØÜ›ÛˆÂˆ›^ˆKˆKˆÛÛ[ˆÂˆY[™ÒÜš^›Û[ˆMKˆY[™ÕÜˆMˆKˆÙX\˜Ú›ŞˆÂˆZ[’ZYÚˆL‹ˆ›Ü™\”˜Y]\ÎˆMËˆ›Ü™\•ÚYˆKˆY[™ÒÜš^›Û[ˆMKˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆØ\ˆLˆX\™Ú[›İÛNˆNˆKˆÙX\˜Ú[œ]ˆÂˆ›^ˆKˆZ[•ÚYˆˆY[™Õ™\XØ[ˆLËˆ›ÛÚ^™NˆMˆKˆÙX\˜Ú™\İ[ÎˆÂˆX\™Ú[›İÛNˆŒˆØ\ˆˆKˆÙX\˜ÚÙXİ[Û•]NˆÂˆ›ÛÚ^™NˆMˆ›ÛÙZYÚˆ	Î	ËˆX\™Ú[•ÜˆˆX\™Ú[›İÛNˆËˆKˆÙX\˜Ú™\İ[›İÎˆÂˆZ[’ZYÚˆ‹ˆ›Ü™\”˜Y]\ÎˆMKˆ›Ü™\•ÚYˆKˆY[™ÒÜš^›Û[ˆLKˆY[™Õ™\XØ[ˆKˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆØ\ˆLˆKˆÙX\˜Ú™\İ[XÛÛˆÂˆÚYˆÎˆZYÚˆÎˆ›Ü™\”˜Y]\ÎˆL‹ˆ˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JM‹MKMKŒM
+IËˆ[YÛ’][\Îˆ	ØÙ[\‰Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰ËˆKˆÙX\˜Ú™\İ[Û\ˆÈÛÛÜˆ	ÈĞPMÑ‘‰Ë›ÛÚ^™NˆŒ›ÛÙZYÚˆ	ÍÌ	ÈKˆÙX\˜Ú™\İ[ÛÜNˆÈ›^ˆKZ[•ÚYˆKˆÙX\˜Ú™\İ[]NˆÈ›ÛÚ^™NˆLË›ÛÙZYÚˆ	Î	ÈKˆÙX\˜Ú™\İ[]Z[ˆÈ›ÛÚ^™NˆLK[™RZYÚˆMKX\™Ú[•ÜˆÈKˆÙX\˜Ú[\NˆÈ›ÛÚ^™NˆLËY[™Õ™\XØ[ˆN^[YÛˆ	ØÙ[\‰ÈKˆÙX\˜Ú[ˆÈ›ÛÚ^™NˆLK^[YÛˆ	ØÙ[\‰ËY[™Õ™\XØ[ˆHKˆXY\ˆÂˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆX\™Ú[›İÛNˆNˆØ\ˆL‹ˆKˆÜ™Y][™ĞÛÛZ[™\ˆÂˆ›^ˆKˆZ[•ÚYˆˆKˆ]]YˆÂˆÛÛÜˆ	ÈÎNLĞPIËˆ›ÛÚ^™NˆL‹ˆKˆXY[™ÎˆÂˆÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ëˆ›ÛÚ^™NˆŒ‹ˆ›ÛÙZYÚˆ	Î	ËˆX\™Ú[•ÜˆKˆ›^Úš[šÎˆKˆ]\”ÜXÚ[™ÎˆLŒËˆKˆ]˜]\ˆÂˆÚYˆ‹ˆZYÚˆ‹ˆ›^Úš[šÎˆˆ›Ü™\”˜Y]\ÎˆM‹ˆ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÍÍMÑN	Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰Ëˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆKˆ]˜]\•^ˆÂˆÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ëˆ›ÛÚ^™NˆŒKˆ›ÛÙZYÚˆ	Ø›Û	ËˆKˆ\›ÎˆÂˆ›Ü™\”˜Y]\ÎˆˆY[™ÎˆŒKˆX\™Ú[›İÛNˆMˆ›Ü™\•ÚYˆKˆ›Ü™\ÛÛÜˆ	Ü™Ø˜JNLMÍMKŒŒ
+IËˆİ™\™›İÎˆ	ÚY[‰ËˆKˆ\›ÕYÎˆÂˆÛÛÜˆ	ÈĞÍP‘‰Ëˆ›ÛÚ^™NˆLKˆ›ÛÙZYÚˆ	Ø›Û	Ëˆ]\”ÜXÚ[™Îˆ‹ˆKˆ\›Õ]NˆÂˆÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ëˆ›ÛÚ^™Nˆˆ[™RZYÚˆÌKˆ›ÛÙZYÚˆ	Ø›Û	ËˆX\™Ú[•ÜˆL‹ˆX^ÚYˆˆ]\”ÜXÚ[™ÎˆLKˆKˆ\›Ñ\ØÜš\[ÛˆÂˆÛÛÜˆ	ÈÑPÎQŒ	Ëˆ›ÛÚ^™NˆMˆ[™RZYÚˆŒˆX\™Ú[•ÜˆËˆKˆš[X\P]ÛˆÂˆZ[’ZYÚˆˆ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÎQQ	ËˆY[™Õ™\XØ[ˆLËˆY[™ÒÜš^›Û[ˆŒˆ›Ü™\”˜Y]\ÎˆM‹ˆ[YÛ”Ù[ˆ	Ù›^\İ\	ËˆX\™Ú[•ÜˆNˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ[YÛ’][\Îˆ	ØÙ[\‰Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰ËˆØ\ˆKˆKˆš[X\P]Û•^ˆÂˆÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ëˆ›ÛÙZYÚˆ	Ø›Û	Ëˆ›ÛÚ^™NˆMˆKˆÙXÛÛ™\R\›Ğ]ÛˆÂˆZ[’ZYÚˆ‹ˆ[YÛ”Ù[ˆ	Ù›^\İ\	Ëˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆØ\ˆˆY[™ÒÜš^›Û[ˆˆX\™Ú[•ÜˆËˆKˆÙXÛÛ™\R\›Ğ]Û•^ˆÂˆÛÛÜˆ	ÈÑĞÎQ‘‰Ëˆ›ÛÚ^™NˆL‹ˆ›ÛÙZYÚˆ	ÍÌ	ËˆKˆ\›ÑXÛÜ˜][ÛˆÂˆÜÚ][Ûˆ	ØXœÛÛ]IËˆšYÚˆŒ‹ˆÜˆˆÜXÚ]NˆŒÍKˆKˆİ]ÎˆÂˆ›^\™Xİ[Ûˆ	Ü›İÉËˆØ\ˆKˆX\™Ú[›İÛNˆM‹ˆKˆİ]Ø\™ˆÂˆ›^ˆKˆZ[•ÚYˆˆZ[’ZYÚˆL‹ˆ›Ü™\”˜Y]\ÎˆNKˆY[™ÎˆLKˆ\İYPÛÛ[ˆ	ØÙ[\‰ËˆKˆİ][X™\ˆÂˆÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ëˆ›ÛÚ^™NˆLËˆ›ÛÙZYÚˆ	Ø›Û	ËˆX\™Ú[•ÜˆˆX\™Ú[›İÛNˆˆKˆ]ÜØ\™ˆÂˆ›Ü™\”˜Y]\ÎˆŒ‹ˆ›Ü™\•ÚYˆKˆ›Ü™\ÛÛÜˆ	Ü™Ø˜JNLMÍMKŒMŠIËˆY[™ÎˆˆX\™Ú[›İÛNˆˆİ™\™›İÎˆ	ÚY[‰ËˆKˆ]Ü”™\ÜØX›NˆÂˆZ[’ZYÚˆÎˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆY[™ÎˆMˆØ\ˆL‹ˆKˆ]Ü’XÛÛˆÂˆÚYˆˆZYÚˆˆ›Ü™\”˜Y]\ÎˆMKˆ˜XÚÙÜ›İ[™ÛÛÜˆ	ÈÌÌÍ‰Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰Ëˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆKˆ]Ü•^ÛÛZ[™\ˆÂˆ›^ˆKˆZ[•ÚYˆˆKˆ]Ü•]NˆÂˆÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ëˆ›ÛÚ^™NˆMKˆ›ÛÙZYÚˆ	Ø›Û	ËˆX\™Ú[›İÛNˆKˆKˆÙXİ[Û’XY\ˆÂˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰Ëˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆX\™Ú[›İÛNˆLËˆKˆÙXİ[Û•]NˆÂˆÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ëˆ›ÛÚ^™NˆNˆ›ÛÙZYÚˆ	Ø›Û	ËˆKˆ[šÎˆÂˆÛÛÜˆ	ÈĞM‘‰Ëˆ›ÛÚ^™NˆLËˆKˆİXš™XİÜšYˆÂˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ›^Ü˜\ˆ	İÜ˜\	Ëˆ\İYPÛÛ[ˆ	ÜÜXÙKX™]ÙY[‰Ëˆ›İÑØ\ˆL‹ˆKˆİXš™XİØ\™ˆÂˆÚYˆ	ÍËIIËˆZ[’ZYÚˆLÍ‹ˆ›Ü™\”˜Y]\ÎˆNKˆİ™\™›İÎˆ	ÚY[‰ËˆKˆİXš™Xİ™\ÜØX›NˆÂˆ›^ˆKˆZ[’ZYÚˆLÍ‹ˆY[™ÎˆMˆ\İYPÛÛ[ˆ	ØÙ[\‰ËˆKˆİXš™XİXÛÛˆÂˆX\™Ú[›İÛNˆL‹ˆKˆİXš™Xİ˜[YNˆÂˆÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ëˆ›ÛÙZYÚˆ	Ø›Û	Ëˆ›ÛÚ^™NˆMKˆKˆİXš™XİÜXÜÎˆÂˆÛÛÜˆ	ÈÑ‘L	Ëˆ›ÛÚ^™NˆLKˆX\™Ú[•ÜˆKˆKˆ›İÛS˜]‘Û\ÜÎˆÂˆX\™Ú[’Üš^›Û[ˆL‹ˆX\™Ú[›İÛNˆ‹ˆ›Ü™\”˜Y]\ÎˆŒËˆİ™\™›İÎˆ	ÚY[‰ËˆKˆ›İÛS˜]ˆÂˆZ[’ZYÚˆˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ[YÛ’][\Îˆ	Üİ™]Ú	Ëˆ˜XÚÙÜ›İ[™ÛÛÜˆ	İ˜[œÜ\™[	Ëˆ›Ü™\•ÜÚYˆˆY[™ÕÜˆ‹ˆY[™ÒÜš^›Û[ˆˆKˆ˜]’][NˆÂˆ›^ˆKˆZ[•ÚYˆˆZ[’ZYÚˆMˆ[YÛ’][\Îˆ	ØÙ[\‰Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰ËˆØ\ˆËˆY[™ÒÜš^›Û[ˆ‹ˆY[™Õ™\XØ[ˆˆKˆ˜]’XÛÛ•Ü˜\ˆÂˆÚYˆÍ‹ˆZYÚˆÌKˆ›Ü™\”˜Y]\ÎˆL‹ˆ[YÛ’][\Îˆ	ØÙ[\‰Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰ËˆKˆXİ]™S˜]’XÛÛ•Ü˜\ˆÈ˜XÚÙÜ›İ[™ÛÛÜˆ	Ü™Ø˜JMMËMKŒMJIÈKˆ˜]“X™[ˆÂˆÛÛÜˆ	ÈÍÍNN	Ëˆ›ÛÚ^™NˆLˆ[™RZYÚˆLËˆ^[YÛˆ	ØÙ[\‰ËˆKˆXİ]™S˜]“X™[ˆÂˆ›ÛÙZYÚˆ	Ø›Û	ËˆKˆ[\TYÙNˆÂˆ›^ˆKˆZ[’ZYÚˆMLˆ\İYPÛÛ[ˆ	ØÙ[\‰Ëˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆY[™ÒÜš^›Û[ˆKˆKˆYÙU]NˆÂˆÛÛÜˆ	ÈÑ‘‘‘‘‘‰Ëˆ›ÛÚ^™NˆËˆ›ÛÙZYÚˆ	Ø›Û	Ëˆ^[YÛˆ	ØÙ[\‰ËˆX\™Ú[•ÜˆŒˆKˆYÙQ\ØÜš\[ÛˆÂˆÛÛÜˆ	ÈĞMPQPÌ‰Ëˆ›ÛÚ^™NˆMKˆ^[YÛˆ	ØÙ[\‰Ëˆ[™RZYÚˆŒËˆX\™Ú[•ÜˆL‹ˆKˆÛÛZ[™ÔÛÛÛˆÂˆÛÛÜˆ	ÈĞN‘‘‰Ëˆ›ÛÚ^™NˆLËˆX\™Ú[•ÜˆKˆ^[YÛˆ	ØÙ[\‰ËˆKŸJNÂ

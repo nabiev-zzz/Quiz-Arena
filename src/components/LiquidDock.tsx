@@ -1,241 +1,59 @@
-import { LocalizedText } from '../i18n/LocalizedText';
-import React, { useEffect, useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text as NativeText,
-  View,
-} from 'react-native';
-import type { LayoutChangeEvent } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
-import Animated, {
-  type SharedValue,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withSpring,
-} from 'react-native-reanimated';
+zv›•çZ[\ÜÈØØ[^™Y^Hœ›ÛH	Ë‹‹ÚLN‹ÓØØ[^™Y^	ÎÂš[\Ü™XXİÈ\ÙQY™™Xİ\ÙTİ]HHœ›ÛH	Ü™XXİ	ÎÂš[\ÜÂˆ™\ÜØX›Kˆİ[TÚY]ˆ^\È˜]]™U^ˆšY]ËŸHœ›ÛH	Ü™XXİ[˜]]™IÎÂš[\Ü\HÈ^[İ]Ú[™ÙQ]™[Hœ›ÛH	Ü™XXİ[˜]]™IÎÂš[\ÜÈ[ÛšXÛÛœÈHœ›ÛH	Ğ^Ëİ™XİÜ‹ZXÛÛœÉÎÂš[\ÜÈ›\•šY]ÈHœ›ÛH	Ù^ËX›\‰ÎÂš[\Ü[š[X]YÂˆ\HÚ\™Y˜[YKˆ\ÙP[š[X]Yİ[Kˆ\ÙTÚ\™Y˜[YKˆÚ]Ù\]Y[˜ÙKˆÚ]Üš[™ËŸHœ›ÛH	Ü™XXİ[˜]]™K\™X[š[X]Y	ÎÂ‚š[\ÜÈ\ÙU[YHHœ›ÛH	Ë‹‹İ[YKÕ[YPÛÛ^	ÎÂ‚™^Ü\H\]ZYØÚÒ][HHÂˆYˆİš[™ÎÂˆX™[ˆİš[™ÎÂˆXÛÛˆÙ^[Ùˆ\[Ùˆ[ÛšXÛÛœË™Û\X\ÂˆXİ]™RXÛÛˆÙ^[Ùˆ\[Ùˆ[ÛšXÛÛœË™Û\X\ÂŸNÂ‚\H›ÜÈHÂˆ][\Îˆ™XYÛ›H\]ZYØÚÒ][V×NÂˆXİ]™RÙ^Nˆİš[™ÎÂˆÛ”Ù[Xİˆ
+Ù^Nˆİš[™ÊHOˆ›ÚYÂˆ›İÛR[œÙ]ˆ[X™\ÂˆØÜ›Ûİ™]ÚˆÚ\™Y˜[YO[X™\ÂŸNÂ‚˜ÛÛœİÔ’S‘ÈHÈ[\[™ÎˆLKİY™›™\ÜÎˆMŒX\ÜÎˆÈNÂ‚™[˜İ[ÛˆØÚÒ][JÂˆ][KˆXİ]™KˆÚYˆÛ”™\ÜËˆØÜ›Ûİ™]ÚˆÛÛÜœËŸNˆÂˆ][Nˆ\]ZYØÚÒ][NÂˆXİ]™Nˆ›ÛÛX[ÂˆÚYˆ[X™\ÂˆÛ”™\ÜÎˆ
 
-import { useTheme } from '../theme/ThemeContext';
+HOˆ›ÚYÂˆØÜ›Ûİ™]ÚˆÚ\™Y˜[YO[X™\ÂˆÛÛÜœÎˆ™]\›•\O\[Ùˆ\ÙU[YO–ÉİÚÙ[œÉ×VÉØÛÛÜœÉ×NÂŸJHÂˆÛÛœİ›İ[˜ÙHH\ÙTÚ\™Y˜[YJJNÂ‚ˆ\ÙQY™™Xİ
 
-export type LiquidDockItem = {
-  id: string;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  activeIcon: keyof typeof Ionicons.glyphMap;
-};
 
-type Props = {
-  items: readonly LiquidDockItem[];
-  activeKey: string;
-  onSelect: (key: string) => void;
-  bottomInset: number;
-  scrollStretch: SharedValue<number>;
-};
+HOˆÂˆYˆ
+Xİ]™JHÂˆ›İ[˜ÙK˜[YHHÚ]Ù\]Y[˜ÙJˆÚ]Üš[™ÊKŒMÔ’S‘ÊKˆÚ]Üš[™ÊKÔ’S‘ÊKˆ
+NÂˆBˆKØXİ]™K›İ[˜ÙWJNÂ‚ˆÛÛœİ[š[X]Yİ[HH\ÙP[š[X]Yİ[J
 
-const SPRING = { damping: 11, stiffness: 160, mass: 0.7 };
+HOˆÂˆÛÛœİ[İ™[Y[HX]›Z[ŠKX]˜XœÊØÜ›Ûİ™]Ú˜[YJJNÂˆ™]\›ˆÂˆ˜[œÙ›Ü›NˆÂˆÈ˜[œÛ]VNˆ\ØÜ›Ûİ™]Ú˜[YH
+ˆHKˆÈØØ[VNˆ›İ[˜ÙK˜[YH
+ˆ
+H
+È[İ™[Y[
+ˆŒMŠHKˆÈØØ[Vˆ›İ[˜ÙK˜[YH
+ˆ
+HH[İ™[Y[
+ˆŒ
+HKˆKˆNÂˆJNÂ‚ˆ™]\›ˆ
+ˆ™\ÜØX›BˆÛ”™\ÜÏ^ÛÛ”™\ÜßBˆİ[O^ÖÜİ[\Ëš][KÈÚYW_BˆXØÙ\ÜÚXš[]T›ÛOH˜]Ûˆ‚ˆXØÙ\ÜÚXš[]Tİ]O^ŞÈÙ[XİYˆXİ]™H_BˆXØÙ\ÜÚXš[]SX™[^Ú][K›X™[Bˆ]ÛÜ^ÌŸBˆ‚ˆ[š[X]Y•šY]Èİ[O^ÖÜİ[\Ëš][R[›™\‹[š[X]Yİ[W_O‚ˆ[ÛšXÛÛœÂˆ˜[YO^ØXİ]™HÈ][K˜Xİ]™RXÛÛˆˆ][KšXÛÛŸBˆÚ^™O^ÌBˆÛÛÜ^ØXİ]™HÈÛÛÜœËœš[X\HˆÛÛÜœË^]]YBˆÏ‚ˆØØ[^™Y^ˆ[X™\“Ù“[™\Ï^Ì_Bˆİ[O^ÖÂˆİ[\Ë›X™[ˆÈÛÛÜˆXİ]™HÈÛÛÜœË^ˆÛÛÜœË^]]YKˆXİ]™H	‰ˆİ[\Ë˜Xİ]™SX™[ˆ_Bˆ‚ˆÚ][K›X™[BˆÓØØ[^™Y^‚ˆĞ[š[X]Y•šY]Ï‚ˆÔ™\ÜØX›O‚ˆ
+NÂŸB‚™^ÜY˜][[˜İ[Ûˆ\]ZYØÚÊÂˆ][\ËˆXİ]™RÙ^KˆÛ”Ù[Xİˆ›İÛR[œÙ]ˆØÜ›Ûİ™]ÚŸNˆ›ÜÊHÂˆÛÛœİÈ\Ñ\šË\Ó\]ZYÛ\ÜËÚÙ[œÈHH\ÙU[YJ
+NÂˆÛÛœİÙØÚÕÚYÙ]ØÚÕÚYHH\ÙTİ]J
+NÂˆÛÛœİ[™XØ]Ü–H\ÙTÚ\™Y˜[YJ
+NÂˆÛÛœİ][UÚYH][\Ë›[™İˆÈØÚÕÚYÈ][\Ë›[™İˆÂˆÛÛœİXİ]™R[™^HX]›X^
+][\Ë™š[™[™^
 
-function DockItem({
-  item,
-  active,
-  width,
-  onPress,
-  scrollStretch,
-  colors,
-}: {
-  item: LiquidDockItem;
-  active: boolean;
-  width: number;
-  onPress: () => void;
-  scrollStretch: SharedValue<number>;
-  colors: ReturnType<typeof useTheme>['tokens']['colors'];
-}) {
-  const bounce = useSharedValue(1);
+][JHOˆ][KšYOOHXİ]™RÙ^JJNÂ‚ˆ\ÙQY™™Xİ
 
-  useEffect(() => {
-    if (active) {
-      bounce.value = withSequence(
-        withSpring(1.14, SPRING),
-        withSpring(1, SPRING),
-      );
-    }
-  }, [active, bounce]);
 
-  const animatedStyle = useAnimatedStyle(() => {
-    const movement = Math.min(1, Math.abs(scrollStretch.value));
-    return {
-      transform: [
-        { translateY: -scrollStretch.value * 5 },
-        { scaleY: bounce.value * (1 + movement * 0.16) },
-        { scaleX: bounce.value * (1 - movement * 0.08) },
-      ],
-    };
-  });
+HOˆÂˆYˆ
+][UÚYˆ
+HÂˆ[™XØ]Ü–˜[YHHÚ]Üš[™ÊXİ]™R[™^
+ˆ][UÚYÔ’S‘ÊNÂˆBˆKØXİ]™R[™^[™XØ]Ü–][UÚYJNÂ‚ˆÛÛœİ[™XØ]Ü”İ[HH\ÙP[š[X]Yİ[J
 
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.item, { width }]}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      accessibilityLabel={item.label}
-      hitSlop={2}
-    >
-      <Animated.View style={[styles.itemInner, animatedStyle]}>
-        <Ionicons
-          name={active ? item.activeIcon : item.icon}
-          size={24}
-          color={active ? colors.primary : colors.textMuted}
-        />
-        <LocalizedText
-          numberOfLines={1}
-          style={[
-            styles.label,
-            { color: active ? colors.text : colors.textMuted },
-            active && styles.activeLabel,
-          ]}
-        >
-          {item.label}
-        </LocalizedText>
-      </Animated.View>
-    </Pressable>
-  );
-}
+HOˆ
+ÂˆÚYˆX]›X^
+][UÚYH
+Kˆ˜[œÙ›Ü›NˆŞÈ˜[œÛ]Vˆ[™XØ]Ü–˜[YHWKˆJJNÂ‚ˆÛÛœİ[™S^[İ]H
+]™[ˆ^[İ]Ú[™ÙQ]™[
+HOˆÂˆÙ]ØÚÕÚY
+]™[›˜]]™Q]™[›^[İ]ÚY
+NÂˆNÂ‚ˆ™]\›ˆ
+ˆšY]ÂˆÚ[\‘]™[ÏH˜›Ş[›Û™H‚ˆİ[O^ÖÜİ[\ËœÜÚ][Û‹È›İÛNˆX]›X^
+›İÛR[œÙ]
+HW_Bˆ‚ˆšY]ÂˆÛ“^[İ]^Ú[™S^[İ]Bˆİ[O^ÖÂˆİ[\Ë™ØÚËˆÂˆ›Ü™\ÛÛÜˆÚÙ[œË˜ÛÛÜœË˜›Ü™\”İ›Û™Ëˆ˜XÚÙÜ›İ[™ÛÛÜˆÚÙ[œË˜ÛÛÜœËœİ\™˜XÙQÛ\ÜËˆKˆ_Bˆ‚ˆÚ\Ó\]ZYÛ\ÜÈÈ›\•šY]ÈÚ[\‘]™[ÏH››Û™Hˆ[[œÚ]O^ÍNH[^Ú\Ñ\šÈÈ	Ù\šÉÈˆ	ÛYÚ	ßHİ[O^Ôİ[TÚY]˜XœÛÛ]Qš[HÏˆˆ[BˆÚ][UÚYˆ	‰ˆ
+ˆ[š[X]Y•šY]ÂˆÚ[\‘]™[ÏH››Û™H‚ˆİ[O^ÖÂˆİ[\Ë›\]ZY[ˆÂˆ˜XÚÙÜ›İ[™ÛÛÜˆ\Ñ\šÂˆÈ	Ü™Ø˜JŒKNKL‹ŒŒ
+IÂˆˆ	Ü™Ø˜JMLÍKŒL
+IËˆ›Ü™\ÛÛÜˆ\Ñ\šÂˆÈ	Ü™Ø˜JŒMËMËŒÎ
+IÂˆˆ	Ü™Ø˜JMLÍKŒŒŠIËˆKˆ[™XØ]Ü”İ[Kˆ_BˆÏ‚ˆ
+_BˆšY]Èİ[O^Üİ[\Ëš][\Ô›İßO‚ˆÚ][\Ë›X\
 
-export default function LiquidDock({
-  items,
-  activeKey,
-  onSelect,
-  bottomInset,
-  scrollStretch,
-}: Props) {
-  const { isDark, isLiquidGlass, tokens } = useTheme();
-  const [dockWidth, setDockWidth] = useState(0);
-  const indicatorX = useSharedValue(0);
-  const itemWidth = items.length > 0 ? dockWidth / items.length : 0;
-  const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeKey));
-
-  useEffect(() => {
-    if (itemWidth > 0) {
-      indicatorX.value = withSpring(activeIndex * itemWidth, SPRING);
-    }
-  }, [activeIndex, indicatorX, itemWidth]);
-
-  const indicatorStyle = useAnimatedStyle(() => ({
-    width: Math.max(0, itemWidth - 8),
-    transform: [{ translateX: indicatorX.value }],
-  }));
-
-  const handleLayout = (event: LayoutChangeEvent) => {
-    setDockWidth(event.nativeEvent.layout.width);
-  };
-
-  return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.position, { bottom: Math.max(bottomInset, 8) }]}
-    >
-      <View
-        onLayout={handleLayout}
-        style={[
-          styles.dock,
-          {
-            borderColor: tokens.colors.borderStrong,
-            backgroundColor: tokens.colors.surfaceGlass,
-          },
-        ]}
-      >
-        {isLiquidGlass ? <BlurView pointerEvents="none" intensity={48} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
-        {itemWidth > 0 && (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.liquidPill,
-              {
-                backgroundColor: isDark
-                  ? 'rgba(229,185,92,0.20)'
-                  : 'rgba(168,50,75,0.10)',
-                borderColor: isDark
-                  ? 'rgba(244,217,143,0.38)'
-                  : 'rgba(168,50,75,0.22)',
-              },
-              indicatorStyle,
-            ]}
-          />
-        )}
-        <View style={styles.itemsRow}>
-          {items.map((item) => (
-            <DockItem
-              key={item.id}
-              item={item}
-              active={item.id === activeKey}
-              width={itemWidth}
-              onPress={() => onSelect(item.id)}
-              scrollStretch={scrollStretch}
-              colors={tokens.colors}
-            />
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  position: {
-    position: 'absolute',
-    left: 18,
-    right: 18,
-    zIndex: 100,
-  },
-  dock: {
-    height: 76,
-    borderRadius: 28,
-    borderWidth: 1,
-    overflow: 'hidden',
-    flexDirection: 'row',
-    alignItems: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.20,
-    shadowRadius: 26,
-    elevation: 14,
-  },
-  itemsRow: {
-    ...StyleSheet.absoluteFill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    zIndex: 2,
-  },
-  liquidPill: {
-    position: 'absolute',
-    top: 6,
-    bottom: 6,
-    left: 4,
-    borderRadius: 21,
-    borderWidth: 1,
-    zIndex: 1,
-  },
-  item: {
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 2,
-  },
-  itemInner: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 0,
-    gap: 3,
-  },
-  label: {
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  activeLabel: {
-    fontWeight: '800',
-  },
-});
+][JHOˆ
+ˆØÚÒ][BˆÙ^O^Ú][KšYBˆ][O^Ú][_BˆXİ]™O^Ú][KšYOOHXİ]™RÙ^_BˆÚY^Ú][UÚYBˆÛ”™\ÜÏ^Ê
+HOˆÛ”Ù[Xİ
+][KšY
+_BˆØÜ›Ûİ™]Ú^ÜØÜ›Ûİ™]ÚBˆÛÛÜœÏ^İÚÙ[œË˜ÛÛÜœßBˆÏ‚ˆ
+J_BˆÕšY]Ï‚ˆÕšY]Ï‚ˆÕšY]Ï‚ˆ
+NÂŸB‚˜ÛÛœİİ[\ÈHİ[TÚY]˜Ü™X]JÂˆÜÚ][ÛˆÂˆÜÚ][Ûˆ	ØXœÛÛ]IËˆYˆNˆšYÚˆNˆ’[™^ˆLˆKˆØÚÎˆÂˆZYÚˆÍ‹ˆ›Ü™\”˜Y]\Îˆˆ›Ü™\•ÚYˆKˆİ™\™›İÎˆ	ÚY[‰Ëˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ[YÛ’][\Îˆ	ØÙ[\‰ËˆÚYİĞÛÛÜˆ	ÈÌ	ËˆÚYİÓÙ™œÙ]ˆÈÚYˆZYÚˆKˆÚYİÓÜXÚ]NˆŒŒˆÚYİÔ˜Y]\Îˆ‹ˆ[]˜][ÛˆMˆKˆ][\Ô›İÎˆÂˆ‹‹”İ[TÚY]˜XœÛÛ]Qš[ˆ›^\™Xİ[Ûˆ	Ü›İÉËˆ[YÛ’][\Îˆ	ØÙ[\‰Ëˆ’[™^ˆ‹ˆKˆ\]ZY[ˆÂˆÜÚ][Ûˆ	ØXœÛÛ]IËˆÜˆ‹ˆ›İÛNˆ‹ˆYˆˆ›Ü™\”˜Y]\ÎˆŒKˆ›Ü™\•ÚYˆKˆ’[™^ˆKˆKˆ][NˆÂˆZYÚˆ	ÌL	IËˆ[YÛ’][\Îˆ	ØÙ[\‰Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰ËˆY[™ÒÜš^›Û[ˆ‹ˆKˆ][R[›™\ˆÂˆ[YÛ’][\Îˆ	ØÙ[\‰Ëˆ\İYPÛÛ[ˆ	ØÙ[\‰ËˆZ[•ÚYˆˆØ\ˆËˆKˆX™[ˆÂˆ›ÛÚ^™NˆLˆ[™RZYÚˆMˆ›ÛÙZYÚˆ	ÍŒ	Ëˆ^[YÛˆ	ØÙ[\‰ËˆKˆXİ]™SX™[ˆÂˆ›ÛÙZYÚˆ	Î	ËˆKŸJNÂ

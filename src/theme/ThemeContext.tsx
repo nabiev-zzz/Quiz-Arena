@@ -1,90 +1,21 @@
-import React, {
-  createContext,
-  useContext,
-  useMemo,
-} from 'react';
+zv›•çZ[\Ü™XXİÂˆÜ™X]PÛÛ^ˆ\ÙPÛÛ^ˆ\ÙSY[[ËŸHœ›ÛH	Ü™XXİ	ÎÂ‚š[\ÜÈ\ÙP\Ù][™ÜÈHœ›ÛH	Ë‹‹ØÛÛ^Ğ\Ù][™ÜĞÛÛ^	ÎÂš[\ÜÂˆ[YUÚÙ[œËˆ\H[YS[ÙKˆ\H[YUÚÙ[œËŸHœ›ÛH	Ë‹İÚÙ[œÉÎÂ‚š[\™˜XÙH[YPÛÛ^˜[YHÂˆ[ÙNˆ[YS[ÙNÂˆš\İX[İ[Nˆ	ØÛ\ÜÚXÉÈ	Û\]ZYYÛ\ÜÉÎÂˆ\Ó\]ZYÛ\ÜÎˆ›ÛÛX[Âˆ\Ñ\šÎˆ›ÛÛX[ÂˆÚÙ[œÎˆ[YUÚÙ[œÎÂŸB‚˜ÛÛœİ[YPÛÛ^HÜ™X]PÛÛ^[YPÛÛ^˜[YH[™Yš[™YŠˆ[™Yš[™YŠNÂ‚™^Ü[˜İ[Ûˆ[YT›İšY\ŠÂˆÚ[™[‹ŸNˆÂˆÚ[™[ˆ™XXİ”™XXİ›ÙNÂŸJHÂˆÛÛœİÈ[YKš\İX[İ[HHH\ÙP\Ù][™ÜÊ
+NÂ‚ˆÛÛœİ˜[YHH\ÙSY[[Ï[YPÛÛ^˜[YOŠ
 
-import { useAppSettings } from '../context/AppSettingsContext';
-import {
-  themeTokens,
-  type ThemeMode,
-  type ThemeTokens,
-} from './tokens';
-
-interface ThemeContextValue {
-  mode: ThemeMode;
-  visualStyle: 'classic' | 'liquid-glass';
-  isLiquidGlass: boolean;
-  isDark: boolean;
-  tokens: ThemeTokens;
-}
-
-const ThemeContext = createContext<ThemeContextValue | undefined>(
-  undefined,
-);
-
-export function ThemeProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const { theme, visualStyle } = useAppSettings();
-
-  const value = useMemo<ThemeContextValue>(() => {
-    const isLiquidGlass = visualStyle === 'liquid-glass';
-    const base = themeTokens[theme];
-    const glassColors = isLiquidGlass ? (theme === 'dark' ? {
-      ...base.colors,
-      background: '#09111F',
-      backgroundSecondary: '#101C2D',
-      surface: 'rgba(24,38,58,0.72)',
-      surfaceElevated: 'rgba(31,48,72,0.86)',
-      surfaceGlass: 'rgba(19,32,51,0.62)',
-      text: '#F4F8FC',
-      textSecondary: '#D0DCE8',
-      textMuted: '#9AADC1',
-      textInverse: '#101827',
-      border: 'rgba(190,216,239,0.16)',
-      borderStrong: 'rgba(205,226,245,0.28)',
-      glassBorder: 'rgba(210,230,248,0.24)',
-      inputBackground: 'rgba(16,29,47,0.76)',
-    } : {
-      ...base.colors,
-      background: '#EAF2FA',
-      backgroundSecondary: '#F4F8FC',
-      surface: 'rgba(255,255,255,0.76)',
-      surfaceElevated: '#FFFFFF',
-      surfaceGlass: 'rgba(255,255,255,0.58)',
-      text: '#172638',
-      textSecondary: '#4F6277',
-      textMuted: '#6A7E91',
-      border: 'rgba(255,255,255,0.78)',
-      borderStrong: 'rgba(255,255,255,0.95)',
-      glassBorder: 'rgba(255,255,255,0.82)',
-      inputBackground: 'rgba(255,255,255,0.72)',
-    }) : base.colors;
-    return {
-      mode: theme, visualStyle, isLiquidGlass,
-      isDark: theme === 'dark',
-      tokens: { ...base, colors: glassColors } as ThemeTokens,
-    };
-  }, [theme, visualStyle]);
-
-  return (
-    <ThemeContext.Provider value={value}>
-      {children}
-    </ThemeContext.Provider>
-  );
-}
-
-export function useTheme() {
-  const context = useContext(ThemeContext);
-
-  if (!context) {
-    throw new Error(
-      'useTheme ThemeProvider ichida ishlatilishi kerak.',
-    );
-  }
-
-  return context;
-}
+HOˆÂˆÛÛœİ\Ó\]ZYÛ\ÜÈHš\İX[İ[HOOH	Û\]ZYYÛ\ÜÉÎÂˆÛÛœİ˜\ÙHH[YUÚÙ[œÖİ[YWNÂˆÛÛœİÛ\ÜĞÛÛÜœÈH\Ó\]ZYÛ\ÜÈÈ
+[YHOOH	Ù\šÉÈÈÂˆ‹‹˜˜\ÙK˜ÛÛÜœËˆ˜XÚÙÜ›İ[™ˆ	ÈÌLLLQ‰Ëˆ˜XÚÙÜ›İ[™ÙXÛÛ™\Nˆ	ÈÌLPÌ‘	Ëˆİ\™˜XÙNˆ	Ü™Ø˜JÎN
+IËˆİ\™˜XÙQ[]˜]Yˆ	Ü™Ø˜JÌKÌ‹ŒŠIËˆİ\™˜XÙQÛ\ÜÎˆ	Ü™Ø˜JNKÌ‹LKŠIËˆ^ˆ	ÈÑÉËˆ^ÙXÛÛ™\Nˆ	ÈÑÑN	Ëˆ^]]Yˆ	ÈÎPPQÌIËˆ^[™\œÙNˆ	ÈÌLNÉËˆ›Ü™\ˆ	Ü™Ø˜JNLŒM‹ŒÎKŒMŠIËˆ›Ü™\”İ›Û™Îˆ	Ü™Ø˜JŒKŒ‹KŒ
+IËˆÛ\ÜĞ›Ü™\ˆ	Ü™Ø˜JŒLŒÌŒÌ
+IËˆ[œ]˜XÚÙÜ›İ[™ˆ	Ü™Ø˜JM‹KËM
+IËˆHˆÂˆ‹‹˜˜\ÙK˜ÛÛÜœËˆ˜XÚÙÜ›İ[™ˆ	ÈÑPQŒ‘IËˆ˜XÚÙÜ›İ[™ÙXÛÛ™\Nˆ	ÈÑÉËˆİ\™˜XÙNˆ	Ü™Ø˜JMKMKMK
+IËˆİ\™˜XÙQ[]˜]Yˆ	Ü™Ø˜JMKMKMKŠIËˆİ\™˜XÙQÛ\ÜÎˆ	Ü™Ø˜JMKMKMK
+IËˆ^ˆ	ÈÌMÌŒÎ	Ëˆ^ÙXÛÛ™\Nˆ	ÈÍŒÍÉËˆ^]]Yˆ	ÈÍMÑNLIËˆ›Ü™\ˆ	Ü™Ø˜JMKMKMKÎ
+IËˆ›Ü™\”İ›Û™Îˆ	Ü™Ø˜JMKMKMKMJIËˆÛ\ÜĞ›Ü™\ˆ	Ü™Ø˜JMKMKMK
+IËˆ[œ]˜XÚÙÜ›İ[™ˆ	Ü™Ø˜JMKMKMKLŠIËˆJHˆ˜\ÙK˜ÛÛÜœÎÂˆ™]\›ˆÂˆ[ÙNˆ[YKš\İX[İ[K\Ó\]ZYÛ\ÜËˆ\Ñ\šÎˆ[YHOOH	Ù\šÉËˆÚÙ[œÎˆÈ‹‹˜˜\ÙKÛÛÜœÎˆÛ\ÜĞÛÛÜœÈH\È[YUÚÙ[œËˆNÂˆKİ[YKš\İX[İ[WJNÂ‚ˆ™]\›ˆ
+ˆ[YPÛÛ^”›İšY\ˆ˜[YO^İ˜[Y_O‚ˆØÚ[™[ŸBˆÕ[YPÛÛ^”›İšY\‚ˆ
+NÂŸB‚™^Ü[˜İ[Ûˆ\ÙU[YJ
+HÂˆÛÛœİÛÛ^H\ÙPÛÛ^
+[YPÛÛ^
+NÂ‚ˆYˆ
+XÛÛ^
+HÂˆ›İÈ™]È\œ›ÜŠˆ	İ\ÙU[YH[YT›İšY\ˆXÚYH\Ú][\ÚHÙ\˜ZË‰Ëˆ
+NÂˆB‚ˆ™]\›ˆÛÛ^ÂŸ

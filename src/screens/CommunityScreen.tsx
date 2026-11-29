@@ -1,881 +1,661 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView,
-  StyleSheet, TextInput, View,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import CommunityReelsFeed from '../components/CommunityReelsFeed';
-import CommunityClipVideo from '../components/CommunityClipVideo';
-import CommunityLearningHubScreen from './CommunityLearningHubScreen';
-import CommunityDashboardScreen, { CommunityBottomNavigation, CommunityCompetitionsScreen, type CommunitySectionKey } from './CommunityDashboardScreen';
-import * as ImagePicker from 'expo-image-picker';
-import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
-import { useTheme } from '../theme/ThemeContext';
-import { communityTokens, type CommunityColors } from '../theme/communityTokens';
-import Snowfall from '../components/Snowfall';
-import {
-  addCommunityComment, createCommunityPost, createCommunityStory, getCommunityComments,
-  getCommunityFeed, getCommunityStories, getCommunityClips, createCommunityClip, likeCommunityPost, markCommunityStoryViewed,
-  unlikeCommunityPost, uploadCommunityMedia, updateCommunityPost, deleteCommunityPost, deleteCommunityStory, getCommunityClipQuiz, createCommunityClipQuiz, answerCommunityClipQuiz, saveCommunityClip, unsaveCommunityClip,
-  type CommunityComment, type CommunityPost, type CommunityStory, type CommunityClipQuiz,
-} from '../services/communityService';
+zv›•зZ[\Ьќ™XXЭИ\ЩPШ[XЪЛ\ЩQY™™XЭ\ЩT™Y‹\ЩTЭ]HHњ›ЫH	Ь™XXЭ	ОВљ[\ЬќВ€XЭ]љ]R[™XШ]Ь‹[\ќ[XYЩKЩ^X›Ш\™]›ЪY[™ХљY]Л[Щ[]›Ь›K™\ЬШX›K™Yњ™\ЪЫЫќ›ЫШЬ›ЫљY]Л€Э[TЪY]^[њ]љY]ЛџHњ›ЫH	Ь™XXЭ[]]™IОВљ[\ЬќИ[ЫљXЫЫњИHњ›ЫH	Р^ЛЭ™XЭЬ‹ZXЫЫњЙОВљ[\ЬќЫЫ[][љ]T™Y[С™YYњ›ЫH	Л‹‹ШЫЫ\Ы™[ќЛРЫЫ[][љ]T™Y[С™YY	ОВљ[\ЬќЫЫ[][љ]PЫ\љY[Ињ›ЫH	Л‹‹ШЫЫ\Ы™[ќЛРЫЫ[][љ]PЫ\љY[ЙОВљ[\ЬќЫЫ[][љ]SX\›љ[™ТX”ШЬ™Y[€њ›ЫH	Л‹РЫЫ[][љ]SX\›љ[™ТX”ШЬ™Y[‰ОВљ[\ЬќЫЫ[][љ]Q\Ъ›Ш\™ШЬ™Y[‹ИЫЫ[][љ]P›ЭЫS]љYШ][Ы‹ЫЫ[][љ]PЫЫ\]][ЫњФШЬ™Y[‹\HЫЫ[][љ]TЩXЭ[Ы’Щ^HHњ›ЫH	Л‹РЫЫ[][љ]Q\Ъ›Ш\™ШЬ™Y[‰ОВљ[\Ьќ
+€\И[XYЩTXЪЩ\€њ›ЫH	Щ^ЛZ[XYЩK\XЪЩ\‰ОВљ[\ЬќИШШ[^™Y^ЪЭУШШ[^™Y[\ќHњ›ЫH	Л‹‹ЪLN‹УШШ[^™Y^	ОВљ[\ЬќИ\ЩU[YHHњ›ЫH	Л‹‹Э[YKХ[YPЫЫќ^	ОВљ[\ЬќИЩ]ЫЫ[][љ]UЪЩ[њЛ\HЫЫ[][љ]PЫЫЬњИHњ›ЫH	Л‹‹Э[YKШЫЫ[][љ]UЪЩ[њЙОВљ[\ЬќЫ›ЭЩ[њ›ЫH	Л‹‹ШЫЫ\Ы™[ќЛФЫ›ЭЩ[	ОВљ[\ЬќВ€YЫЫ[][љ]PЫЫ[Y[ќЬ™X]PЫЫ[][љ]TЬЭЬ™X]PЫЫ[][љ]TЭЬћKЩ]ЫЫ[][љ]PЫЫ[Y[ќЛ€Щ]ЫЫ[][љ]Q™YYЩ]ЫЫ[][љ]TЭЬљY\ЛЩ]ЫЫ[][љ]PЫ\ЛЬ™X]PЫЫ[][љ]PЫ\ZЩPЫЫ[][љ]TЬЭX\љРЫЫ[][љ]TЭЬћUљY]ЩY€[›ZЩPЫЫ[][љ]TЬЭ\ШYЫЫ[][љ]SYYXK\]PЫЫ[][љ]TЬЭ[]PЫЫ[][љ]TЬЭ[]PЫЫ[][љ]TЭЬћKЩ]ЫЫ[][љ]PЫ\]Z^‹Ь™X]PЫЫ[][љ]PЫ\]Z^‹[њЭЩ\ђЫЫ[][љ]PЫ\]Z^‹Ш]™PЫЫ[][љ]PЫ\[њШ]™PЫЫ[][љ]PЫ\€\HЫЫ[][љ]PЫЫ[Y[ќ\HЫЫ[][љ]TЬЭ\HЫЫ[][љ]TЭЬћK\HЫЫ[][љ]PЫ\]Z^‹џHњ›ЫH	Л‹‹ЬЩ\ќљXЩ\ЛШЫЫ[][љ]TЩ\ќљXЩIОВ‚љ[ќ\™XЩH›ЬИВ€ЫђXЪО€
 
-interface Props {
-  onBack: () => void;
-  onDiscoverUsers: () => void;
-  onMessages: () => void;
-  onChallenges: () => void;
-  onDailyTasks: () => void;
-  onTutor: () => void;
-  onUserPress: (username: string) => void;
-}
+HO€›ЪYВ€Ы‘\ШЫЭ™\•\Щ\њО€
 
-function initials(name: string) {
-  return name.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'Z';
-}
-function timeAgo(value: string) {
-  const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
-  if (seconds < 60) return 'Hozirgina';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} daqiqa oldin`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} soat oldin`;
-  return new Date(value).toLocaleDateString();
-}
-function imageMime(asset: ImagePicker.ImagePickerAsset) {
-  if (asset.mimeType === 'image/png') return 'image/png';
-  if (asset.mimeType === 'image/webp') return 'image/webp';
-  return 'image/jpeg';
-}
+HO€›ЪYВ€Ы“Y\ЬШYЩ\О€
 
-export default function CommunityScreen({ onBack, onDiscoverUsers, onMessages, onDailyTasks, onTutor, onUserPress }: Props) {
-  const { mode, isDark } = useTheme();
-  const c = communityTokens[mode].colors;
-  const [posts, setPosts] = useState<CommunityPost[]>([]);
-  const [clips, setClips] = useState<CommunityPost[]>([]);
-  const [clipsHasMore, setClipsHasMore] = useState(false);
-  const [clipsLoadingMore, setClipsLoadingMore] = useState(false);
-  const [clipsLoading, setClipsLoading] = useState(false);
-  const [clipsError, setClipsError] = useState(false);
-  const [clipsLoaded, setClipsLoaded] = useState(false);
-  const [clipsServerOffset, setClipsServerOffset] = useState(0);
-  const clipsLoadingMoreRef = useRef(false);
-  const clipsLoadingRef = useRef(false);
-  const commentSheetStartY = useRef(0);
-  const [activeSection, setActiveSection] = useState<'dashboard' | 'feed' | 'clips' | 'groups' | 'questions' | 'library' | 'portfolio' | 'mentors' | 'marathons' | 'competitions'>('dashboard');
-  const [clipBusy, setClipBusy] = useState(false);
-  const [clipComposerVisible, setClipComposerVisible] = useState(false);
-  const [clipSubject, setClipSubject] = useState('Boshqa');
-  const [selectedClip, setSelectedClip] = useState<ImagePicker.ImagePickerAsset | null>(null);
-  const [clipUploadProgress, setClipUploadProgress] = useState<number | null>(null);
-  const [clipUploadStage, setClipUploadStage] = useState('');
-  const [clipUploadError, setClipUploadError] = useState('');
-  const [clipCaption, setClipCaption] = useState('');
-  const [stories, setStories] = useState<CommunityStory[]>([]);
-  const [content, setContent] = useState('');
-  const [editingPost, setEditingPost] = useState<CommunityPost | null>(null);
-  const [editContent, setEditContent] = useState('');
-  const [savingPostEdit, setSavingPostEdit] = useState(false);
-  const [selectedImage, setSelectedImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [feedError, setFeedError] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [posting, setPosting] = useState(false);
-  const [busyPost, setBusyPost] = useState<string | null>(null);
-  const [busySave, setBusySave] = useState<string | null>(null);
-  const [expandedPost, setExpandedPost] = useState<string | null>(null);
-  const [commentsLoadingId, setCommentsLoadingId] = useState<string | null>(null);
-  const [comments, setComments] = useState<Record<string, CommunityComment[]>>({});
-  const [commentDraft, setCommentDraft] = useState('');
-  const [sendingComment, setSendingComment] = useState(false);
-  const [replyingTo, setReplyingTo] = useState<CommunityComment | null>(null);
-  const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({});
-  const [storyBusy, setStoryBusy] = useState(false);
-  const [selectedStory, setSelectedStory] = useState<CommunityStory | null>(null);
-  const [quizClip, setQuizClip] = useState<CommunityPost | null>(null);
-  const [clipQuiz, setClipQuiz] = useState<CommunityClipQuiz | null>(null);
-  const [quizLoading, setQuizLoading] = useState(false);
-  const [quizBusy, setQuizBusy] = useState(false);
-  const [quizQuestion, setQuizQuestion] = useState('');
-  const [quizOptions, setQuizOptions] = useState(['','','','']);
-  const [correctOption, setCorrectOption] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+HO€›ЪYВ€ЫђЪ[[™Щ\О€
+
+HO€›ЪYВ€Ы‘Z[U\ЪЬО€
+
+HO€›ЪYВ€Ы•]ЬЋ€
+
+HO€›ЪYВ€Ы•\Щ\”™\ЬО€
+\Щ\›[YN€Эљ[™КHO€›ЪYВџB‚™ќ[Э[Ы€[љ]X[К[YN€Эљ[™КHВ€™]\›€[YKњЬ]
+	И	КK™љ[\Љ›ЫЫX[ЉK›X\
+
+\ќ
+HO€\ќМJKљ›Ъ[Љ	ЙКKњЫXЩJЉKќХ\\ђШ\ЩJ
+H	Ц‰ОВџB™ќ[Э[Ы€[YPYЫК[YN€Эљ[™КHВ€ЫЫњЭЩXЫЫ™ИHX]›X^
+X]™›ЫЬЉ
+]K››ЭК
+HH™]И]J[YJK™Щ][YJ
+JHИL
+JNВ€Y€
+ЩXЫЫ™ИЊ
+H™]\›€	ТЮљ\™Ъ[IОВ€Y€
+ЩXЫЫ™ИНЊ
+H™]\›€	УX]™›ЫЬЉЩXЫЫ™ИИЊ
+_H\Z\XHЫ[В€Y€
+ЩXЫЫ™ИЌ
+H™]\›€	УX]™›ЫЬЉЩXЫЫ™ИИНЊ
+_HЫШ]Ы[В€™]\›€™]И]J[YJKќУШШ[Q]TЭљ[™К
+NВџB™ќ[Э[Ы€[XYЩSZ[YJ\ЬЩ]€[XYЩTXЪЩ\‹’[XYЩTXЪЩ\ђ\ЬЩ]
+HВ€Y€
+\ЬЩ]›Z[YU\HOOH	Ъ[XYЩKЬ™ЙКH™]\›€	Ъ[XYЩKЬ™ЙОВ€Y€
+\ЬЩ]›Z[YU\HOOH	Ъ[XYЩKЭЩXњ	КH™]\›€	Ъ[XYЩKЭЩXњ	ОВ€™]\›€	Ъ[XYЩKЪњYЙОВџB‚™^ЬќY][ќ[Э[Ы€ЫЫ[][љ]TШЬ™Y[ЉИЫђXЪЛЫ‘\ШЫЭ™\•\Щ\њЛЫ“Y\ЬШYЩ\ЛЫ‘Z[U\ЪЬЛЫ•]Ь‹Ы•\Щ\”™\ЬИN€›ЬКHВ€ЫЫњЭИ[ЩK\С\љЛ\У\]ZYЫ\ЬИHH\ЩU[YJ
+NВ€ЫЫњЭИHЩ]ЫЫ[][љ]UЪЩ[њК[ЩK\У\]ZYЫ\ЬКKЫЫЬњОВ€ЫЫњЭЬЬЭЛЩ]ЬЭЧHH\ЩTЭ]OЫЫ[][љ]TЬЭЧOЉЧJNВ€ЫЫњЭШЫ\ЛЩ]Ы\ЧHH\ЩTЭ]OЫЫ[][љ]TЬЭЧOЉЧJNВ€ЫЫњЭШЫ\Т\У[Ь™KЩ]Ы\Т\У[Ь™WHH\ЩTЭ]J[ЩJNВ€ЫЫњЭШЫ\УШY[™У[Ь™KЩ]Ы\УШY[™У[Ь™WHH\ЩTЭ]J[ЩJNВ€ЫЫњЭШЫ\УШY[™ЛЩ]Ы\УШY[™ЧHH\ЩTЭ]J[ЩJNВ€ЫЫњЭШЫ\С\њ›Ь‹Щ]Ы\С\њ›Ь—HH\ЩTЭ]J[ЩJNВ€ЫЫњЭШЫ\УШYYЩ]Ы\УШYYHH\ЩTЭ]J[ЩJNВ€ЫЫњЭШЫ\ФЩ\ќ™\“Щ™њЩ]Щ]Ы\ФЩ\ќ™\“Щ™њЩ]HH\ЩTЭ]J
+NВ€ЫЫњЭЫ\УШY[™У[Ь™T™Y€H\ЩT™YЉ[ЩJNВ€ЫЫњЭЫ\УШY[™Ф™Y€H\ЩT™YЉ[ЩJNВ€ЫЫњЭЫЫ[Y[ќЪY]Э\ќHH\ЩT™YЉ
+NВ€ЫЫњЭШXЭ]™TЩXЭ[Ы‹Щ]XЭ]™TЩXЭ[Ы—HH\ЩTЭ]O	Щ\Ъ›Ш\™	И	Щ™YY	И	ШЫ\ЙИ	ЩЬ›Э\ЙИ	Ь]Y\Э[ЫњЙИ	ЫXњ\ћIИ	ЬЬќ›Ы[ЙИ	ЫY[ќЬњЙИ	ЫX\]ЫњЙИ	ШЫЫ\]][ЫњЙПЉ	Щ\Ъ›Ш\™	КNВ€ЫЫњЭШЫ\ќ\ЮKЩ]Ы\ќ\ЮWHH\ЩTЭ]J[ЩJNВ€ЫЫњЭШЫ\ЫЫ\ЬЩ\•љ\ЪX›KЩ]Ы\ЫЫ\ЬЩ\•љ\ЪX›WHH\ЩTЭ]J[ЩJNВ€ЫЫњЭШЫ\ЭXљ™XЭЩ]Ы\ЭXљ™XЭHH\ЩTЭ]J	Р›ЬЪXIКNВ€ЫЫњЭЬЩ[XЭYЫ\Щ]Щ[XЭYЫ\HH\ЩTЭ]O[XYЩTXЪЩ\‹’[XYЩTXЪЩ\ђ\ЬЩ]ќ[Љќ[
+NВ€ЫЫњЭШЫ\\ШY›ЩЬ™\ЬЛЩ]Ы\\ШY›ЩЬ™\ЬЧHH\ЩTЭ]Oќ[X™\€ќ[Љќ[
+NВ€ЫЫњЭШЫ\\ШYЭYЩKЩ]Ы\\ШYЭYЩWHH\ЩTЭ]J	ЙКNВ€ЫЫњЭШЫ\\ШY\њ›Ь‹Щ]Ы\\ШY\њ›Ь—HH\ЩTЭ]J	ЙКNВ€ЫЫњЭШЫ\Ш\[Ы‹Щ]Ы\Ш\[Ы—HH\ЩTЭ]J	ЙКNВ€ЫЫњЭЬЭЬљY\ЛЩ]ЭЬљY\ЧHH\ЩTЭ]OЫЫ[][љ]TЭЬћVЧOЉЧJNВ€ЫЫњЭШЫЫќ[ќЩ]ЫЫќ[ќHH\ЩTЭ]J	ЙКNВ€ЫЫњЭЩY][™ФЬЭЩ]Y][™ФЬЭHH\ЩTЭ]OЫЫ[][љ]TЬЭќ[Љќ[
+NВ€ЫЫњЭЩY]ЫЫќ[ќЩ]Y]ЫЫќ[ќHH\ЩTЭ]J	ЙКNВ€ЫЫњЭЬШ]љ[™ФЬЭY]Щ]Ш]љ[™ФЬЭY]HH\ЩTЭ]J[ЩJNВ€ЫЫњЭЬЩ[XЭY[XYЩKЩ]Щ[XЭY[XYЩWHH\ЩTЭ]O[XYЩTXЪЩ\‹’[XYЩTXЪЩ\ђ\ЬЩ]ќ[Љќ[
+NВ€ЫЫњЭЫШY[™ЛЩ]ШY[™ЧHH\ЩTЭ]JќYJNВ€ЫЫњЭЩ™YY\њ›Ь‹Щ]™YY\њ›Ь—HH\ЩTЭ]J[ЩJNВ€ЫЫњЭЬ™Yњ™\Ъ[™ЛЩ]™Yњ™\Ъ[™ЧHH\ЩTЭ]J[ЩJNВ€ЫЫњЭЬЬЭ[™ЛЩ]ЬЭ[™ЧHH\ЩTЭ]J[ЩJNВ€ЫЫњЭШќ\ЮTЬЭЩ]ќ\ЮTЬЭHH\ЩTЭ]OЭљ[™Иќ[Љќ[
+NВ€ЫЫњЭШќ\ЮTШ]™KЩ]ќ\ЮTШ]™WHH\ЩTЭ]OЭљ[™Иќ[Љќ[
+NВ€ЫЫњЭЩ^[™YЬЭЩ]^[™YЬЭHH\ЩTЭ]OЭљ[™Иќ[Љќ[
+NВ€ЫЫњЭШЫЫ[Y[ќУШY[™ТYЩ]ЫЫ[Y[ќУШY[™ТYHH\ЩTЭ]OЭљ[™Иќ[Љќ[
+NВ€ЫЫњЭШЫЫ[Y[ќЛЩ]ЫЫ[Y[ќЧHH\ЩTЭ]O™XЫЬ™Эљ[™ЛЫЫ[][љ]PЫЫ[Y[ќЧOЏЉЯJNВ€ЫЫњЭШЫЫ[Y[ќYќЩ]ЫЫ[Y[ќYќHH\ЩTЭ]J	ЙКNВ€ЫЫњЭЬЩ[™[™РЫЫ[Y[ќЩ]Щ[™[™РЫЫ[Y[ќHH\ЩTЭ]J[ЩJNВ€ЫЫњЭЬ™\Z[™ХЛЩ]™\Z[™ХЧHH\ЩTЭ]OЫЫ[][љ]PЫЫ[Y[ќќ[Љќ[
+NВ€ЫЫњЭЩ^[™Y™\Y\ЛЩ]^[™Y™\Y\ЧHH\ЩTЭ]O™XЫЬ™Эљ[™Л›ЫЫX[ЏЏЉЯJNВ€ЫЫњЭЬЭЬћPќ\ЮKЩ]ЭЬћPќ\ЮWHH\ЩTЭ]J[ЩJNВ€ЫЫњЭЬЩ[XЭYЭЬћKЩ]Щ[XЭYЭЬћWHH\ЩTЭ]OЫЫ[][љ]TЭЬћHќ[Љќ[
+NВ€ЫЫњЭЬ]Z^ђЫ\Щ]]Z^ђЫ\HH\ЩTЭ]OЫЫ[][љ]TЬЭќ[Љќ[
+NВ€ЫЫњЭШЫ\]Z^‹Щ]Ы\]Z^—HH\ЩTЭ]OЫЫ[][љ]PЫ\]Z^€ќ[Љќ[
+NВ€ЫЫњЭЬ]Z^“ШY[™ЛЩ]]Z^“ШY[™ЧHH\ЩTЭ]J[ЩJNВ€ЫЫњЭЬ]Z^ђќ\ЮKЩ]]Z^ђќ\ЮWHH\ЩTЭ]J[ЩJNВ€ЫЫњЭЬ]Z^”]Y\Э[Ы‹Щ]]Z^”]Y\Э[Ы—HH\ЩTЭ]J	ЙКNВ€ЫЫњЭЬ]Z^“Ь[ЫњЛЩ]]Z^“Ь[ЫњЧHH\ЩTЭ]JЙЙЛ	ЙЛ	ЙЛ	ЙЧJNВ€ЫЫњЭШЫЬњ™XЭЬ[Ы‹Щ]ЫЬњ™XЭЬ[Ы—HH\ЩTЭ]J
+NВ€ЫЫњЭЬЩ[XЭYЬ[Ы‹Щ]Щ[XЭYЬ[Ы—HH\ЩTЭ]Oќ[X™\€ќ[Љќ[
+NВ‚‚€ЫЫњЭШYH\ЩPШ[XЪК\Ю[И
+]ZY]H[ЩJHO€В€Y€
+\]ZY]
+HЩ]ШY[™КќYJNВ€Щ]™YY\њ›ЬЉ[ЩJNВ€ћHВ€ЫЫњЭЩ™YYXЭ]™TЭЬљY\ЧHH]ШZ]›ЫZ\ЩK[
+ЩЩ]ЫЫ[][љ]Q™YY
+
+KЩ]ЫЫ[][љ]TЭЬљY\К
+WJNВ€Щ]ЬЭК™YY
+NВ€Щ]ЭЬљY\КXЭ]™TЭЬљY\КNВ€HШ]ЪВ€Щ]™YY\њ›ЬЉќYJNВ€Hљ[[HИЩ]ШY[™К[ЩJNИЩ]™Yњ™\Ъ[™К[ЩJNИB€KЧJNВ‚€ЛИШYH™Y[И™YYЫ›HЪ[€H\Щ\€Ь[њИ]€HЫYKШЫЫ[][љ]HШЬ™Y[‚€ЛИЪЭ[›ЭШZ]›Ь€Ю™[њИЩ€љY[И™XЫЬ™И™Y›Ь™H™XЫЫZ[™И[ќ\XЭ]™K‚€ЫЫњЭШYЫ\ИH\ЩPШ[XЪК\Ю[И
+]ZY]H[ЩJHO€В€Y€
+Ы\УШY[™Ф™Y‹Э\њ™[ќ
+H™]\›ЋВ€Ы\УШY[™Ф™Y‹Э\њ™[ќHќYNВ€Y€
+\]ZY]
+HЩ]Ы\УШY[™КќYJNВ€Щ]Ы\С\њ›ЬЉ[ЩJNВ€ћHВ€ЫЫњЭљ\њЭYЩHH]ШZ]Щ]ЫЫ[][љ]PЫ\К
+NВ€Щ]Ы\Кљ\њЭYЩJNВ€Щ]Ы\ФЩ\ќ™\“Щ™њЩ]
+љ\њЭYЩK›[™Э
+NВ€Щ]Ы\Т\У[Ь™Jљ\њЭYЩK›[™ЭOOH
+NВ€Щ]Ы\УШYY
+ќYJNВ€HШ]ЪВ€Щ]Ы\С\њ›ЬЉќYJNВ€Hљ[[HВ€Ы\УШY[™Ф™Y‹Э\њ™[ќH[ЩNВ€Щ]Ы\УШY[™К[ЩJNВ€Щ]™Yњ™\Ъ[™К[ЩJNВ€B€KЧJNВ‚€ЛИ[љ]X[\Ю[И™]ЪИЭ]H\]\ИШШЭ\€Yќ\€H™]ЫЬљИ™\]Y\Э™\ЫЫ™\Л‚€ЛИ\Ы[ќY\ШX›K[™^[[™H™XXЭZЫЪЬЛЬЩ]\Э]KZ[‹YY™™XЭ€\ЩQY™™XЭ
 
 
-  const load = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
-    setFeedError(false);
-    try {
-      const [feed, activeStories] = await Promise.all([getCommunityFeed(), getCommunityStories()]);
-      setPosts(feed);
-      setStories(activeStories);
-    } catch {
-      setFeedError(true);
-    } finally { setLoading(false); setRefreshing(false); }
-  }, []);
+HO€И›ЪYШY
 
-  // Load the Reels feed only when the user opens it. The home/community screen
-  // should not wait for dozens of video records before becoming interactive.
-  const loadClips = useCallback(async (quiet = false) => {
-    if (clipsLoadingRef.current) return;
-    clipsLoadingRef.current = true;
-    if (!quiet) setClipsLoading(true);
-    setClipsError(false);
-    try {
-      const firstPage = await getCommunityClips(8, 0);
-      setClips(firstPage);
-      setClipsServerOffset(firstPage.length);
-      setClipsHasMore(firstPage.length === 8);
-      setClipsLoaded(true);
-    } catch {
-      setClipsError(true);
-    } finally {
-      clipsLoadingRef.current = false;
-      setClipsLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  // Initial async fetch; state updates occur after the network request resolves.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void load(); }, [load]);
-
-  useEffect(() => {
-    if (activeSection === 'clips' && !clipsLoaded && !clipsLoadingRef.current) void loadClips();
-  }, [activeSection, clipsLoaded, loadClips]);
-
-  const loadMoreClips = useCallback(async () => {
-    if (clipsLoadingMoreRef.current || !clipsHasMore) return;
-    clipsLoadingMoreRef.current = true;
-    setClipsLoadingMore(true);
-    try {
-      const next = await getCommunityClips(8, clipsServerOffset);
-      setClips((current) => {
-        const known = new Set(current.map((clip) => clip.id));
-        const uniqueNext: CommunityPost[] = [];
-        for (const clip of next) {
-          if (known.has(clip.id)) continue;
-          known.add(clip.id);
-          uniqueNext.push(clip);
-        }
-        return [...current, ...uniqueNext];
-      });
-      setClipsServerOffset((current) => current + next.length);
-      setClipsHasMore(next.length === 8);
-    } catch (error) {
-      showLocalizedAlert('Lavhalar', error instanceof Error ? error.message : 'Keyingi videolar yuklanmadi');
-    } finally { clipsLoadingMoreRef.current = false; setClipsLoadingMore(false); }
-  }, [clipsHasMore, clipsServerOffset]);
-
-  const pickImage = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      showLocalizedAlert('Ruxsat kerak', 'Rasm tanlash uchun galereyaga ruxsat bering.');
-      return null;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'], allowsEditing: true, quality: 0.78,
-    });
-    return result.canceled ? null : result.assets[0] ?? null;
-  };
-
-  const publish = async () => {
-    const text = content.trim();
-    if ((!text && !selectedImage) || posting) return;
-    setPosting(true);
-    try {
-      let media: { mediaKey: string; mediaType: string } | undefined;
-      if (selectedImage) media = await uploadCommunityMedia(selectedImage.uri, imageMime(selectedImage));
-      const created = await createCommunityPost(text, media?.mediaKey, media?.mediaType);
-      setPosts((current) => [created, ...current]);
-      setContent('');
-      setSelectedImage(null);
-    } catch (error) {
-      showLocalizedAlert('Post joylanmadi', error instanceof Error ? error.message : 'Qayta urinib koвЂring');
-    } finally { setPosting(false); }
-  };
-
-  const pickVideo = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      showLocalizedAlert('Ruxsat kerak', 'Video tanlash uchun galereyaga ruxsat bering.');
-      return null;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['videos'], allowsEditing: false, videoMaxDuration: 90,
-    });
-    if (result.canceled) return null;
-    const asset = result.assets[0];
-    if (!asset) return null;
-    if (asset.duration && asset.duration > 90_000) {
-      showLocalizedAlert('Video uzun', 'Video 90 soniyadan oshmasin.');
-      return null;
-    }
-    if (asset.fileSize && asset.fileSize > 30 * 1024 * 1024) {
-      showLocalizedAlert('Video hajmi katta', 'Tezroq yuklanishi uchun video 30 MB dan oshmasin.');
-      return null;
-    }
-    return asset;
-  };
-
-  const videoMime = (asset: ImagePicker.ImagePickerAsset) => {
-    if (asset.file?.type === 'video/quicktime' || asset.file?.type === 'video/webm' || asset.file?.type === 'video/mp4') return asset.file.type;
-    if (asset.mimeType === 'video/quicktime' || asset.mimeType === 'video/webm' || asset.mimeType === 'video/mp4') return asset.mimeType;
-    const fileName = (asset.fileName || asset.uri).toLowerCase().split('?')[0];
-    if (fileName.endsWith('.mov')) return 'video/quicktime';
-    if (fileName.endsWith('.webm')) return 'video/webm';
-    if (fileName.endsWith('.mp4')) return 'video/mp4';
-    throw new Error('Faqat MP4, MOV yoki WEBM video formatlari qabul qilinadi.');
-  };
-
-  const chooseClip = async () => {
-    if (clipBusy) return;
-    try {
-      const asset = await pickVideo();
-      if (asset) { setSelectedClip(asset); setClipUploadProgress(null); setClipUploadStage(''); setClipUploadError(''); setClipComposerVisible(true); }
-    } catch (error) {
-      showLocalizedAlert('Video tanlash', error instanceof Error ? error.message : 'Video tanlanmadi');
-    }
-  };
-
-  const publishClip = async () => {
-    if (clipBusy) return;
-    try {
-      if (!selectedClip) {
-        showLocalizedAlert('Avval video tanlang', 'Galereyadan videoni tanlang, keyin Yuklash tugmasini bosing.');
-        return;
-      }
-      setClipBusy(true);
-      setClipUploadError('');
-      setClipUploadProgress(0);
-      setClipUploadStage('Yuklashga tayyorlanmoqda...');
-      const media = await uploadCommunityMedia(
-        selectedClip.uri,
-        videoMime(selectedClip),
-        (percent) => {
-          setClipUploadProgress(percent);
-          if (percent >= 99) setClipUploadStage('Video ijro uchun moslashtirilmoqda...');
-          else if (percent >= 3) setClipUploadStage('Video serverga yuborilmoqda...');
-          else setClipUploadStage('Server bilan aloqa oвЂrnatilmoqda...');
-        },
-        selectedClip.fileSize,
-        selectedClip.file,
-      );
-      setClipUploadStage('Video joylanmoqda...');
-      setClipUploadProgress(100);
-      const created = await createCommunityClip(clipCaption.trim(), media.mediaKey, media.mediaType, clipSubject);
-      setClips((current) => [created, ...current]);
-      setClipsLoaded(true);
-      setPosts((current) => [created, ...current]);
-      setClipCaption('');
-      setClipSubject('Boshqa');
-      setSelectedClip(null);
-      setClipUploadProgress(null);
-      setClipUploadStage('');
-      setClipUploadError('');
-      setClipComposerVisible(false);
-      setActiveSection('clips');
-      showLocalizedAlert('Tayyor!', 'Video lavha muvaffaqiyatli joylandi.');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Qayta urinib koвЂring';
-      setClipUploadError(message);
-      setClipUploadStage('Yuklash yakunlanmadi');
-    } finally { setClipBusy(false); }
-  };
-
-  const openClipQuiz = async (clip: CommunityPost) => {
-    setQuizClip(clip); setClipQuiz(null); setQuizQuestion(''); setQuizOptions(['','','','']); setCorrectOption(0); setSelectedOption(null); setQuizLoading(true);
-    try { const quiz=await getCommunityClipQuiz(clip.id); setClipQuiz(quiz); if(quiz?.isOwner&&quiz.canEdit){setQuizQuestion(quiz.question);setQuizOptions(quiz.options);setCorrectOption(quiz.correctOption??0)} }
-    catch (error) { showLocalizedAlert('Mini-test', error instanceof Error ? error.message : 'Mini-test yuklanmadi'); }
-    finally { setQuizLoading(false); }
-  };
-  const publishClipQuiz = async () => {
-    if (!quizClip || quizBusy) return;
-    setQuizBusy(true);
-    try {
-      const result = await createCommunityClipQuiz(quizClip.id, { question: quizQuestion, options: quizOptions, correctOption });
-      setClipQuiz({ ...result, attempted: false, selectedOption: null, isCorrect: null, isOwner: true, canEdit: true, correctOption });
-      showLocalizedAlert('Mini-test tayyor', 'Videongizga mini-test biriktirildi.');
-    } catch (error) { showLocalizedAlert('Mini-test', error instanceof Error ? error.message : 'Saqlanmadi'); }
-    finally { setQuizBusy(false); }
-  };
-  const submitClipQuiz = async () => {
-    if (!quizClip || selectedOption === null || quizBusy) return;
-    setQuizBusy(true);
-    try {
-      const result = await answerCommunityClipQuiz(quizClip.id, selectedOption);
-      setClipQuiz(current => current ? { ...current, attempted: true, selectedOption, isCorrect: result.isCorrect } : current);
-      showLocalizedAlert(result.isCorrect ? 'ToвЂgвЂri javob!' : 'Keyingi safar omad!', result.isCorrect ? `${result.xpAwarded} XP va ${result.zcAwarded} ZC oldingiz.` : 'Bu safar javob notoвЂgвЂri.');
-    } catch (error) { showLocalizedAlert('Mini-test', error instanceof Error ? error.message : 'Javob qabul qilinmadi'); }
-    finally { setQuizBusy(false); }
-  };
-
-  const publishStory = async () => {
-    if (storyBusy) return;
-    try {
-      const asset = await pickImage();
-      if (!asset) return;
-      setStoryBusy(true);
-      const media = await uploadCommunityMedia(asset.uri, imageMime(asset));
-      const created = await createCommunityStory(media.mediaKey, media.mediaType, '');
-      setStories((current) => [...current, created]);
-      setSelectedStory(created);
-    } catch (error) {
-      showLocalizedAlert('Story joylanmadi', error instanceof Error ? error.message : 'Qayta urinib koвЂring');
-    } finally { setStoryBusy(false); }
-  };
-
-  const openStory = async (story: CommunityStory) => {
-    setSelectedStory(story);
-    if (story.viewed) return;
-    try {
-      const result = await markCommunityStoryViewed(story.id);
-      setStories((current) => current.map((item) => item.id === story.id ? { ...item, viewed: true, viewsCount: result.viewsCount } : item));
-      setSelectedStory((current) => current?.id === story.id ? { ...current, viewed: true, viewsCount: result.viewsCount } : current);
-    } catch (error) {
-      showLocalizedAlert('Story', error instanceof Error ? error.message : 'Story koвЂrish qayd etilmadi');
-    }
-  };
-
-  const openPostActions = (post: CommunityPost) => {
-    if (!post.isOwn) return;
-    Alert.alert('Postni boshqarish', 'OвЂzingiz joylagan post uchun amalni tanlang.', [
-      { text: 'Bekor qilish', style: 'cancel' },
-      { text: 'Tahrirlash', onPress: () => { setEditingPost(post); setEditContent(post.content); } },
-      { text: 'OвЂchirish', style: 'destructive', onPress: () => Alert.alert('Post oвЂchirilsinmi?', 'Post lentadan va profilingizdan olib tashlanadi.', [
-        { text: 'YoвЂq', style: 'cancel' },
-        { text: 'Ha, oвЂchirish', style: 'destructive', onPress: () => { void (async () => {
-          try {
-            await deleteCommunityPost(post.id);
-            setPosts((items) => items.filter((item) => item.id !== post.id));
-            setClips((items) => items.filter((item) => item.id !== post.id));
-          } catch (error) { showLocalizedAlert('OвЂchirilmadi', error instanceof Error ? error.message : 'Qayta urinib koвЂring'); }
-        })(); } },
-      ]) },
-    ]);
-  };
-
-  const savePostEdit = async () => {
-    if (!editingPost || savingPostEdit) return;
-    setSavingPostEdit(true);
-    try {
-      const result = await updateCommunityPost(editingPost.id, editContent);
-      const update = (items: CommunityPost[]) => items.map((item) => item.id === result.id ? { ...item, content: result.content } : item);
-      setPosts(update); setClips(update); setEditingPost(null);
-    } catch (error) { showLocalizedAlert('Tahrirlanmadi', error instanceof Error ? error.message : 'Qayta urinib koвЂring'); }
-    finally { setSavingPostEdit(false); }
-  };
-
-  const deleteOwnStory = (story: CommunityStory) => Alert.alert('Story oвЂchirilsinmi?', 'Bu story boshqa foydalanuvchilarga koвЂrinmaydi.', [
-    { text: 'Bekor qilish', style: 'cancel' },
-    { text: 'OвЂchirish', style: 'destructive', onPress: () => { void (async () => {
-      try { await deleteCommunityStory(story.id); setStories((items) => items.filter((item) => item.id !== story.id)); setSelectedStory(null); }
-      catch (error) { showLocalizedAlert('Story oвЂchirilmadi', error instanceof Error ? error.message : 'Qayta urinib koвЂring'); }
-    })(); } },
-  ]);
-
-  const toggleLike = async (post: CommunityPost) => {
-    if (busyPost) return;
-    setBusyPost(post.id);
-    const nextLiked = !post.isLiked;
-    const optimistic = (items: CommunityPost[]) => items.map((item) => item.id === post.id
-      ? { ...item, isLiked: nextLiked, likesCount: Math.max(0, item.likesCount + (nextLiked ? 1 : -1)) } : item);
-    setPosts(optimistic);
-    setClips(optimistic);
-    try {
-      const result = nextLiked ? await likeCommunityPost(post.id) : await unlikeCommunityPost(post.id);
-      const applyResult = (items: CommunityPost[]) => items.map((item) => item.id === post.id ? { ...item, ...result } : item);
-      setPosts(applyResult);
-      setClips(applyResult);
-    } catch (error) {
-      const rollback = (items: CommunityPost[]) => items.map((item) => item.id === post.id
-        ? { ...item, isLiked: post.isLiked, likesCount: post.likesCount } : item);
-      setPosts(rollback);
-      setClips(rollback);
-      showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Layk qoвЂyilmadi');
-    } finally { setBusyPost(null); }
-  };
-
-  const toggleSaveClip = async (clip: CommunityPost) => {
-    if (busySave) return;
-    setBusySave(clip.id);
-    const nextSaved = !clip.isSaved;
-    const update = (items: CommunityPost[]) => items.map((item) => item.id === clip.id ? { ...item, isSaved: nextSaved } : item);
-    setClips(update);
-    setPosts(update);
-    try {
-      if (nextSaved) await saveCommunityClip(clip.id);
-      else await unsaveCommunityClip(clip.id);
-    } catch (error) {
-      const rollback = (items: CommunityPost[]) => items.map((item) => item.id === clip.id ? { ...item, isSaved: clip.isSaved } : item);
-      setClips(rollback);
-      setPosts(rollback);
-      showLocalizedAlert('Saqlash', error instanceof Error ? error.message : 'Lavha saqlanmadi');
-    } finally { setBusySave(null); }
-  };
-
-  const openComments = async (postId: string) => {
-    if (expandedPost === postId) { setExpandedPost(null); return; }
-    setExpandedPost(postId);
-    try {
-      const loaded = await getCommunityComments(postId);
-      setComments((current) => ({ ...current, [postId]: loaded }));
-    } catch (error) { showLocalizedAlert('Izohlar', error instanceof Error ? error.message : 'Izohlar yuklanmadi'); }
-  };
-
-  const openClipComments = async (postId: string) => {
-    setExpandedPost(postId);
-    setReplyingTo(null);
-    setCommentsLoadingId(postId);
-    try {
-      const loaded = await getCommunityComments(postId);
-      setComments((current) => ({ ...current, [postId]: loaded }));
-    } catch (error) {
-      showLocalizedAlert('Izohlar', error instanceof Error ? error.message : 'Izohlar yuklanmadi');
-    } finally { setCommentsLoadingId((current) => current === postId ? null : current); }
-  };
-
-  const sendComment = async (postId: string, parentId?: string) => {
-    const text = commentDraft.trim();
-    if (!text || sendingComment) return;
-    setSendingComment(true);
-    try {
-      const comment = await addCommunityComment(postId, text, parentId);
-      setComments((current) => ({
-        ...current,
-        [postId]: parentId
-          ? (current[postId] || []).map((item) => item.id === parentId ? { ...item, replies: [...(item.replies || []), comment], repliesCount: (item.repliesCount || 0) + 1 } : item)
-          : [...(current[postId] || []), comment],
-      }));
-      const increment = (items: CommunityPost[]) => items.map((item) => item.id === postId ? { ...item, commentsCount: item.commentsCount + 1 } : item);
-      setPosts(increment);
-      setClips(increment);
-      setCommentDraft('');
-      setReplyingTo(null);
-      if (parentId) setExpandedReplies((current) => ({ ...current, [parentId]: true }));
-    } catch (error) { showLocalizedAlert('Izoh yuborilmadi', error instanceof Error ? error.message : 'Qayta urinib koвЂring'); }
-    finally { setSendingComment(false); }
-  };
-
-  const styles = makeStyles(c, isDark);
-  const renderPerson = (person: CommunityPost['author']) => (
-    <Pressable style={styles.person} onPress={() => onUserPress(person.username)}>
-      {person.avatarUrl
-        ? <Image source={{ uri: person.avatarUrl }} style={styles.avatar} />
-        : <View style={styles.avatarFallback}><LocalizedText style={styles.avatarInitial}>{initials(person.displayName)}</LocalizedText></View>}
-      <View style={{ flex: 1 }}>
-        <LocalizedText style={styles.name} numberOfLines={1}>{person.displayName}</LocalizedText>
-        <LocalizedText style={styles.handle}>@{person.username}</LocalizedText>
-      </View>
-    </Pressable>
-  );
-
-  if (activeSection === 'dashboard') {
-    return <CommunityDashboardScreen
-      onBack={onBack}
-      onDailyTasks={onDailyTasks}
-      onTutor={onTutor}
-      onDiscoverUsers={onDiscoverUsers}
-      onNavigate={(section: CommunitySectionKey) => {
-        if (section === 'messages') { onMessages(); return; }
-        setActiveSection(section);
-      }}
-    />;
-  }
-  if (activeSection === 'competitions') {
-    return <CommunityCompetitionsScreen onBack={() => setActiveSection('dashboard')} />;
-  }
-  if (['groups', 'questions', 'library', 'portfolio', 'mentors', 'marathons'].includes(activeSection)) {
-    return <CommunityLearningHubScreen initialSection={activeSection as 'groups' | 'questions' | 'library' | 'portfolio' | 'mentors' | 'marathons'} onBack={() => setActiveSection('dashboard')} onNavigate={section => { if (section === 'home') setActiveSection('dashboard'); else if (section === 'messages') onMessages(); else setActiveSection(section); }} />;
-  }
-
-  return (
-    <View style={{ flex: 1, backgroundColor: activeSection === 'clips' ? '#05060A' : c.background }}>
-      {activeSection !== 'feed' && activeSection !== 'clips' ? <Snowfall /> : null}
-      {activeSection === 'clips' ? (
-        <CommunityReelsFeed clips={clips} loading={clipsLoading} error={clipsError}
-          onBack={() => setActiveSection('dashboard')} onUpload={() => void chooseClip()}
-          onRetry={() => void loadClips()} refreshing={refreshing} onRefresh={() => { setRefreshing(true); void loadClips(true); }}
-          hasMore={clipsHasMore} loadingMore={clipsLoadingMore} onLoadMore={() => void loadMoreClips()}
-          onLike={(clip) => void toggleLike(clip)} onSave={(clip) => void toggleSaveClip(clip)} onComments={(id) => void openClipComments(id)} overlayOpen={Boolean(expandedPost || quizClip || clipComposerVisible)}
-          onMiniTest={(clip) => void openClipQuiz(clip)} onUserPress={onUserPress} onDeleteOwnClip={(clip) => { void (async () => { try { await deleteCommunityPost(clip.id); setClips((items) => items.filter((item) => item.id !== clip.id)); setPosts((items) => items.filter((item) => item.id !== clip.id)); } catch (error) { showLocalizedAlert('Lavha oвЂchirilmadi', error instanceof Error ? error.message : 'Qayta urinib koвЂring'); } })(); }} />
-      ) : <ScrollView
-        style={styles.screen}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(true); }} tintColor={c.primary} />}
-      >
-        <View style={styles.header}>
-          <Pressable onPress={() => setActiveSection('dashboard')} style={styles.iconButton}><Ionicons name="arrow-back" size={21} color={c.text} /></Pressable>
-          <View style={{ flex: 1 }}>
-            <LocalizedText style={styles.eyebrow}>ZELQEN SOCIAL</LocalizedText>
-            <LocalizedText style={styles.title}>Lenta</LocalizedText>
-          </View>
-          <Pressable onPress={onMessages} style={styles.messagesButton} accessibilityLabel="Xabarlar">
-            <Ionicons name="paper-plane-outline" size={17} color={c.primary} />
-          </Pressable>
-        </View>
+NИKЫШYJNВ‚€\ЩQY™™XЭ
 
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sectionTabs}>
-          <Pressable onPress={() => setActiveSection('feed')} style={[styles.sectionTab, activeSection === 'feed' && styles.sectionTabActive]}>
-            <Ionicons name="newspaper-outline" size={16} color={activeSection === 'feed' ? '#FFFFFF' : c.textMuted} />
-            <LocalizedText style={[styles.sectionTabText, activeSection === 'feed' && styles.sectionTabTextActive]}>Lenta</LocalizedText>
-          </Pressable>
-          <Pressable onPress={() => setActiveSection('clips')} style={styles.sectionTab}>
-            <Ionicons name="play-circle-outline" size={17} color={c.textMuted} />
-            <LocalizedText style={styles.sectionTabText}>Lavhalar</LocalizedText>
-          </Pressable>
-        </ScrollView>
+HO€В€Y€
+XЭ]™TЩXЭ[Ы€OOH	ШЫ\ЙИ	‰€XЫ\УШYY	‰€XЫ\УШY[™Ф™Y‹Э\њ™[ќ
+H›ЪYШYЫ\К
+NВ€KШXЭ]™TЩXЭ[Ы‹Ы\УШYYШYЫ\ЧJNВ‚€ЫЫњЭШY[Ь™PЫ\ИH\ЩPШ[XЪК\Ю[И
 
-        {activeSection === 'feed' && <>
-        <View style={styles.storySection}>
-          <View style={styles.storyHeading}>
-            <LocalizedText style={styles.feedTitle}>Hikoyalar</LocalizedText>
-            <LocalizedText style={styles.feedCaption}>24 soat davomida koвЂrinadi</LocalizedText>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storyList}>
-            <Pressable style={styles.storyItem} onPress={() => void publishStory()} disabled={storyBusy}>
-              <View style={[styles.storyRing, styles.addStoryRing]}>
-                {storyBusy ? <ActivityIndicator color={c.primary} /> : <Ionicons name="add" size={28} color={c.primary} />}
-              </View>
-              <LocalizedText style={styles.storyName}>Hikoya qoвЂshish</LocalizedText>
-            </Pressable>
-            {stories.map((story) => (
-              <Pressable key={story.id} style={styles.storyItem} onPress={() => void openStory(story)}>
-                <View style={[styles.storyRing, story.viewed ? styles.storySeen : styles.storyUnseen]}>
-                  {story.author.avatarUrl
-                    ? <Image source={{ uri: story.author.avatarUrl }} style={styles.storyAvatar} />
-                    : <View style={styles.storyFallback}><LocalizedText style={styles.avatarInitial}>{initials(story.author.displayName)}</LocalizedText></View>}
-                </View>
-                <LocalizedText style={styles.storyName} numberOfLines={1}>{story.isOwn ? 'Siz' : story.author.username}</LocalizedText>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
+HO€В€Y€
+Ы\УШY[™У[Ь™T™Y‹Э\њ™[ќXЫ\Т\У[Ь™JH™]\›ЋВ€Ы\УШY[™У[Ь™T™Y‹Э\њ™[ќHќYNВ€Щ]Ы\УШY[™У[Ь™JќYJNВ€ћHВ€ЫЫњЭ™^H]ШZ]Щ]ЫЫ[][љ]PЫ\КЫ\ФЩ\ќ™\“Щ™њЩ]
+NВ€Щ]Ы\К
+Э\њ™[ќ
+HO€В€ЫЫњЭЫ›ЭЫ€H™]ИЩ]
+Э\њ™[ќ›X\
 
-        <View style={styles.composer}>
-          <View style={styles.composerTop}>
-            <View style={styles.composerAvatar}><Ionicons name="person" size={18} color={c.primary} /></View>
-            <TextInput
-              value={content}
-              onChangeText={setContent}
-              placeholder="Post yozing..."
-              placeholderTextColor={c.textMuted}
-              multiline
-              maxLength={2000}
-              style={styles.input}
-              textAlignVertical="top"
-            />
-          </View>
-          {selectedImage && (
-            <View style={styles.imagePreviewWrap}>
-              <Image source={{ uri: selectedImage.uri }} style={styles.imagePreview} />
-              <Pressable onPress={() => setSelectedImage(null)} style={styles.removeImage}>
-                <Ionicons name="close" size={17} color="#FFFFFF" />
-              </Pressable>
-            </View>
-          )}
-          <View style={styles.composerBottom}>
-            <View style={styles.composerTools}>
-              <Pressable onPress={async () => {
-                try { const asset = await pickImage(); if (asset) setSelectedImage(asset); }
-                catch (error) { showLocalizedAlert('Rasm', error instanceof Error ? error.message : 'Rasm tanlanmadi'); }
-              }} style={styles.attachButton}>
-                <Ionicons name="image-outline" size={17} color={c.primary} />
-                <LocalizedText style={styles.attachText}>Rasm</LocalizedText>
-              </Pressable>
-              <LocalizedText style={styles.counter}>{content.length}/2000</LocalizedText>
-            </View>
-            <Pressable disabled={(!content.trim() && !selectedImage) || posting} onPress={() => void publish()} style={[styles.publishButton, ((!content.trim() && !selectedImage) || posting) && { opacity: 0.5 }]}>
-              {posting ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="paper-plane" size={15} color="#FFFFFF" />}
-              <LocalizedText style={styles.publishText}>Joylash</LocalizedText>
-            </Pressable>
-          </View>
-        </View>
+Ы\
+HO€Ы\љY
+JNВ€ЫЫњЭ[љ\]YS™^€ЫЫ[][љ]TЬЭЧHHЧNВ€›Ь€
+ЫЫњЭЫ\Щ€™^
+HВ€Y€
+Ы›ЭЫ‹љ\КЫ\љY
+JHЫЫќ[ќYNВ€Ы›ЭЫ‹Y
+Ы\љY
+NВ€[љ\]YS™^њ\Ъ
+Ы\
+NВ€B€™]\›€Л‹‹Э\њ™[ќ‹‹ќ[љ\]YS™^NВ€JNВ€Щ]Ы\ФЩ\ќ™\“Щ™њЩ]
 
-        <View style={styles.feedHeading}>
-          <LocalizedText style={styles.feedTitle}>Lenta</LocalizedText>
-          <LocalizedText style={styles.feedCaption}>SoвЂnggi postlar</LocalizedText>
-        </View>
+Э\њ™[ќ
+HO€Э\њ™[ќ
+И™^›[™Э
+NВ€Щ]Ы\Т\У[Ь™J™^›[™ЭOOH
+NВ€HШ]Ъ
+\њ›ЬЉHВ€ЪЭУШШ[^™Y[\ќ
+	У]љ[\‰Л\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ТЩ^Z[™ЪHљY[Ы\€]ZЫ[›XYIКNВ€Hљ[[HИЫ\УШY[™У[Ь™T™Y‹Э\њ™[ќH[ЩNИЩ]Ы\УШY[™У[Ь™J[ЩJNИB€KШЫ\Т\У[Ь™KЫ\ФЩ\ќ™\“Щ™њЩ]JNВ‚€ЫЫњЭXЪТ[XYЩHH\Ю[И
 
-        {loading ? <ActivityIndicator size="large" color={c.primary} style={{ marginTop: 32 }} /> : feedError ? <View style={styles.empty}><Ionicons name="cloud-offline-outline" size={30} color={c.primary}/><LocalizedText style={styles.emptyTitle}>Lenta yuklanmadi</LocalizedText><LocalizedText style={styles.emptyText}>Internetni tekshirib, qayta urinib koвЂring.</LocalizedText><Pressable onPress={()=>void load()} style={styles.emptyButton}><LocalizedText style={styles.emptyButtonText}>Qayta urinish</LocalizedText></Pressable></View> : posts.map((post) => (
-          <View key={post.id} style={styles.post}>
-            <View style={styles.postHeader}>
-              {renderPerson(post.author)}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><LocalizedText style={styles.time}>{timeAgo(post.createdAt)}</LocalizedText>{post.isOwn ? <Pressable onPress={() => openPostActions(post)} hitSlop={10} accessibilityLabel="Post sozlamalari"><Ionicons name="ellipsis-horizontal" size={20} color={c.textMuted} /></Pressable> : null}</View>
-            </View>
-            {post.content ? <LocalizedText numberOfLines={5} style={styles.postContent}>{post.content}</LocalizedText> : null}
-            {post.mediaUrl ? (post.mediaType?.startsWith('video/') ? <CommunityClipVideo uri={post.mediaUrl} /> : <Image source={{ uri: post.mediaUrl }} style={styles.postImage} resizeMode="cover" />) : null}
-            <View style={styles.postActions}>
-              <Pressable style={styles.action} onPress={() => void toggleLike(post)} disabled={busyPost === post.id}>
-                <Ionicons name={post.isLiked ? 'heart' : 'heart-outline'} size={19} color={post.isLiked ? '#F05B82' : c.textMuted} />
-                <LocalizedText style={[styles.actionText, post.isLiked && { color: '#F05B82' }]}>{post.likesCount}</LocalizedText>
-              </Pressable>
-              <Pressable style={styles.action} onPress={() => void openComments(post.id)}>
-                <Ionicons name="chatbubble-outline" size={18} color={c.textMuted} />
-                <LocalizedText style={styles.actionText}>{post.commentsCount} izoh</LocalizedText>
-              </Pressable>
-              <View style={{ flex: 1 }} />
-              {post.isOwn && <LocalizedText style={styles.ownLabel}>SIZNING POSTINGIZ</LocalizedText>}
-            </View>
-            {expandedPost === post.id && (
-              <View style={styles.comments}>
-                {(comments[post.id] || []).map((comment) => (
-                  <View key={comment.id} style={styles.comment}>
-                    <LocalizedText style={styles.commentAuthor}>@{comment.author.username}</LocalizedText>
-                    <LocalizedText numberOfLines={2} style={styles.commentText}>{comment.content}</LocalizedText>
-                  </View>
-                ))}
-                {(comments[post.id] || []).length === 0 && <LocalizedText style={styles.noComments}>Hozircha izoh yoвЂq. Birinchi boвЂlib yozing.</LocalizedText>}
-                <View style={styles.commentComposer}>
-                  <TextInput value={commentDraft} onChangeText={setCommentDraft} placeholder="Izoh yozing..." placeholderTextColor={c.textMuted} style={styles.commentInput} maxLength={1000} />
-                  <Pressable onPress={() => void sendComment(post.id)} disabled={!commentDraft.trim() || sendingComment} style={styles.commentSend}>
-                    <Ionicons name="send" size={16} color="#FFFFFF" />
-                  </Pressable>
-                </View>
-              </View>
-            )}
-          </View>
-        ))}
+HO€В€ЫЫњЭ\›Z\ЬЪ[Ы€H]ШZ][XYЩTXЪЩ\‹њ™\]Y\ЭYYXSXњ\ћT\›Z\ЬЪ[ЫњР\Ю[К
+NВ€Y€
+\\›Z\ЬЪ[Ы‹™Ь[ќY
+HВ€ЪЭУШШ[^™Y[\ќ
+	Фќ^Ш]Щ\ZЙЛ	Ф\ЫH[›\ЪXЪ[€Ш[\™^XYШHќ^Ш]™\љ[™Л‰КNВ€™]\›€ќ[В€B€ЫЫњЭ™\Э[H]ШZ][XYЩTXЪЩ\‹›][Ъ[XYЩSXњ\ћP\Ю[КВ€YYXU\\О€ЙЪ[XYЩ\ЙЧK[ЭЬСY][™О€ќYK]X[]N€ЌО€JNВ€™]\›€™\Э[Ш[Щ[YИќ[€™\Э[\ЬЩ]ЦМHПИќ[В€NВ‚€ЫЫњЭX›\ЪH\Ю[И
 
-        {!loading && posts.length === 0 && (
-          <View style={styles.empty}>
-            <Ionicons name="chatbubbles-outline" size={34} color={c.primary} />
-            <LocalizedText style={styles.emptyTitle}>Lenta hozircha boвЂsh</LocalizedText>
-            <LocalizedText style={styles.emptyText}>Birinchi postni siz yozing yoki yangi bilimdonlarni toping.</LocalizedText>
-            <Pressable onPress={onDiscoverUsers} style={styles.emptyButton}><LocalizedText style={styles.emptyButtonText}>Odamlarni topish</LocalizedText></Pressable>
-          </View>
-        )}
-        </>}
+HO€В€ЫЫњЭ^HЫЫќ[ќќљ[J
+NВ€Y€
 
+]^	‰€\Щ[XЭY[XYЩJHЬЭ[™КH™]\›ЋВ€Щ]ЬЭ[™КќYJNВ€ћHВ€]YYXN€ИYYXRЩ^N€Эљ[™ОИYYXU\N€Эљ[™ИH[™Yљ[™YВ€Y€
+Щ[XЭY[XYЩJHYYXHH]ШZ]\ШYЫЫ[][љ]SYYXJЩ[XЭY[XYЩKќ\љK[XYЩSZ[YJЩ[XЭY[XYЩJJNВ€ЫЫњЭЬ™X]YH]ШZ]Ь™X]PЫЫ[][љ]TЬЭ
+^YYXOЛ›YYXRЩ^KYYXOЛ›YYXU\JNВ€Щ]ЬЭК
+Э\њ™[ќ
+HO€ШЬ™X]Y‹‹Э\њ™[ќJNВ€Щ]ЫЫќ[ќ
+	ЙКNВ€Щ]Щ[XЭY[XYЩJќ[
+NВ€HШ]Ъ
+\њ›ЬЉHВ€ЪЭУШШ[^™Y[\ќ
+	ФЬЭ›Ю[[›XYIЛ\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ФX^]H\љ[љX€Ыш &љ[™ЙКNВ€Hљ[[HИЩ]ЬЭ[™К[ЩJNИB€NВ‚€ЫЫњЭXЪХљY[ИH\Ю[И
 
-      </ScrollView>}
-      {activeSection !== 'clips' && <CommunityBottomNavigation active={activeSection} onNavigate={section => { if (section === 'home') setActiveSection('dashboard'); else if (section === 'messages') onMessages(); else setActiveSection(section); }} />}
+HO€В€ЫЫњЭ\›Z\ЬЪ[Ы€H]ШZ][XYЩTXЪЩ\‹њ™\]Y\ЭYYXSXњ\ћT\›Z\ЬЪ[ЫњР\Ю[К
+NВ€Y€
+\\›Z\ЬЪ[Ы‹™Ь[ќY
+HВ€ЪЭУШШ[^™Y[\ќ
+	Фќ^Ш]Щ\ZЙЛ	ХљY[И[›\ЪXЪ[€Ш[\™^XYШHќ^Ш]™\љ[™Л‰КNВ€™]\›€ќ[В€B€ЫЫњЭ™\Э[H]ШZ][XYЩTXЪЩ\‹›][Ъ[XYЩSXњ\ћP\Ю[КВ€YYXU\\О€ЙЭљY[ЬЙЧK[ЭЬСY][™О€[ЩKљY[УX^\][ЫЋ€L€JNВ€Y€
+™\Э[Ш[Щ[Y
+H™]\›€ќ[В€ЫЫњЭ\ЬЩ]H™\Э[\ЬЩ]ЦМNВ€Y€
+X\ЬЩ]
+H™]\›€ќ[В€Y€
+\ЬЩ]™\][Ы€	‰€\ЬЩ]™\][Ы€€LМ
+HВ€ЪЭУШШ[^™Y[\ќ
+	ХљY[И^ќ[‰Л	ХљY[ИLЫЫљ^XY[€ЬЪX\Ъ[‹‰КNВ€™]\›€ќ[В€B€Y€
+\ЬЩ]™љ[TЪ^™H	‰€\ЬЩ]™љ[TЪ^™H€М
+€LЌ
+€LЌ
+HВ€ЪЭУШШ[^™Y[\ќ
+	ХљY[ИZ›ZHШ]IЛ	Х^њ›ЬH]ZЫ[љ\ЪHXЪ[€љY[ИМP€[€ЬЪX\Ъ[‹‰КNВ€™]\›€ќ[В€B€™]\›€\ЬЩ]В€NВ‚€ЫЫњЭљY[УZ[YHH
+\ЬЩ]€[XYЩTXЪЩ\‹’[XYЩTXЪЩ\ђ\ЬЩ]
+HO€В€Y€
+\ЬЩ]™љ[OЛќ\HOOH	ЭљY[ЛЬ]ZXЪЭ[YIИ\ЬЩ]™љ[OЛќ\HOOH	ЭљY[ЛЭЩX›IИ\ЬЩ]™љ[OЛќ\HOOH	ЭљY[ЛЫ\	КH™]\›€\ЬЩ]™љ[Kќ\NВ€Y€
+\ЬЩ]›Z[YU\HOOH	ЭљY[ЛЬ]ZXЪЭ[YIИ\ЬЩ]›Z[YU\HOOH	ЭљY[ЛЭЩX›IИ\ЬЩ]›Z[YU\HOOH	ЭљY[ЛЫ\	КH™]\›€\ЬЩ]›Z[YU\NВ€ЫЫњЭљ[S[YHH
+\ЬЩ]™љ[S[YH\ЬЩ]ќ\љJKќУЭЩ\ђШ\ЩJ
+KњЬ]
+	ПЙКVМNВ€Y€
+љ[S[YK™[™ХЪ]
+	Л›[Э‰КJH™]\›€	ЭљY[ЛЬ]ZXЪЭ[YIОВ€Y€
+љ[S[YK™[™ХЪ]
+	ЛќЩX›IКJH™]\›€	ЭљY[ЛЭЩX›IОВ€Y€
+љ[S[YK™[™ХЪ]
+	Л›\	КJH™]\›€	ЭљY[ЛЫ\	ОВ€›ЭИ™]И\њ›ЬЉ	С\X]TSХ€[ЪЪHСP“HљY[И›Ь›X]\љHXXќ[Z[[YK‰КNВ€NВ‚€ЫЫњЭЪЫЬЩPЫ\H\Ю[И
 
-      <Modal visible={Boolean(editingPost)} transparent animationType="slide" onRequestClose={() => setEditingPost(null)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', justifyContent: 'flex-end' }}>
-          <View style={{ backgroundColor: c.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 34, gap: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><LocalizedText style={{ color: c.text, fontSize: 18, fontWeight: '900' }}>Postni tahrirlash</LocalizedText><Pressable onPress={() => setEditingPost(null)}><Ionicons name="close" size={23} color={c.text} /></Pressable></View>
-            <TextInput value={editContent} onChangeText={setEditContent} multiline maxLength={2000} placeholder="Post matni..." placeholderTextColor={c.textMuted} style={{ minHeight: 120, maxHeight: 220, color: c.text, backgroundColor: c.surfaceElevated, borderRadius: 14, padding: 13, textAlignVertical: 'top' }} />
-            <Pressable disabled={savingPostEdit} onPress={() => void savePostEdit()} style={{ minHeight: 46, borderRadius: 14, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>{savingPostEdit ? <ActivityIndicator color="#FFFFFF" /> : <LocalizedText style={{ color: '#FFFFFF', fontWeight: '900' }}>Saqlash</LocalizedText>}</Pressable>
-          </View>
-        </View>
-      </Modal>
+HO€В€Y€
+Ы\ќ\ЮJH™]\›ЋВ€ћHВ€ЫЫњЭ\ЬЩ]H]ШZ]XЪХљY[К
+NВ€Y€
+\ЬЩ]
+HИЩ]Щ[XЭYЫ\
+\ЬЩ]
+NИЩ]Ы\\ШY›ЩЬ™\ЬКќ[
+NИЩ]Ы\\ШYЭYЩJ	ЙКNИЩ]Ы\\ШY\њ›ЬЉ	ЙКNИЩ]Ы\ЫЫ\ЬЩ\•љ\ЪX›JќYJNИB€HШ]Ъ
+\њ›ЬЉHВ€ЪЭУШШ[^™Y[\ќ
+	ХљY[И[›\Ъ	Л\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ХљY[И[›[›XYIКNВ€B€NВ‚€ЫЫњЭX›\ЪЫ\H\Ю[И
 
-      <Modal visible={clipComposerVisible} transparent animationType="slide" onRequestClose={() => { if (!clipBusy) setClipComposerVisible(false); }}>
-        <View style={{flex:1,backgroundColor:'rgba(5,6,12,0.78)',justifyContent:'flex-end'}}>
-          <ScrollView style={{backgroundColor:c.surface,borderTopLeftRadius:24,borderTopRightRadius:24,maxHeight:'90%'}} contentContainerStyle={{padding:20,gap:12}} keyboardShouldPersistTaps="handled">
-            <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><LocalizedText style={styles.feedTitle}>Yangi lavha</LocalizedText><Pressable onPress={() => { if (!clipBusy) setClipComposerVisible(false); }} disabled={clipBusy}><Ionicons name="close" size={23} color={c.text}/></Pressable></View>
-            {selectedClip ? <View style={styles.selectedClipCard}><Ionicons name="videocam" size={22} color={c.primary}/><View style={{flex:1}}><LocalizedText style={styles.selectedClipName} numberOfLines={1}>{selectedClip.fileName || 'Tanlangan video'}</LocalizedText><LocalizedText style={styles.selectedClipMeta}>{selectedClip.fileSize ? `${(selectedClip.fileSize/(1024*1024)).toFixed(1)} MB` : 'Video'} В· {selectedClip.duration ? `${Math.round(selectedClip.duration/1000)} soniya` : '90 soniyagacha'}</LocalizedText></View><Pressable onPress={() => { if (!clipBusy) { setSelectedClip(null); setClipUploadError(''); } }} disabled={clipBusy}><Ionicons name="close-circle" size={20} color={c.textMuted}/></Pressable></View> : <Pressable onPress={() => void chooseClip()} disabled={clipBusy} style={styles.chooseClipButton}><Ionicons name="videocam-outline" size={20} color={c.primary}/><LocalizedText style={styles.chooseClipText}>Galereyadan video tanlash</LocalizedText></Pressable>}
-            <View style={{gap:6}}><LocalizedText style={styles.clipFieldLabel}>Video izohi (ixtiyoriy)</LocalizedText><TextInput value={clipCaption} onChangeText={setClipCaption} placeholder="Videongiz haqida yozing..." placeholderTextColor={c.textMuted} style={styles.clipCaptionInput} maxLength={2000} multiline/><LocalizedText style={styles.feedCaption}>{clipCaption.length}/2000 belgi В· Bu matn video ostida koвЂrinadi.</LocalizedText></View>
-            <LocalizedText style={styles.feedCaption}>Mavzu</LocalizedText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:6}}>{['Matematika','Fizika','Informatika','Kimyo','Biologiya','Tarix','Til oвЂrganish','Boshqa'].map(subject=><Pressable key={subject} onPress={()=>setClipSubject(subject)} style={{paddingHorizontal:11,paddingVertical:8,borderRadius:16,backgroundColor:clipSubject===subject?c.primary:c.background}}><LocalizedText style={{fontSize:11,fontWeight:'800',color:clipSubject===subject?'#fff':c.textMuted}}>{subject}</LocalizedText></Pressable>)}</ScrollView>
-            {clipBusy ? <View style={styles.uploadProgressCard}><View style={styles.uploadProgressHeader}><View style={{flex:1,flexDirection:'row',alignItems:'center',gap:8}}><ActivityIndicator size="small" color={c.primary}/><LocalizedText style={styles.uploadProgressTitle}>{clipUploadStage || 'Yuklash boshlandi...'}</LocalizedText></View><LocalizedText style={styles.uploadProgressPercent}>{clipUploadProgress ?? 0}%</LocalizedText></View><View style={styles.uploadProgressTrack}><View style={[styles.uploadProgressFill,{width:`${clipUploadProgress ?? 0}%`}]} /></View><LocalizedText style={styles.uploadProgressHint}>{(clipUploadProgress ?? 0) >= 99 ? 'Fayl serverda tekshirilmoqda va lavha joylanmoqda. Oynani yopmang.' : 'Video yuklanmoqda. Yuklash tugaguncha shu oynani ochiq qoldiring.'}</LocalizedText></View> : null}
-            {clipUploadError ? <View style={styles.uploadErrorCard}><Ionicons name="alert-circle-outline" size={20} color="#E06B6B"/><View style={{flex:1,gap:3}}><LocalizedText style={styles.uploadErrorTitle}>Video yuklanmadi</LocalizedText><LocalizedText style={styles.uploadErrorText}>{clipUploadError}</LocalizedText></View></View> : null}
-            <Pressable onPress={() => void publishClip()} disabled={clipBusy || !selectedClip} style={[styles.publishClipButton,(!selectedClip||clipBusy)&&{opacity:0.55}]}>{clipBusy?<ActivityIndicator color="#fff"/>:<Ionicons name="cloud-upload-outline" size={18} color="#fff"/>}<LocalizedText style={styles.publishClipButtonText}>{clipBusy?'Yuklanmoqda...':clipUploadError?'Qayta urinish':'Videoni yuklash va joylash'}</LocalizedText></Pressable>
-            <LocalizedText style={styles.clipGuidance}>MP4 (H.264) tavsiya etiladi В· MOV va WEBM ham qabul qilinadi В· 90 soniyagacha В· 30 MB gacha.</LocalizedText>
-          </ScrollView>
-        </View>
-      </Modal>
+HO€В€Y€
+Ы\ќ\ЮJH™]\›ЋВ€ћHВ€Y€
+\Щ[XЭYЫ\
+HВ€ЪЭУШШ[^™Y[\ќ
+	Р]ќ[љY[И[›[™ЙЛ	СШ[\™^XY[€љY[ЫљH[›[™ЛЩ^Z[€]ZЫ\ЪYЫX\Ъ[љH›ЬЪ[™Л‰КNВ€™]\›ЋВ€B€Щ]Ы\ќ\ЮJќYJNВ€Щ]Ы\\ШY\њ›ЬЉ	ЙКNВ€Щ]Ы\\ШY›ЩЬ™\ЬК
+NВ€Щ]Ы\\ШYЭYЩJ	Ц]ZЫ\ЪШH^^[Ь›[›[ЬYK‹‹‰КNВ€ЫЫњЭYYXHH]ШZ]\ШYЫЫ[][љ]SYYXJ€Щ[XЭYЫ\ќ\љK€љY[УZ[YJЩ[XЭYЫ\
+K€
+\Щ[ќ
+HO€В€Щ]Ы\\ШY›ЩЬ™\ЬК\Щ[ќ
+NВ€Y€
+\Щ[ќЏHNJHЩ]Ы\\ШYЭYЩJ	ХљY[ИZњ›ИXЪ[€[ЬЫ\Ъ\љ[[ЬYK‹‹‰КNВ€[ЩHY€
+\Щ[ќЏHКHЩ]Ы\\ШYЭYЩJ	ХљY[ИЩ\ќ™\™ШH]X›Ьљ[[ЬYK‹‹‰КNВ€[ЩHЩ]Ы\\ШYЭYЩJ	ФЩ\ќ™\€љ[[€[ЬXHш &›][[ЬYK‹‹‰КNВ€K€Щ[XЭYЫ\™љ[TЪ^™K€Щ[XЭYЫ\™љ[K€
+NВ€Щ]Ы\\ШYЭYЩJ	ХљY[И›Ю[[›[ЬYK‹‹‰КNВ€Щ]Ы\\ШY›ЩЬ™\ЬКL
+NВ€ЫЫњЭЬ™X]YH]ШZ]Ь™X]PЫЫ[][љ]PЫ\
+Ы\Ш\[Ы‹ќљ[J
+KYYXK›YYXRЩ^KYYXK›YYXU\KЫ\ЭXљ™XЭ
+NВ€Щ]Ы\К
+Э\њ™[ќ
+HO€ШЬ™X]Y‹‹Э\њ™[ќJNВ€Щ]Ы\УШYY
+ќYJNВ€Щ]ЬЭК
+Э\њ™[ќ
+HO€ШЬ™X]Y‹‹Э\њ™[ќJNВ€Щ]Ы\Ш\[ЫЉ	ЙКNВ€Щ]Ы\ЭXљ™XЭ
+	Р›ЬЪXIКNВ€Щ]Щ[XЭYЫ\
+ќ[
+NВ€Щ]Ы\\ШY›ЩЬ™\ЬКќ[
+NВ€Щ]Ы\\ШYЭYЩJ	ЙКNВ€Щ]Ы\\ШY\њ›ЬЉ	ЙКNВ€Щ]Ы\ЫЫ\ЬЩ\•љ\ЪX›J[ЩJNВ€Щ]XЭ]™TЩXЭ[ЫЉ	ШЫ\ЙКNВ€ЪЭУШШ[^™Y[\ќ
+	Х^^[Ь€IЛ	ХљY[И]љH]]Y™\Z^X]H›Ю[[™K‰КNВ€HШ]Ъ
+\њ›ЬЉHВ€ЫЫњЭY\ЬШYЩHH\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ФX^]H\љ[љX€Ыш &љ[™ЙОВ€Щ]Ы\\ШY\њ›ЬЉY\ЬШYЩJNВ€Щ]Ы\\ШYЭYЩJ	Ц]ZЫ\ЪXZЭ[›[›XYIКNВ€Hљ[[HИЩ]Ы\ќ\ЮJ[ЩJNИB€NВ‚€ЫЫњЭЬ[ђЫ\]Z^€H\Ю[И
+Ы\€ЫЫ[][љ]TЬЭ
+HO€В€Щ]]Z^ђЫ\
+Ы\
+NИЩ]Ы\]Z^Љќ[
+NИЩ]]Z^”]Y\Э[ЫЉ	ЙКNИЩ]]Z^“Ь[ЫњКЙЙЛ	ЙЛ	ЙЛ	ЙЧJNИЩ]ЫЬњ™XЭЬ[ЫЉ
+NИЩ]Щ[XЭYЬ[ЫЉќ[
+NИЩ]]Z^“ШY[™КќYJNВ€ћHИЫЫњЭ]Z^ЏX]ШZ]Щ]ЫЫ[][љ]PЫ\]Z^ЉЫ\љY
+NИЩ]Ы\]Z^Љ]Z^ЉNИYЉ]Z^ЏЛљ\УЭЫ™\‰‰њ]Z^‹Ш[‘Y]
+^ЬЩ]]Z^”]Y\Э[ЫЉ]Z^‹њ]Y\Э[ЫЉNЬЩ]]Z^“Ь[ЫњК]Z^‹›Ь[ЫњКNЬЩ]ЫЬњ™XЭЬ[ЫЉ]Z^‹ЫЬњ™XЭЬ[ЫЏПМ
+_HB€Ш]Ъ
+\њ›ЬЉHИЪЭУШШ[^™Y[\ќ
+	УZ[љK]\Э	Л\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	УZ[љK]\Э]ZЫ[›XYIКNИB€љ[[HИЩ]]Z^“ШY[™К[ЩJNИB€NВ€ЫЫњЭX›\ЪЫ\]Z^€H\Ю[И
 
-      <Modal visible={Boolean(selectedStory)} transparent animationType="fade" onRequestClose={() => setSelectedStory(null)}>
-        {selectedStory && (
-          <View style={styles.storyViewer}>
-            <Image source={{ uri: selectedStory.mediaUrl }} style={styles.storyViewerImage} resizeMode="contain" />
-            <View style={styles.storyViewerTop}>
-              <View style={styles.storyViewerPerson}>
-                {selectedStory.author.avatarUrl
-                  ? <Image source={{ uri: selectedStory.author.avatarUrl }} style={styles.storyViewerAvatar} />
-                  : <View style={styles.storyViewerAvatarFallback}><LocalizedText style={styles.storyViewerInitial}>{initials(selectedStory.author.displayName)}</LocalizedText></View>}
-                <View>
-                  <LocalizedText style={styles.storyViewerName}>{selectedStory.isOwn ? 'Siz' : selectedStory.author.displayName}</LocalizedText>
-                  <LocalizedText style={styles.storyViewerTime}>{timeAgo(selectedStory.createdAt)}</LocalizedText>
-                </View>
-              </View>
-              <Pressable onPress={() => setSelectedStory(null)} style={styles.storyClose}><Ionicons name="close" size={24} color="#FFFFFF" /></Pressable>
-            </View>
-            {selectedStory.caption ? <LocalizedText style={styles.storyCaption}>{selectedStory.caption}</LocalizedText> : null}
-            {selectedStory.isOwn ? <View style={{ position: 'absolute', bottom: 28, left: 22, right: 22, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><LocalizedText style={styles.storyViews}><Ionicons name="eye-outline" size={14} color="#FFFFFF" />  {selectedStory.viewsCount} koвЂrish</LocalizedText><Pressable onPress={() => deleteOwnStory(selectedStory)} style={{ padding: 10, borderRadius: 18, backgroundColor: 'rgba(180,40,60,0.75)' }}><Ionicons name="trash-outline" size={19} color="#FFFFFF" /></Pressable></View> : null}
-          </View>
-        )}
-      </Modal>
-      <Modal visible={Boolean(quizClip)} transparent animationType="fade" onRequestClose={() => setQuizClip(null)}>
-        <View style={{flex:1,backgroundColor:'rgba(8,10,22,0.78)',justifyContent:'center',padding:18}}>
-          <View style={{backgroundColor:c.surface,borderRadius:22,padding:18,maxHeight:'88%'}}>
-            <View style={{flexDirection:'row',alignItems:'center',marginBottom:12}}><View style={{flex:1}}><LocalizedText style={styles.feedTitle}>Lavha mini-testi</LocalizedText><LocalizedText style={styles.feedCaption}>{quizClip?.content||'Bilimingizni sinab koвЂring'}</LocalizedText></View><Pressable onPress={()=>setQuizClip(null)} style={styles.storyClose}><Ionicons name="close" size={21} color={c.text}/></Pressable></View>
-            {quizLoading?<ActivityIndicator color={c.primary} style={{padding:24}}/>:quizClip?.isOwn&&(!clipQuiz||clipQuiz.canEdit)?<ScrollView keyboardShouldPersistTaps="handled">
-              <LocalizedText style={styles.commentAuthor}>SAVOL</LocalizedText><TextInput value={quizQuestion} onChangeText={setQuizQuestion} placeholder="Video boвЂyicha savol yozing" placeholderTextColor={c.textMuted} style={styles.commentInput}/>
-              <LocalizedText style={[styles.commentAuthor,{marginTop:12}]}>4 TA JAVOB VARIANTI</LocalizedText>
-              {quizOptions.map((option,index)=><View key={index} style={{flexDirection:'row',alignItems:'center',gap:8,marginTop:8}}><Pressable onPress={()=>setCorrectOption(index)} style={{width:30,height:30,borderRadius:15,alignItems:'center',justifyContent:'center',backgroundColor:correctOption===index?c.primary:c.background}}><LocalizedText style={{color:correctOption===index?'#fff':c.text,fontWeight:'900'}}>{String.fromCharCode(65+index)}</LocalizedText></Pressable><TextInput value={option} onChangeText={value=>setQuizOptions(current=>current.map((item,i)=>i===index?value:item))} placeholder={`${String.fromCharCode(65+index)} variant`} placeholderTextColor={c.textMuted} style={[styles.commentInput,{flex:1}]}/></View>)}
-              <LocalizedText style={styles.feedCaption}>ToвЂgвЂri javobni chapdagi harfni bosib belgilang.</LocalizedText>
-              <Pressable onPress={()=>void publishClipQuiz()} disabled={quizBusy} style={[styles.publishButton,{justifyContent:'center',marginTop:14}]}>{quizBusy?<ActivityIndicator color="#fff"/>:<Ionicons name="checkmark-circle-outline" size={17} color="#fff"/>}<LocalizedText style={styles.publishText}>{quizBusy?'Saqlanmoqda...':'Mini-testni saqlash'}</LocalizedText></Pressable>
-            </ScrollView>:quizClip?.isOwn&&clipQuiz?<View style={{paddingVertical:20,alignItems:'center'}}><Ionicons name="lock-closed-outline" size={32} color={c.primary}/><LocalizedText style={styles.feedTitle}>Mini-test qulflangan</LocalizedText><LocalizedText style={styles.feedCaption}>Birinchi ishtirokchi javob berganidan keyin testni tahrirlab boвЂlmaydi.</LocalizedText></View>:clipQuiz? <ScrollView>
-              <LocalizedText style={styles.postContent}>{clipQuiz.question}</LocalizedText>
-              {(Array.isArray(clipQuiz.options) ? clipQuiz.options : []).slice(0,4).map((option,index)=><Pressable key={index} disabled={clipQuiz.attempted} onPress={()=>setSelectedOption(index)} style={{padding:12,borderRadius:12,marginBottom:8,backgroundColor:selectedOption===index?c.primary+'22':c.background,borderWidth:1,borderColor:selectedOption===index?c.primary:c.glassBorder}}><LocalizedText style={{color:c.text,fontSize:13,fontWeight:'700'}}>{String.fromCharCode(65+index)}. {option}</LocalizedText></Pressable>)}
-              {clipQuiz.attempted?<LocalizedText style={{color:clipQuiz.isCorrect?'#2FA985':'#E28B58',fontWeight:'900',marginTop:8}}>{clipQuiz.isCorrect?'ToвЂgвЂri javob!':'Javob notoвЂgвЂri.'} {clipQuiz.isCorrect?'5 XP va 2 ZC olindi.':''}</LocalizedText>:<Pressable onPress={()=>void submitClipQuiz()} disabled={selectedOption===null||quizBusy} style={[styles.publishButton,{justifyContent:'center',marginTop:10,opacity:selectedOption===null?0.5:1}]}>{quizBusy?<ActivityIndicator color="#fff"/>:<Ionicons name="checkmark" size={17} color="#fff"/>}<LocalizedText style={styles.publishText}>Javobni yuborish</LocalizedText></Pressable>}
-            </ScrollView>:<View style={{paddingVertical:20,alignItems:'center'}}><Ionicons name="help-circle-outline" size={34} color={c.primary}/><LocalizedText style={styles.feedTitle}>Bu lavhada mini-test yoвЂq</LocalizedText><LocalizedText style={styles.feedCaption}>Muallif hali test qoвЂshmagan.</LocalizedText></View>}
-          </View>
-        </View>
-      </Modal>
-      <Modal visible={activeSection === 'clips' && Boolean(expandedPost)} transparent animationType="slide" onRequestClose={() => { setExpandedPost(null); setReplyingTo(null); }}>
-        <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(5,6,12,0.72)' }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => { setExpandedPost(null); setReplyingTo(null); }} />
-          <View style={{ backgroundColor: c.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, paddingBottom: 22, maxHeight: '82%', minHeight: '42%' }}>
-            <View onTouchStart={(event) => { commentSheetStartY.current = event.nativeEvent.pageY; }} onTouchEnd={(event) => { if (event.nativeEvent.pageY - commentSheetStartY.current > 90) { setExpandedPost(null); setReplyingTo(null); } }} style={{ width: 42, height: 5, borderRadius: 4, alignSelf: 'center', backgroundColor: c.textMuted, opacity: 0.45, marginBottom: 12 }} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <View><LocalizedText style={styles.feedTitle}>Izohlar</LocalizedText><LocalizedText style={styles.feedCaption}>{expandedPost ? (clips.find((item) => item.id === expandedPost)?.commentsCount ?? 0) : 0} ta izoh</LocalizedText></View>
-              <Pressable onPress={() => { setExpandedPost(null); setReplyingTo(null); }} accessibilityRole="button" accessibilityLabel="Izohlarni yopish"><Ionicons name="close" size={23} color={c.text}/></Pressable>
-            </View>
-            <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
-              {expandedPost && commentsLoadingId === expandedPost ? <View style={{ padding: 24, alignItems: 'center' }}><ActivityIndicator color={c.primary}/><LocalizedText style={styles.feedCaption}>Izohlar yuklanmoqda...</LocalizedText></View> : null}
-              {(expandedPost ? comments[expandedPost] || [] : []).map((comment) => (
-                <View key={comment.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.border }}>
-                  <LocalizedText style={styles.commentAuthor}>@{comment.author.username}</LocalizedText>
-                  <LocalizedText style={styles.commentText}>{comment.content}</LocalizedText>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 6 }}>
-                    <Pressable onPress={() => setReplyingTo(comment)}><LocalizedText style={styles.feedCaption}>Javob berish</LocalizedText></Pressable>
-                    {(comment.repliesCount || 0) > 0 ? <Pressable onPress={() => setExpandedReplies((current) => ({ ...current, [comment.id]: !current[comment.id] }))}><LocalizedText style={{ color: c.primary, fontSize: 11, fontWeight: '800' }}>{expandedReplies[comment.id] ? 'Javoblarni yashirish' : `${comment.repliesCount} ta javobni koвЂrish`}</LocalizedText></Pressable> : null}
-                  </View>
-                  {expandedReplies[comment.id] ? (comment.replies || []).map((reply) => <View key={reply.id} style={{ marginLeft: 18, marginTop: 9, paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: c.primary }}><LocalizedText style={styles.commentAuthor}>@{reply.author.username}</LocalizedText><LocalizedText style={styles.commentText}>{reply.content}</LocalizedText></View>) : null}
-                </View>
-              ))}
-              {expandedPost && commentsLoadingId !== expandedPost && (comments[expandedPost] || []).length === 0 ? <LocalizedText style={styles.feedCaption}>Hali izohlar yoвЂq. Birinchi boвЂlib yozing.</LocalizedText> : null}
-            </ScrollView>
-            {replyingTo ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 7 }}><LocalizedText style={styles.feedCaption}>@{replyingTo.author.username} ga javob</LocalizedText><Pressable onPress={() => setReplyingTo(null)}><Ionicons name="close-circle" size={18} color={c.textMuted}/></Pressable></View> : null}
-            <View style={styles.commentComposer}>
-              <TextInput value={commentDraft} onChangeText={setCommentDraft} placeholder={replyingTo ? `@${replyingTo.author.username} ga javob yozing...` : 'Izoh yozing...'} placeholderTextColor={c.textMuted} style={styles.commentInput} maxLength={1000}/>
-              <Pressable onPress={() => expandedPost && void sendComment(expandedPost, replyingTo?.id)} disabled={!commentDraft.trim() || sendingComment} style={[styles.commentSend, (!commentDraft.trim() || sendingComment) && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Izohni yuborish"><Ionicons name="send" size={16} color="#FFFFFF"/></Pressable>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-    </View>
-  );
-}
+HO€В€Y€
+\]Z^ђЫ\]Z^ђќ\ЮJH™]\›ЋВ€Щ]]Z^ђќ\ЮJќYJNВ€ћHВ€ЫЫњЭ™\Э[H]ШZ]Ь™X]PЫЫ[][љ]PЫ\]Z^Љ]Z^ђЫ\љYИ]Y\Э[ЫЋ€]Z^”]Y\Э[Ы‹Ь[ЫњО€]Z^“Ь[ЫњЛЫЬњ™XЭЬ[Ы€JNВ€Щ]Ы\]Z^ЉИ‹‹њ™\Э[][\Y€[ЩKЩ[XЭYЬ[ЫЋ€ќ[\РЫЬњ™XЭ€ќ[\УЭЫ™\Ћ€ќYKШ[‘Y]€ќYKЫЬњ™XЭЬ[Ы€JNВ€ЪЭУШШ[^™Y[\ќ
+	УZ[љK]\Э^^[Ь‰Л	ХљY[Ы™Ъ^™ШHZ[љK]\Эљ\љZЭ\љ[K‰КNВ€HШ]Ъ
+\њ›ЬЉHИЪЭУШШ[^™Y[\ќ
+	УZ[љK]\Э	Л\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ФШ\[[›XYIКNИB€љ[[HИЩ]]Z^ђќ\ЮJ[ЩJNИB€NВ€ЫЫњЭЭX›Z]Ы\]Z^€H\Ю[И
 
-function makeStyles(c: CommunityColors, isDark: boolean) {
-  return StyleSheet.create({
-    sectionTabs: { flexDirection: 'row', backgroundColor: c.surface, borderRadius: 16, padding: 4, marginBottom: 18, gap: 5 },
-    sectionTab: { flex: 1, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 },
-    sectionTabActive: { backgroundColor: c.primary },
-    sectionTabText: { color: c.textMuted, fontSize: 14, fontWeight: '700' },
-    sectionTabTextActive: { color: '#FFFFFF' },
-    clipsSection: { gap: 16, paddingBottom: 28 },
-    clipGuidance: { color: c.textMuted, fontSize: 12, lineHeight: 18, marginTop: -6 },
-    chooseClipButton: { minHeight: 50, borderRadius: 13, borderWidth: 1, borderStyle: 'dashed', borderColor: c.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, backgroundColor: c.surface },
-    chooseClipText: { color: c.primary, fontSize: 13, fontWeight: '800' },
-    clipFieldLabel: { color: c.text, fontSize: 13, fontWeight: '800' },
-    selectedClipCard: { flexDirection: 'row', alignItems: 'center', gap: 11, borderRadius: 15, padding: 12, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder },
-    selectedClipIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(137,111,255,0.16)' : 'rgba(137,111,255,0.1)' },
-    selectedClipName: { color: c.text, fontSize: 14, fontWeight: '700' },
-    selectedClipMeta: { color: c.textMuted, fontSize: 12, marginTop: 4 },
-    removeClipButton: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: c.background },
-    uploadProgressCard: { borderRadius: 15, padding: 13, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, gap: 9 },
-    uploadProgressHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    uploadProgressTitle: { color: c.text, fontSize: 14, fontWeight: '700' },
-    uploadProgressPercent: { color: c.primary, fontSize: 13, fontWeight: '800' },
-    uploadProgressTrack: { height: 8, borderRadius: 8, overflow: 'hidden', backgroundColor: c.background },
-    uploadProgressFill: { height: '100%', borderRadius: 8, backgroundColor: c.primary },
-    uploadProgressHint: { color: c.textMuted, fontSize: 12, lineHeight: 17 },
-    uploadErrorCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, padding: 12, borderRadius: 13, backgroundColor: 'rgba(224,107,107,0.10)', borderWidth: 1, borderColor: 'rgba(224,107,107,0.35)' },
-    uploadErrorTitle: { color: '#E06B6B', fontSize: 13, fontWeight: '900' },
-    uploadErrorText: { color: c.text, fontSize: 12, lineHeight: 17 },
-    publishClipButton: { minHeight: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, backgroundColor: c.primary },
-    publishClipButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+HO€В€Y€
+\]Z^ђЫ\Щ[XЭYЬ[Ы€OOHќ[]Z^ђќ\ЮJH™]\›ЋВ€Щ]]Z^ђќ\ЮJќYJNВ€ћHВ€ЫЫњЭ™\Э[H]ШZ][њЭЩ\ђЫЫ[][љ]PЫ\]Z^Љ]Z^ђЫ\љYЩ[XЭYЬ[ЫЉNВ€Щ]Ы\]Z^ЉЭ\њ™[ќO€Э\њ™[ќИИ‹‹Э\њ™[ќ][\Y€ќYKЩ[XЭYЬ[Ы‹\РЫЬњ™XЭ€™\Э[љ\РЫЬњ™XЭH€Э\њ™[ќ
+NВ€ЪЭУШШ[^™Y[\ќ
+™\Э[љ\РЫЬњ™XЭИ	Хш &ш &љH]›Ш€IИ€	ТЩ^Z[™ЪHШY\€ЫXYIЛ™\Э[љ\РЫЬњ™XЭИ	Ь™\Э[ћ]Ш\™YHH	Ь™\Э[ћР]Ш\™YHђИЫ[™Ъ^‹€	РќHШY\€]›Ш€›Эш &ш &љK‰КNВ€HШ]Ъ
+\њ›ЬЉHИЪЭУШШ[^™Y[\ќ
+	УZ[љK]\Э	Л\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	Т]›Ш€XXќ[Z[[›XYIКNИB€љ[[HИЩ]]Z^ђќ\ЮJ[ЩJNИB€NВ‚€ЫЫњЭX›\ЪЭЬћHH\Ю[И
 
-    clipCaptionInput: { minHeight: 48, borderRadius: 12, paddingHorizontal: 13, color: c.text, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, fontSize: 14 },
-    clipsIntro: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
-    clipsTitle: { color: c.text, fontSize: 19, fontWeight: '800' },
-    clipsSubtitle: { color: c.textMuted, fontSize: 13, marginTop: 3, lineHeight: 18 },
-    createClipButton: { backgroundColor: c.primary, borderRadius: 13, minHeight: 42, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 5 },
-    createClipText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
-    clipsEmpty: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60, gap: 9, backgroundColor: c.surface, borderRadius: 20 },
-    clipsEmptyTitle: { color: c.text, fontSize: 16, fontWeight: '800' },
-    clipsEmptyText: { color: c.textMuted, fontSize: 13 },
-    clipCard: { backgroundColor: c.surface, borderRadius: 26, padding: 14, gap: 10, borderWidth: 1, borderColor: c.border },
-    clipAuthor: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    clipCaption: { color: c.text, fontSize: 14, lineHeight: 20 },
-    clipActions: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingHorizontal: 4 },
-    screen: { flex: 1, backgroundColor: c.background },
-    content: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 112 },
-    header: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 14 },
-    iconButton: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder },
-    eyebrow: { color: c.primary, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 },
-    title: { color: c.text, fontSize: 25, fontWeight: '900', letterSpacing: -0.7 },
-    messagesButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder },
-    discoverButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 14, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder },
-    discoverText: { color: c.primary, fontSize: 13, fontWeight: '700' },
-    intro: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 26, padding: 17, marginBottom: 14, backgroundColor: isDark ? 'rgba(116,91,220,0.16)' : 'rgba(116,91,220,0.09)', borderWidth: 1, borderColor: c.glassBorder },
-    introIcon: { width: 42, height: 42, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primary },
-    introTitle: { color: c.text, fontSize: 16, fontWeight: '800' },
-    introSubtitle: { color: c.textMuted, fontSize: 13, lineHeight: 18, marginTop: 3 },
-    storySection: { marginBottom: 16 },
-    storyHeading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 },
-    storyList: { gap: 13, paddingVertical: 2, paddingRight: 10 },
-    storyItem: { width: 66, alignItems: 'center', gap: 5 },
-    storyRing: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', padding: 3 },
-    addStoryRing: { borderWidth: 1.5, borderColor: c.glassBorder, backgroundColor: c.surface },
-    storyUnseen: { borderWidth: 2.5, borderColor: '#8B5CF6' },
-    storySeen: { borderWidth: 1.5, borderColor: c.textMuted },
-    storyAvatar: { width: 50, height: 50, borderRadius: 25 },
-    storyFallback: { width: 50, height: 50, borderRadius: 25, backgroundColor: c.surfaceElevated, alignItems: 'center', justifyContent: 'center' },
-    storyName: { color: c.textMuted, fontSize: 11, maxWidth: 72 },
-    composer: { padding: 16, borderRadius: 26, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, marginBottom: 22 },
-    composerTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-    composerAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(137,111,255,0.18)' : 'rgba(137,111,255,0.12)' },
-    input: { flex: 1, minHeight: 62, maxHeight: 150, color: c.text, fontSize: 15, lineHeight: 21, paddingTop: 8 },
-    imagePreviewWrap: { marginTop: 10, borderRadius: 15, overflow: 'hidden', alignSelf: 'flex-start', width: '100%', maxHeight: 220 },
-    imagePreview: { width: '100%', height: 200, borderRadius: 15 },
-    removeImage: { position: 'absolute', top: 8, right: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.65)' },
-    composerBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: c.glassBorder, paddingTop: 11, marginTop: 8 },
-    composerTools: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-    attachButton: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34 },
-    attachText: { color: c.primary, fontSize: 12, fontWeight: '700' },
-    counter: { color: c.textMuted, fontSize: 12 },
-    publishButton: { height: 37, borderRadius: 13, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: c.primary },
-    publishText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-    feedHeading: { marginBottom: 10 },
-    feedTitle: { color: c.text, fontSize: 17, fontWeight: '900' },
-    feedCaption: { color: c.textMuted, fontSize: 12, marginTop: 3 },
-    post: { padding: 14, borderRadius: 20, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, marginBottom: 11 },
-    postHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
-    avatar: { width: 40, height: 40, borderRadius: 20 },
-    avatarFallback: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surfaceElevated },
-    avatarInitial: { color: c.text, fontSize: 12, fontWeight: '900' },
-    name: { color: c.text, fontSize: 14, fontWeight: '800' },
-    handle: { color: c.primary, fontSize: 12, marginTop: 2 },
-    time: { color: c.textMuted, fontSize: 11 },
-    postContent: { color: c.text, fontSize: 15, lineHeight: 22, marginTop: 12, marginBottom: 12 },
-    postImage: { width: '100%', aspectRatio: 4 / 3, borderRadius: 20, marginTop: 10, marginBottom: 12, backgroundColor: c.background },
-    postActions: { flexDirection: 'row', alignItems: 'center', gap: 17, borderTopWidth: 1, borderTopColor: c.glassBorder, paddingTop: 11 },
-    action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
-    actionText: { color: c.textMuted, fontSize: 12, fontWeight: '700' },
-    ownLabel: { color: c.textMuted, fontSize: 8, fontWeight: '900', letterSpacing: 0.7 },
-    comments: { borderTopWidth: 1, borderTopColor: c.glassBorder, marginTop: 10, paddingTop: 10 },
-    comment: { paddingVertical: 6 },
-    commentAuthor: { color: c.primary, fontSize: 12, fontWeight: '800' },
-    commentText: { color: c.text, fontSize: 13, lineHeight: 19, marginTop: 2 },
-    noComments: { color: c.textMuted, fontSize: 12, paddingVertical: 7 },
-    commentComposer: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-    commentInput: { flex: 1, minHeight: 44, borderRadius: 13, paddingHorizontal: 12, color: c.text, backgroundColor: c.background, fontSize: 14 },
-    commentSend: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primary },
-    empty: { alignItems: 'center', padding: 30, borderRadius: 25, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, marginTop: 6 },
-    emptyTitle: { color: c.text, fontSize: 15, fontWeight: '900', marginTop: 12 },
-    emptyText: { color: c.textMuted, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 5 },
-    emptyButton: { marginTop: 14, paddingHorizontal: 16, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primary },
-    emptyButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-    storyViewer: { flex: 1, backgroundColor: '#08080C', justifyContent: 'center' },
-    storyViewerImage: { width: '100%', height: '100%', position: 'absolute' },
-    storyViewerTop: { position: 'absolute', top: 55, left: 18, right: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    storyViewerPerson: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-    storyViewerAvatar: { width: 38, height: 38, borderRadius: 19 },
-    storyViewerAvatarFallback: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#33333D', alignItems: 'center', justifyContent: 'center' },
-    storyViewerInitial: { color: '#FFFFFF', fontWeight: '900' },
-    storyViewerName: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
-    storyViewerTime: { color: 'rgba(255,255,255,0.7)', fontSize: 10, marginTop: 2 },
-    storyClose: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
-    storyCaption: { position: 'absolute', bottom: 80, left: 22, right: 22, color: '#FFFFFF', fontSize: 15, fontWeight: '700', textAlign: 'center' },
-    storyViews: { position: 'absolute', bottom: 32, left: 22, color: '#FFFFFF', fontSize: 11, flexDirection: 'row', alignItems: 'center' },
-  });
-}
+HO€В€Y€
+ЭЬћPќ\ЮJH™]\›ЋВ€ћHВ€ЫЫњЭ\ЬЩ]H]ШZ]XЪТ[XYЩJ
+NВ€Y€
+X\ЬЩ]
+H™]\›ЋВ€Щ]ЭЬћPќ\ЮJќYJNВ€ЫЫњЭYYXHH]ШZ]\ШYЫЫ[][љ]SYYXJ\ЬЩ]ќ\љK[XYЩSZ[YJ\ЬЩ]
+JNВ€ЫЫњЭЬ™X]YH]ШZ]Ь™X]PЫЫ[][љ]TЭЬћJYYXK›YYXRЩ^KYYXK›YYXU\K	ЙКNВ€Щ]ЭЬљY\К
+Э\њ™[ќ
+HO€Л‹‹Э\њ™[ќЬ™X]YJNВ€Щ]Щ[XЭYЭЬћJЬ™X]Y
+NВ€HШ]Ъ
+\њ›ЬЉHВ€ЪЭУШШ[^™Y[\ќ
+	ФЭЬћH›Ю[[›XYIЛ\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ФX^]H\љ[љX€Ыш &љ[™ЙКNВ€Hљ[[HИЩ]ЭЬћPќ\ЮJ[ЩJNИB€NВ‚€ЫЫњЭЬ[”ЭЬћHH\Ю[И
+ЭЬћN€ЫЫ[][љ]TЭЬћJHO€В€Щ]Щ[XЭYЭЬћJЭЬћJNВ€Y€
+ЭЬћKќљY]ЩY
+H™]\›ЋВ€ћHВ€ЫЫњЭ™\Э[H]ШZ]X\љРЫЫ[][љ]TЭЬћUљY]ЩY
+ЭЬћKљY
+NВ€Щ]ЭЬљY\К
+Э\њ™[ќ
+HO€Э\њ™[ќ›X\
+
+][JHO€][KљYOOHЭЬћKљYИИ‹‹љ][KљY]ЩY€ќYKљY]ЬРЫЭ[ќ€™\Э[ќљY]ЬРЫЭ[ќH€][JJNВ€Щ]Щ[XЭYЭЬћJ
+Э\њ™[ќ
+HO€Э\њ™[ќЛљYOOHЭЬћKљYИИ‹‹Э\њ™[ќљY]ЩY€ќYKљY]ЬРЫЭ[ќ€™\Э[ќљY]ЬРЫЭ[ќH€Э\њ™[ќ
+NВ€HШ]Ъ
+\њ›ЬЉHВ€ЪЭУШШ[^™Y[\ќ
+	ФЭЬћIЛ\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ФЭЬћHЫш &љ\ЪX^Y][XYIКNВ€B€NВ‚€ЫЫњЭЬ[”ЬЭXЭ[ЫњИH
+ЬЭ€ЫЫ[][љ]TЬЭ
+HO€В€Y€
+\ЬЭљ\УЭЫЉH™]\›ЋВ€[\ќ[\ќ
+	ФЬЭљH›ЬЪX\љ\Ъ	Л	Уш &љ[™Ъ^€›Ю[YШ[€ЬЭXЪ[€[X[љH[›[™Л‰ЛВ€И^€	Р™ZЫЬ€Z[\Ъ	ЛЭ[N€	ШШ[Щ[	ИK€И^€	ХZљ\›\Ъ	ЛЫ”™\ЬО€
+
+HO€ИЩ]Y][™ФЬЭ
+ЬЭ
+NИЩ]Y]ЫЫќ[ќ
+ЬЭЫЫќ[ќ
+NИHK€И^€	Уш &Ъ\љ\Ъ	ЛЭ[N€	Щ\ЭќXЭ]™IЛЫ”™\ЬО€
+
+HO€[\ќ[\ќ
+	ФЬЭш &Ъ\љ[Ъ[›ZOЙЛ	ФЬЭ[ќY[€H›Щљ[[™Ъ^™[€ЫX€\Ъ[YK‰ЛВ€И^€	Ц[ш &IЛЭ[N€	ШШ[Щ[	ИK€И^€	ТKш &Ъ\љ\Ъ	ЛЭ[N€	Щ\ЭќXЭ]™IЛЫ”™\ЬО€
+
+HO€И›ЪY
+\Ю[И
+
+HO€В€ћHВ€]ШZ][]PЫЫ[][љ]TЬЭ
+ЬЭљY
+NВ€Щ]ЬЭК
+][\КHO€][\Л™љ[\Љ
+][JHO€][KљYOOHЬЭљY
+JNВ€Щ]Ы\К
+][\КHO€][\Л™љ[\Љ
+][JHO€][KљYOOHЬЭљY
+JNВ€HШ]Ъ
+\њ›ЬЉHИЪЭУШШ[^™Y[\ќ
+	Уш &Ъ\љ[XYIЛ\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ФX^]H\љ[љX€Ыш &љ[™ЙКNИB€JJ
+NИHK€JHK€JNВ€NВ‚€ЫЫњЭШ]™TЬЭY]H\Ю[И
+
+HO€В€Y€
+YY][™ФЬЭШ]љ[™ФЬЭY]
+H™]\›ЋВ€Щ]Ш]љ[™ФЬЭY]
+ќYJNВ€ћHВ€ЫЫњЭ™\Э[H]ШZ]\]PЫЫ[][љ]TЬЭ
+Y][™ФЬЭљYY]ЫЫќ[ќ
+NВ€ЫЫњЭ\]HH
+][\О€ЫЫ[][љ]TЬЭЧJHO€][\Л›X\
+
+][JHO€][KљYOOH™\Э[љYИИ‹‹љ][KЫЫќ[ќ€™\Э[ЫЫќ[ќH€][JNВ€Щ]ЬЭК\]JNИЩ]Ы\К\]JNИЩ]Y][™ФЬЭ
+ќ[
+NВ€HШ]Ъ
+\њ›ЬЉHИЪЭУШШ[^™Y[\ќ
+	ХZљ\›[›XYIЛ\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ФX^]H\љ[љX€Ыш &љ[™ЙКNИB€љ[[HИЩ]Ш]љ[™ФЬЭY]
+[ЩJNИB€NВ‚€ЫЫњЭ[]SЭЫ”ЭЬћHH
+ЭЬћN€ЫЫ[][љ]TЭЬћJHO€[\ќ[\ќ
+	ФЭЬћHш &Ъ\љ[Ъ[›ZOЙЛ	РќHЭЬћH›ЬЪXH›ЮY[[ќ]Ъ[\™ШHЫш &љ[›X^YK‰ЛВ€И^€	Р™ZЫЬ€Z[\Ъ	ЛЭ[N€	ШШ[Щ[	ИK€И^€	Уш &Ъ\љ\Ъ	ЛЭ[N€	Щ\ЭќXЭ]™IЛЫ”™\ЬО€
+
+HO€И›ЪY
+\Ю[И
+
+HO€В€ћHИ]ШZ][]PЫЫ[][љ]TЭЬћJЭЬћKљY
+NИЩ]ЭЬљY\К
+][\КHO€][\Л™љ[\Љ
+][JHO€][KљYOOHЭЬћKљY
+JNИЩ]Щ[XЭYЭЬћJќ[
+NИB€Ш]Ъ
+\њ›ЬЉHИЪЭУШШ[^™Y[\ќ
+	ФЭЬћHш &Ъ\љ[XYIЛ\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ФX^]H\љ[љX€Ыш &љ[™ЙКNИB€JJ
+NИHK€JNВ‚€ЫЫњЭЩЩЫSZЩHH\Ю[И
+ЬЭ€ЫЫ[][љ]TЬЭ
+HO€В€Y€
+ќ\ЮTЬЭ
+H™]\›ЋВ€Щ]ќ\ЮTЬЭ
+ЬЭљY
+NВ€ЫЫњЭ™^ZЩYH\ЬЭљ\УZЩYВ€ЫЫњЭЬ[Z\ЭXИH
+][\О€ЫЫ[][љ]TЬЭЧJHO€][\Л›X\
+
+][JHO€][KљYOOHЬЭљY€ИИ‹‹љ][K\УZЩY€™^ZЩYZЩ\РЫЭ[ќ€X]›X^
+][K›ZЩ\РЫЭ[ќ
+И
+™^ZЩYИH€LJJHH€][JNВ€Щ]ЬЭКЬ[Z\ЭXКNВ€Щ]Ы\КЬ[Z\ЭXКNВ€ћHВ€ЫЫњЭ™\Э[H™^ZЩYИ]ШZ]ZЩPЫЫ[][љ]TЬЭ
+ЬЭљY
+H€]ШZ][›ZЩPЫЫ[][љ]TЬЭ
+ЬЭљY
+NВ€ЫЫњЭ\T™\Э[H
+][\О€ЫЫ[][љ]TЬЭЧJHO€][\Л›X\
+
+][JHO€][KљYOOHЬЭљYИИ‹‹љ][K‹‹њ™\Э[H€][JNВ€Щ]ЬЭК\T™\Э[
+NВ€Щ]Ы\К\T™\Э[
+NВ€HШ]Ъ
+\њ›ЬЉHВ€ЫЫњЭ›ЫXЪИH
+][\О€ЫЫ[][љ]TЬЭЧJHO€][\Л›X\
+
+][JHO€][KљYOOHЬЭљY€ИИ‹‹љ][K\УZЩY€ЬЭљ\УZЩYZЩ\РЫЭ[ќ€ЬЭ›ZЩ\РЫЭ[ќH€][JNВ€Щ]ЬЭК›ЫXЪКNВ€Щ]Ы\К›ЫXЪКNВ€ЪЭУШШ[^™Y[\ќ
+	Ц]ЫZЙЛ\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	У^ZИ[ш &Z[XYIКNВ€Hљ[[HИЩ]ќ\ЮTЬЭ
+ќ[
+NИB€NВ‚€ЫЫњЭЩЩЫTШ]™PЫ\H\Ю[И
+Ы\€ЫЫ[][љ]TЬЭ
+HO€В€Y€
+ќ\ЮTШ]™JH™]\›ЋВ€Щ]ќ\ЮTШ]™JЫ\љY
+NВ€ЫЫњЭ™^Ш]™YHXЫ\љ\ФШ]™YВ€ЫЫњЭ\]HH
+][\О€ЫЫ[][љ]TЬЭЧJHO€][\Л›X\
+
+][JHO€][KљYOOHЫ\љYИИ‹‹љ][K\ФШ]™Y€™^Ш]™YH€][JNВ€Щ]Ы\К\]JNВ€Щ]ЬЭК\]JNВ€ћHВ€Y€
+™^Ш]™Y
+H]ШZ]Ш]™PЫЫ[][љ]PЫ\
+Ы\љY
+NВ€[ЩH]ШZ][њШ]™PЫЫ[][љ]PЫ\
+Ы\љY
+NВ€HШ]Ъ
+\њ›ЬЉHВ€ЫЫњЭ›ЫXЪИH
+][\О€ЫЫ[][љ]TЬЭЧJHO€][\Л›X\
+
+][JHO€][KљYOOHЫ\љYИИ‹‹љ][K\ФШ]™Y€Ы\љ\ФШ]™YH€][JNВ€Щ]Ы\К›ЫXЪКNВ€Щ]ЬЭК›ЫXЪКNВ€ЪЭУШШ[^™Y[\ќ
+	ФШ\[\Ъ	Л\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	У]љHШ\[[›XYIКNВ€Hљ[[HИЩ]ќ\ЮTШ]™Jќ[
+NИB€NВ‚€ЫЫњЭЬ[ђЫЫ[Y[ќИH\Ю[И
+ЬЭY€Эљ[™КHO€В€Y€
+^[™YЬЭOOHЬЭY
+HИЩ]^[™YЬЭ
+ќ[
+NИ™]\›ЋИB€Щ]^[™YЬЭ
+ЬЭY
+NВ€ћHВ€ЫЫњЭШYYH]ШZ]Щ]ЫЫ[][љ]PЫЫ[Y[ќКЬЭY
+NВ€Щ]ЫЫ[Y[ќК
+Э\њ™[ќ
+HO€
+И‹‹Э\њ™[ќЬЬЭYN€ШYYJJNВ€HШ]Ъ
+\њ›ЬЉHИЪЭУШШ[^™Y[\ќ
+	Т^›Ъ\‰Л\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	Т^›Ъ\€]ZЫ[›XYIКNИB€NВ‚€ЫЫњЭЬ[ђЫ\ЫЫ[Y[ќИH\Ю[И
+ЬЭY€Эљ[™КHO€В€Щ]^[™YЬЭ
+ЬЭY
+NВ€Щ]™\Z[™ХКќ[
+NВ€Щ]ЫЫ[Y[ќУШY[™ТY
+ЬЭY
+NВ€ћHВ€ЫЫњЭШYYH]ШZ]Щ]ЫЫ[][љ]PЫЫ[Y[ќКЬЭY
+NВ€Щ]ЫЫ[Y[ќК
+Э\њ™[ќ
+HO€
+И‹‹Э\њ™[ќЬЬЭYN€ШYYJJNВ€HШ]Ъ
+\њ›ЬЉHВ€ЪЭУШШ[^™Y[\ќ
+	Т^›Ъ\‰Л\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	Т^›Ъ\€]ZЫ[›XYIКNВ€Hљ[[HИЩ]ЫЫ[Y[ќУШY[™ТY
+
+Э\њ™[ќ
+HO€Э\њ™[ќOOHЬЭYИќ[€Э\њ™[ќ
+NИB€NВ‚€ЫЫњЭЩ[™ЫЫ[Y[ќH\Ю[И
+ЬЭY€Эљ[™Л\™[ќYО€Эљ[™КHO€В€ЫЫњЭ^HЫЫ[Y[ќYќќљ[J
+NВ€Y€
+]^Щ[™[™РЫЫ[Y[ќ
+H™]\›ЋВ€Щ]Щ[™[™РЫЫ[Y[ќ
+ќYJNВ€ћHВ€ЫЫњЭЫЫ[Y[ќH]ШZ]YЫЫ[][љ]PЫЫ[Y[ќ
+ЬЭY^\™[ќY
+NВ€Щ]ЫЫ[Y[ќК
+Э\њ™[ќ
+HO€
+В€‹‹Э\њ™[ќ€ЬЬЭYN€\™[ќY€И
+Э\њ™[ќЬЬЭYHЧJK›X\
+
+][JHO€][KљYOOH\™[ќYИИ‹‹љ][K™\Y\О€Л‹‹Љ][Kњ™\Y\ИЧJKЫЫ[Y[ќK™\Y\РЫЭ[ќ€
+][Kњ™\Y\РЫЭ[ќ
+H
+ИHH€][JB€€Л‹‹ЉЭ\њ™[ќЬЬЭYHЧJKЫЫ[Y[ќK€JJNВ€ЫЫњЭ[Ь™[Y[ќH
+][\О€ЫЫ[][љ]TЬЭЧJHO€][\Л›X\
+
+][JHO€][KљYOOHЬЭYИИ‹‹љ][KЫЫ[Y[ќРЫЭ[ќ€][KЫЫ[Y[ќРЫЭ[ќ
+ИHH€][JNВ€Щ]ЬЭК[Ь™[Y[ќ
+NВ€Щ]Ы\К[Ь™[Y[ќ
+NВ€Щ]ЫЫ[Y[ќYќ
+	ЙКNВ€Щ]™\Z[™ХКќ[
+NВ€Y€
+\™[ќY
+HЩ]^[™Y™\Y\К
+Э\њ™[ќ
+HO€
+И‹‹Э\њ™[ќЬ\™[ќYN€ќYHJJNВ€HШ]Ъ
+\њ›ЬЉHИЪЭУШШ[^™Y[\ќ
+	Т^›Ъ]X›Ьљ[XYIЛ\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ФX^]H\љ[љX€Ыш &љ[™ЙКNИB€љ[[HИЩ]Щ[™[™РЫЫ[Y[ќ
+[ЩJNИB€NВ‚€ЫЫњЭЭ[\ИHXZЩTЭ[\КЛ\С\љКNВ€ЫЫњЭ™[™\”\њЫЫ€H
+\њЫЫЋ€ЫЫ[][љ]TЬЭЙШ]]Ь‰ЧJHO€
+€™\ЬШX›HЭ[O^ЬЭ[\Лњ\њЫЫџHЫ”™\ЬП^К
+HO€Ы•\Щ\”™\ЬК\њЫЫ‹ќ\Щ\›[YJ_O‚€Ь\њЫЫ‹]]\•\›€И[XYЩHЫЭ\ЩO^ЮИ\љN€\њЫЫ‹]]\•\›_HЭ[O^ЬЭ[\Л]]\џHП‚€€љY]ИЭ[O^ЬЭ[\Л]]\‘[XЪЯOЏШШ[^™Y^Э[O^ЬЭ[\Л]]\’[љ]X[OћЪ[љ]X[К\њЫЫ‹™\Ь^S[YJ_OУШШ[^™Y^ЏХљY]ПџB€љY]ИЭ[O^ЮИ›^€H_O‚€ШШ[^™Y^Э[O^ЬЭ[\Л›[Y_Hќ[X™\“Щ“[™\П^М_OћЬ\њЫЫ‹™\Ь^S[Y_OУШШ[^™Y^‚€ШШ[^™Y^Э[O^ЬЭ[\Лљ[™_OђЬ\њЫЫ‹ќ\Щ\›[Y_OУШШ[^™Y^‚€ХљY]П‚€Ф™\ЬШX›O‚€
+NВ‚€Y€
+XЭ]™TЩXЭ[Ы€OOH	Щ\Ъ›Ш\™	КHВ€™]\›€ЫЫ[][љ]Q\Ъ›Ш\™ШЬ™Y[‚€ЫђXЪП^ЫЫђXЪЯB€Ы‘Z[U\ЪЬП^ЫЫ‘Z[U\ЪЬЯB€Ы•]ЬЏ^ЫЫ•]ЬџB€Ы‘\ШЫЭ™\•\Щ\њП^ЫЫ‘\ШЫЭ™\•\Щ\њЯB€Ы“]љYШ]O^КЩXЭ[ЫЋ€ЫЫ[][љ]TЩXЭ[Ы’Щ^JHO€В€Y€
+ЩXЭ[Ы€OOH	ЫY\ЬШYЩ\ЙКHИЫ“Y\ЬШYЩ\К
+NИ™]\›ЋИB€Щ]XЭ]™TЩXЭ[ЫЉЩXЭ[ЫЉNВ€_B€ПЋВ€B€Y€
+XЭ]™TЩXЭ[Ы€OOH	ШЫЫ\]][ЫњЙКHВ€™]\›€ЫЫ[][љ]PЫЫ\]][ЫњФШЬ™Y[€ЫђXЪП^К
+HO€Щ]XЭ]™TЩXЭ[ЫЉ	Щ\Ъ›Ш\™	К_HПЋВ€B€Y€
+ЙЩЬ›Э\ЙЛ	Ь]Y\Э[ЫњЙЛ	ЫXњ\ћIЛ	ЬЬќ›Ы[ЙЛ	ЫY[ќЬњЙЛ	ЫX\]ЫњЙЧKљ[ЫY\КXЭ]™TЩXЭ[ЫЉJHВ€™]\›€ЫЫ[][љ]SX\›љ[™ТX”ШЬ™Y[€[љ]X[ЩXЭ[ЫЏ^ШXЭ]™TЩXЭ[Ы€\И	ЩЬ›Э\ЙИ	Ь]Y\Э[ЫњЙИ	ЫXњ\ћIИ	ЬЬќ›Ы[ЙИ	ЫY[ќЬњЙИ	ЫX\]ЫњЙЯHЫђXЪП^К
+HO€Щ]XЭ]™TЩXЭ[ЫЉ	Щ\Ъ›Ш\™	К_HЫ“]љYШ]O^ЬЩXЭ[Ы€O€ИY€
+ЩXЭ[Ы€OOH	ЪЫYIКHЩ]XЭ]™TЩXЭ[ЫЉ	Щ\Ъ›Ш\™	КNИ[ЩHY€
+ЩXЭ[Ы€OOH	ЫY\ЬШYЩ\ЙКHЫ“Y\ЬШYЩ\К
+NИ[ЩHЩ]XЭ]™TЩXЭ[ЫЉЩXЭ[ЫЉNИ_HПЋВ€B‚€™]\›€
+€љY]ИЭ[O^ЮИ›^€KXЪЩЬ›Э[™ЫЫЬЋ€XЭ]™TЩXЭ[Ы€OOH	ШЫ\ЙИИ	ИМLЊIИ€ЛXЪЩЬ›Э[™_O‚€ШXЭ]™TЩXЭ[Ы€OOH	Щ™YY	И	‰€XЭ]™TЩXЭ[Ы€OOH	ШЫ\ЙИИЫ›ЭЩ[П€€ќ[B€ШXЭ]™TЩXЭ[Ы€OOH	ШЫ\ЙИИ
+€ЫЫ[][љ]T™Y[С™YYЫ\П^ШЫ\ЯHШY[™П^ШЫ\УШY[™ЯH\њ›ЬЏ^ШЫ\С\њ›ЬџB€ЫђXЪП^К
+HO€Щ]XЭ]™TЩXЭ[ЫЉ	Щ\Ъ›Ш\™	К_HЫ•\ШY^К
+HO€›ЪYЪЫЬЩPЫ\
+
+_B€Ы”™]ћO^К
+HO€›ЪYШYЫ\К
+_H™Yњ™\Ъ[™П^Ь™Yњ™\Ъ[™ЯHЫ”™Yњ™\Ъ^К
+HO€ИЩ]™Yњ™\Ъ[™КќYJNИ›ЪYШYЫ\КќYJNИ_B€\У[Ь™O^ШЫ\Т\У[Ь™_HШY[™У[Ь™O^ШЫ\УШY[™У[Ь™_HЫ“ШY[Ь™O^К
+HO€›ЪYШY[Ь™PЫ\К
+_B€Ы“ZЩO^КЫ\
+HO€›ЪYЩЩЫSZЩJЫ\
+_HЫ”Ш]™O^КЫ\
+HO€›ЪYЩЩЫTШ]™PЫ\
+Ы\
+_HЫђЫЫ[Y[ќП^КY
+HO€›ЪYЬ[ђЫ\ЫЫ[Y[ќКY
+_HЭ™\›^SЬ[Џ^Р›ЫЫX[Љ^[™YЬЭ]Z^ђЫ\Ы\ЫЫ\ЬЩ\•љ\ЪX›J_B€Ы“Z[љU\Э^КЫ\
+HO€›ЪYЬ[ђЫ\]Z^ЉЫ\
+_HЫ•\Щ\”™\ЬП^ЫЫ•\Щ\”™\ЬЯHЫ‘[]SЭЫђЫ\^КЫ\
+HO€И›ЪY
+\Ю[И
+
+HO€ИћHИ]ШZ][]PЫЫ[][љ]TЬЭ
+Ы\љY
+NИЩ]Ы\К
+][\КHO€][\Л™љ[\Љ
+][JHO€][KљYOOHЫ\љY
+JNИЩ]ЬЭК
+][\КHO€][\Л™љ[\Љ
+][JHO€][KљYOOHЫ\љY
+JNИHШ]Ъ
+\њ›ЬЉHИЪЭУШШ[^™Y[\ќ
+	У]љHш &Ъ\љ[XYIЛ\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	ФX^]H\љ[љX€Ыш &љ[™ЙКNИHJJ
+NИ_HП‚€
+H€ШЬ›ЫљY]В€Э[O^ЬЭ[\ЛњШЬ™Y[џB€ЫЫќ[ќЫЫќZ[™\”Э[O^ЬЭ[\ЛЫЫќ[ќB€ЪЭЬХ™\ќXШ[ШЬ›Ы[™XШ]ЬЏ^Щ[Щ_B€Щ^X›Ш\™ЪЭ[\њЪ\Э\ПHљ[™Y‚€™Yњ™\ЪЫЫќ›Ы^П™Yњ™\ЪЫЫќ›Ы™Yњ™\Ъ[™П^Ь™Yњ™\Ъ[™ЯHЫ”™Yњ™\Ъ^К
+HO€ИЩ]™Yњ™\Ъ[™КќYJNИ›ЪYШY
+ќYJNИ_H[ќЫЫЬЏ^ШЛњљ[X\ћ_HПџB€‚€љY]ИЭ[O^ЬЭ[\ЛљXY\џO‚€™\ЬШX›HЫ”™\ЬП^К
+HO€Щ]XЭ]™TЩXЭ[ЫЉ	Щ\Ъ›Ш\™	К_HЭ[O^ЬЭ[\ЛљXЫЫђќ]ЫџOЏ[ЫљXЫЫњИ[YOH\њ›ЭЛXXЪИ€Ъ^™O^МЊ_HЫЫЬЏ^ШЛќ^HПЏФ™\ЬШX›O‚€љY]ИЭ[O^ЮИ›^€H_O‚€ШШ[^™Y^Э[O^ЬЭ[\Л™^YXњ›ЭЯO–‘SQS€УРТPSУШШ[^™Y^‚€ШШ[^™Y^Э[O^ЬЭ[\Лќ]_O“[ќOУШШ[^™Y^‚€ХљY]П‚€™\ЬШX›HЫ”™\ЬП^ЫЫ“Y\ЬШYЩ\ЯHЭ[O^ЬЭ[\Л›Y\ЬШYЩ\Рќ]ЫџHXШЩ\ЬЪXљ[]SX™[H–X\›\€Џ‚€[ЫљXЫЫњИ[YOHњ\\‹\[™K[Э][™H€Ъ^™O^МMЯHЫЫЬЏ^ШЛњљ[X\ћ_HП‚€Ф™\ЬШX›O‚€ХљY]П‚‚‚€ШЬ›ЫљY]ИЬљ^›Ыќ[ЪЭЬТЬљ^›Ыќ[ШЬ›Ы[™XШ]ЬЏ^Щ[Щ_HЫЫќ[ќЫЫќZ[™\”Э[O^ЬЭ[\ЛњЩXЭ[Ы•XњЯO‚€™\ЬШX›HЫ”™\ЬП^К
+HO€Щ]XЭ]™TЩXЭ[ЫЉ	Щ™YY	К_HЭ[O^ЦЬЭ[\ЛњЩXЭ[Ы•X‹XЭ]™TЩXЭ[Ы€OOH	Щ™YY	И	‰€Э[\ЛњЩXЭ[Ы•XђXЭ]™W_O‚€[ЫљXЫЫњИ[YOH›™]ЬЬ\\‹[Э][™H€Ъ^™O^МMџHЫЫЬЏ^ШXЭ]™TЩXЭ[Ы€OOH	Щ™YY	ИИ	ИС‘‘‘‘‘‰И€Лќ^]]YHП‚€ШШ[^™Y^Э[O^ЦЬЭ[\ЛњЩXЭ[Ы•X•^XЭ]™TЩXЭ[Ы€OOH	Щ™YY	И	‰€Э[\ЛњЩXЭ[Ы•X•^XЭ]™W_O“[ќOУШШ[^™Y^‚€Ф™\ЬШX›O‚€™\ЬШX›HЫ”™\ЬП^К
+HO€Щ]XЭ]™TЩXЭ[ЫЉ	ШЫ\ЙК_HЭ[O^ЬЭ[\ЛњЩXЭ[Ы•XџO‚€[ЫљXЫЫњИ[YOHњ^KXЪ\ЫK[Э][™H€Ъ^™O^МMЯHЫЫЬЏ^ШЛќ^]]YHП‚€ШШ[^™Y^Э[O^ЬЭ[\ЛњЩXЭ[Ы•X•^O“]љ[\ЏУШШ[^™Y^‚€Ф™\ЬШX›O‚€ФШЬ›ЫљY]П‚‚€ШXЭ]™TЩXЭ[Ы€OOH	Щ™YY	И	‰€‚€љY]ИЭ[O^ЬЭ[\ЛњЭЬћTЩXЭ[ЫџO‚€љY]ИЭ[O^ЬЭ[\ЛњЭЬћRXY[™ЯO‚€ШШ[^™Y^Э[O^ЬЭ[\Л™™YY]_O’ZЫЮX[\ЏУШШ[^™Y^‚€ШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџOЊЌЫШ]]›ЫZYHЫш &љ[YOУШШ[^™Y^‚€ХљY]П‚€ШЬ›ЫљY]ИЬљ^›Ыќ[ЪЭЬТЬљ^›Ыќ[ШЬ›Ы[™XШ]ЬЏ^Щ[Щ_HЫЫќ[ќЫЫќZ[™\”Э[O^ЬЭ[\ЛњЭЬћS\ЭO‚€™\ЬШX›HЭ[O^ЬЭ[\ЛњЭЬћR][_HЫ”™\ЬП^К
+HO€›ЪYX›\ЪЭЬћJ
+_H\ШX›Y^ЬЭЬћPќ\Ю_O‚€љY]ИЭ[O^ЦЬЭ[\ЛњЭЬћTљ[™ЛЭ[\ЛYЭЬћTљ[™Ч_O‚€ЬЭЬћPќ\ЮHИXЭ]љ]R[™XШ]Ь€ЫЫЬЏ^ШЛњљ[X\ћ_HП€€[ЫљXЫЫњИ[YOHY€Ъ^™O^МЋHЫЫЬЏ^ШЛњљ[X\ћ_HПџB€ХљY]П‚€ШШ[^™Y^Э[O^ЬЭ[\ЛњЭЬћS[Y_O’ZЫЮXH[ш &Ъ\ЪУШШ[^™Y^‚€Ф™\ЬШX›O‚€ЬЭЬљY\Л›X\
+
+ЭЬћJHO€
+€™\ЬШX›HЩ^O^ЬЭЬћKљYHЭ[O^ЬЭ[\ЛњЭЬћR][_HЫ”™\ЬП^К
+HO€›ЪYЬ[”ЭЬћJЭЬћJ_O‚€љY]ИЭ[O^ЦЬЭ[\ЛњЭЬћTљ[™ЛЭЬћKќљY]ЩYИЭ[\ЛњЭЬћTЩY[€€Э[\ЛњЭЬћU[њЩY[—_O‚€ЬЭЬћK]]Ь‹]]\•\›€И[XYЩHЫЭ\ЩO^ЮИ\љN€ЭЬћK]]Ь‹]]\•\›_HЭ[O^ЬЭ[\ЛњЭЬћP]]\џHП‚€€љY]ИЭ[O^ЬЭ[\ЛњЭЬћQ[XЪЯOЏШШ[^™Y^Э[O^ЬЭ[\Л]]\’[љ]X[OћЪ[љ]X[КЭЬћK]]Ь‹™\Ь^S[YJ_OУШШ[^™Y^ЏХљY]ПџB€ХљY]П‚€ШШ[^™Y^Э[O^ЬЭ[\ЛњЭЬћS[Y_Hќ[X™\“Щ“[™\П^М_OћЬЭЬћKљ\УЭЫ€И	ФЪ^‰И€ЭЬћK]]Ь‹ќ\Щ\›[Y_OУШШ[^™Y^‚€Ф™\ЬШX›O‚€
+J_B€ФШЬ›ЫљY]П‚€ХљY]П‚‚€љY]ИЭ[O^ЬЭ[\ЛЫЫ\ЬЩ\џO‚€љY]ИЭ[O^ЬЭ[\ЛЫЫ\ЬЩ\•ЬO‚€љY]ИЭ[O^ЬЭ[\ЛЫЫ\ЬЩ\ђ]]\џOЏ[ЫљXЫЫњИ[YOHњ\њЫЫ€€Ъ^™O^МNHЫЫЬЏ^ШЛњљ[X\ћ_HПЏХљY]П‚€^[њ]€[YO^ШЫЫќ[ќB€ЫђЪ[™ЩU^^ЬЩ]ЫЫќ[ќB€XЩZЫ\ЏH”ЬЭ[Юљ[™Л‹‹€‚€XЩZЫ\•^ЫЫЬЏ^ШЛќ^]]YB€][[[™B€X^[™Э^МЊB€Э[O^ЬЭ[\Лљ[њ]B€^[YЫ•™\ќXШ[HќЬ‚€П‚€ХљY]П‚€ЬЩ[XЭY[XYЩH	‰€
+€љY]ИЭ[O^ЬЭ[\Лљ[XYЩT™]љY]ХЬ\O‚€[XYЩHЫЭ\ЩO^ЮИ\љN€Щ[XЭY[XYЩKќ\љH_HЭ[O^ЬЭ[\Лљ[XYЩT™]љY]ЯHП‚€™\ЬШX›HЫ”™\ЬП^К
+HO€Щ]Щ[XЭY[XYЩJќ[
+_HЭ[O^ЬЭ[\Лњ™[[Э™R[XYЩ_O‚€[ЫљXЫЫњИ[YOHЫЬЩH€Ъ^™O^МMЯHЫЫЬЏH€С‘‘‘‘‘€€П‚€Ф™\ЬШX›O‚€ХљY]П‚€
+_B€љY]ИЭ[O^ЬЭ[\ЛЫЫ\ЬЩ\ђ›ЭЫ_O‚€љY]ИЭ[O^ЬЭ[\ЛЫЫ\ЬЩ\•ЫЫЯO‚€™\ЬШX›HЫ”™\ЬП^Ш\Ю[И
+
+HO€В€ћHИЫЫњЭ\ЬЩ]H]ШZ]XЪТ[XYЩJ
+NИY€
+\ЬЩ]
+HЩ]Щ[XЭY[XYЩJ\ЬЩ]
+NИB€Ш]Ъ
+\њ›ЬЉHИЪЭУШШ[^™Y[\ќ
+	Ф\ЫIЛ\њ›Ь€[њЭ[Щ[Щ€\њ›Ь€И\њ›Ь‹›Y\ЬШYЩH€	Ф\ЫH[›[›XYIКNИB€_HЭ[O^ЬЭ[\Л]XЪќ]ЫџO‚€[ЫљXЫЫњИ[YOHљ[XYЩK[Э][™H€Ъ^™O^МMЯHЫЫЬЏ^ШЛњљ[X\ћ_HП‚€ШШ[^™Y^Э[O^ЬЭ[\Л]XЪ^O”\ЫOУШШ[^™Y^‚€Ф™\ЬШX›O‚€ШШ[^™Y^Э[O^ЬЭ[\ЛЫЭ[ќ\џOћШЫЫќ[ќ›[™ЭKМЊУШШ[^™Y^‚€ХљY]П‚€™\ЬШX›H\ШX›Y^КXЫЫќ[ќќљ[J
+H	‰€\Щ[XЭY[XYЩJHЬЭ[™ЯHЫ”™\ЬП^К
+HO€›ЪYX›\Ъ
+
+_HЭ[O^ЦЬЭ[\ЛњX›\Ъќ]Ы‹
+
+XЫЫќ[ќќљ[J
+H	‰€\Щ[XЭY[XYЩJHЬЭ[™КH	‰€ИЬXЪ]N€ЌHW_O‚€ЬЬЭ[™ИИXЭ]љ]R[™XШ]Ь€Ъ^™OHњЫX[€ЫЫЬЏH€С‘‘‘‘‘€€П€€[ЫљXЫЫњИ[YOHњ\\‹\[™H€Ъ^™O^МM_HЫЫЬЏH€С‘‘‘‘‘€€ПџB€ШШ[^™Y^Э[O^ЬЭ[\ЛњX›\Ъ^O’›Ю[\ЪУШШ[^™Y^‚€Ф™\ЬШX›O‚€ХљY]П‚€ХљY]П‚‚€љY]ИЭ[O^ЬЭ[\Л™™YYXY[™ЯO‚€ШШ[^™Y^Э[O^ЬЭ[\Л™™YY]_O“[ќOУШШ[^™Y^‚€ШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџO”Ыш &™ЩЪHЬЭ\ЏУШШ[^™Y^‚€ХљY]П‚‚€ЫШY[™ИИXЭ]љ]R[™XШ]Ь€Ъ^™OH›\™ЩH€ЫЫЬЏ^ШЛњљ[X\ћ_HЭ[O^ЮИX\™Ъ[•Ь€М€_HП€€™YY\њ›Ь€ИљY]ИЭ[O^ЬЭ[\Л™[\_OЏ[ЫљXЫЫњИ[YOHЫЭY[Щ™›[™K[Э][™H€Ъ^™O^ММHЫЫЬЏ^ШЛњљ[X\ћ_KПЏШШ[^™Y^Э[O^ЬЭ[\Л™[\U]_O“[ќH]ZЫ[›XYOУШШ[^™Y^ЏШШ[^™Y^Э[O^ЬЭ[\Л™[\U^O’[ќ\›™]љHZЬЪ\љX‹X^]H\љ[љX€Ыш &љ[™ЛЏУШШ[^™Y^Џ™\ЬШX›HЫ”™\ЬП^К
+OOќ›ЪYШY
+
+_HЭ[O^ЬЭ[\Л™[\Pќ]ЫџOЏШШ[^™Y^Э[O^ЬЭ[\Л™[\Pќ]Ы•^O”X^]H\љ[љ\ЪУШШ[^™Y^ЏФ™\ЬШX›OЏХљY]П€€ЬЭЛ›X\
+
+ЬЭ
+HO€
+€љY]ИЩ^O^ЬЬЭљYHЭ[O^ЬЭ[\ЛњЬЭO‚€љY]ИЭ[O^ЬЭ[\ЛњЬЭXY\џO‚€Ь™[™\”\њЫЫЉЬЭ]]ЬЉ_B€љY]ИЭ[O^ЮИ›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€_OЏШШ[^™Y^Э[O^ЬЭ[\Лќ[Y_OћЭ[YPYЫКЬЭЬ™X]Y]
+_OУШШ[^™Y^ћЬЬЭљ\УЭЫ€И™\ЬШX›HЫ”™\ЬП^К
+HO€Ь[”ЬЭXЭ[ЫњКЬЭ
+_H]ЫЬ^МLHXШЩ\ЬЪXљ[]SX™[H”ЬЭЫЮ›[X[\љHЏЏ[ЫљXЫЫњИ[YOH™[\Ъ\ЛZЬљ^›Ыќ[€Ъ^™O^МЊHЫЫЬЏ^ШЛќ^]]YHПЏФ™\ЬШX›O€€ќ[OХљY]П‚€ХљY]П‚€ЬЬЭЫЫќ[ќИШШ[^™Y^ќ[X™\“Щ“[™\П^Н_HЭ[O^ЬЭ[\ЛњЬЭЫЫќ[ќOћЬЬЭЫЫќ[ќOУШШ[^™Y^€€ќ[B€ЬЬЭ›YYXU\›И
+ЬЭ›YYXU\OЛњЭ\ќХЪ]
+	ЭљY[ЛЙКHИЫЫ[][љ]PЫ\љY[И\љO^ЬЬЭ›YYXU\›HП€€[XYЩHЫЭ\ЩO^ЮИ\љN€ЬЭ›YYXU\›_HЭ[O^ЬЭ[\ЛњЬЭ[XYЩ_H™\Ъ^™S[ЩOHЫЭ™\€€ПЉH€ќ[B€љY]ИЭ[O^ЬЭ[\ЛњЬЭXЭ[ЫњЯO‚€™\ЬШX›HЭ[O^ЬЭ[\ЛXЭ[ЫџHЫ”™\ЬП^К
+HO€›ЪYЩЩЫSZЩJЬЭ
+_H\ШX›Y^Шќ\ЮTЬЭOOHЬЭљYO‚€[ЫљXЫЫњИ[YO^ЬЬЭљ\УZЩYИ	ЪX\ќ	И€	ЪX\ќ[Э][™IЯHЪ^™O^МN_HЫЫЬЏ^ЬЬЭљ\УZЩYИ	ИСЊPЋ‰И€Лќ^]]YHП‚€ШШ[^™Y^Э[O^ЦЬЭ[\ЛXЭ[Ы•^ЬЭљ\УZЩY	‰€ИЫЫЬЋ€	ИСЊPЋ‰ИW_OћЬЬЭ›ZЩ\РЫЭ[ќOУШШ[^™Y^‚€Ф™\ЬШX›O‚€™\ЬШX›HЭ[O^ЬЭ[\ЛXЭ[ЫџHЫ”™\ЬП^К
+HO€›ЪYЬ[ђЫЫ[Y[ќКЬЭљY
+_O‚€[ЫљXЫЫњИ[YOHЪ]ќX›K[Э][™H€Ъ^™O^МNHЫЫЬЏ^ШЛќ^]]YHП‚€ШШ[^™Y^Э[O^ЬЭ[\ЛXЭ[Ы•^OћЬЬЭЫЫ[Y[ќРЫЭ[ќH^›ЪУШШ[^™Y^‚€Ф™\ЬШX›O‚€љY]ИЭ[O^ЮИ›^€H_HП‚€ЬЬЭљ\УЭЫ€	‰€ШШ[^™Y^Э[O^ЬЭ[\Л›ЭЫ“X™[O”ТV“’S‘ИФХS‘ТVЏУШШ[^™Y^џB€ХљY]П‚€Щ^[™YЬЭOOHЬЭљY	‰€
+€љY]ИЭ[O^ЬЭ[\ЛЫЫ[Y[ќЯO‚€КЫЫ[Y[ќЦЬЬЭљYHЧJK›X\
+
+ЫЫ[Y[ќ
+HO€
+€љY]ИЩ^O^ШЫЫ[Y[ќљYHЭ[O^ЬЭ[\ЛЫЫ[Y[ќO‚€ШШ[^™Y^Э[O^ЬЭ[\ЛЫЫ[Y[ќ]]ЬџOђШЫЫ[Y[ќ]]Ь‹ќ\Щ\›[Y_OУШШ[^™Y^‚€ШШ[^™Y^ќ[X™\“Щ“[™\П^МџHЭ[O^ЬЭ[\ЛЫЫ[Y[ќ^OћШЫЫ[Y[ќЫЫќ[ќOУШШ[^™Y^‚€ХљY]П‚€
+J_B€КЫЫ[Y[ќЦЬЬЭљYHЧJK›[™ЭOOH	‰€ШШ[^™Y^Э[O^ЬЭ[\Л››РЫЫ[Y[ќЯO’Юљ\ЪH^›Ъ[ш &K€љ\љ[ЪH›ш &X€[Юљ[™ЛЏУШШ[^™Y^џB€љY]ИЭ[O^ЬЭ[\ЛЫЫ[Y[ќЫЫ\ЬЩ\џO‚€^[њ][YO^ШЫЫ[Y[ќYќHЫђЪ[™ЩU^^ЬЩ]ЫЫ[Y[ќYќHXЩZЫ\ЏH’^›Ъ[Юљ[™Л‹‹€€XЩZЫ\•^ЫЫЬЏ^ШЛќ^]]YHЭ[O^ЬЭ[\ЛЫЫ[Y[ќ[њ]HX^[™Э^МLHП‚€™\ЬШX›HЫ”™\ЬП^К
+HO€›ЪYЩ[™ЫЫ[Y[ќ
+ЬЭљY
+_H\ШX›Y^ИXЫЫ[Y[ќYќќљ[J
+HЩ[™[™РЫЫ[Y[ќHЭ[O^ЬЭ[\ЛЫЫ[Y[ќЩ[™O‚€[ЫљXЫЫњИ[YOHњЩ[™€Ъ^™O^МMџHЫЫЬЏH€С‘‘‘‘‘€€П‚€Ф™\ЬШX›O‚€ХљY]П‚€ХљY]П‚€
+_B€ХљY]П‚€
+J_B‚€И[ШY[™И	‰€ЬЭЛ›[™ЭOOH	‰€
+€љY]ИЭ[O^ЬЭ[\Л™[\_O‚€[ЫљXЫЫњИ[YOHЪ]ќX›\Л[Э][™H€Ъ^™O^МНHЫЫЬЏ^ШЛњљ[X\ћ_HП‚€ШШ[^™Y^Э[O^ЬЭ[\Л™[\U]_O“[ќHЮљ\ЪH›ш &ЪУШШ[^™Y^‚€ШШ[^™Y^Э[O^ЬЭ[\Л™[\U^Oђљ\љ[ЪHЬЭљHЪ^€[Юљ[™И[ЪЪHX[™ЪHљ[[YЫ›\›љHЬ[™ЛЏУШШ[^™Y^‚€™\ЬШX›HЫ”™\ЬП^ЫЫ‘\ШЫЭ™\•\Щ\њЯHЭ[O^ЬЭ[\Л™[\Pќ]ЫџOЏШШ[^™Y^Э[O^ЬЭ[\Л™[\Pќ]Ы•^O“Щ[[\›љHЬ\ЪУШШ[^™Y^ЏФ™\ЬШX›O‚€ХљY]П‚€
+_B€ПџB‚‚€ФШЬ›ЫљY]ПџB€ШXЭ]™TЩXЭ[Ы€OOH	ШЫ\ЙИ	‰€ЫЫ[][љ]P›ЭЫS]љYШ][Ы€XЭ]™O^ШXЭ]™TЩXЭ[ЫџHЫ“]љYШ]O^ЬЩXЭ[Ы€O€ИY€
+ЩXЭ[Ы€OOH	ЪЫYIКHЩ]XЭ]™TЩXЭ[ЫЉ	Щ\Ъ›Ш\™	КNИ[ЩHY€
+ЩXЭ[Ы€OOH	ЫY\ЬШYЩ\ЙКHЫ“Y\ЬШYЩ\К
+NИ[ЩHЩ]XЭ]™TЩXЭ[ЫЉЩXЭ[ЫЉNИ_HПџB‚€[Щ[љ\ЪX›O^Р›ЫЫX[ЉY][™ФЬЭ
+_H[њЬ\™[ќ[љ[X][Ы•\OHњЫYH€Ы”™\]Y\ЭЫЬЩO^К
+HO€Щ]Y][™ФЬЭ
+ќ[
+_O‚€љY]ИЭ[O^ЮИ›^€KXЪЩЬ›Э[™ЫЫЬЋ€	Ь™ШJЌЊЉIЛќ\ЭYћPЫЫќ[ќ€	Щ›^Y[™	И_O‚€љY]ИЭ[O^ЮИXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЬYќY]\О€Ќ›Ь™\•ЬљYЪY]\О€ЌY[™О€ЊY[™Р›ЭЫN€НШ\€M_O‚€љY]ИЭ[O^ЮИ›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ЬЬXЩKX™]ЩY[‰И_OЏШШ[^™Y^Э[O^ЮИЫЫЬЋ€Лќ^›ЫќЪ^™N€N›ЫќЩZYЪ€	ОL	И_O”ЬЭљHZљ\›\ЪУШШ[^™Y^Џ™\ЬШX›HЫ”™\ЬП^К
+HO€Щ]Y][™ФЬЭ
+ќ[
+_OЏ[ЫљXЫЫњИ[YOHЫЬЩH€Ъ^™O^МЊЯHЫЫЬЏ^ШЛќ^HПЏФ™\ЬШX›OЏХљY]П‚€^[њ][YO^ЩY]ЫЫќ[ќHЫђЪ[™ЩU^^ЬЩ]Y]ЫЫќ[ќH][[[™HX^[™Э^МЊHXЩZЫ\ЏH”ЬЭX]љK‹‹€€XЩZЫ\•^ЫЫЬЏ^ШЛќ^]]YHЭ[O^ЮИZ[’ZYЪ€LЊX^ZYЪ€ЊЊЫЫЬЋ€Лќ^XЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩQ[]]Y›Ь™\”Y]\О€MY[™О€LЛ^[YЫ•™\ќXШ[€	ЭЬ	И_HП‚€™\ЬШX›H\ШX›Y^ЬШ]љ[™ФЬЭY]HЫ”™\ЬП^К
+HO€›ЪYШ]™TЬЭY]
+
+_HЭ[O^ЮИZ[’ZYЪ€‹›Ь™\”Y]\О€MXЪЩЬ›Э[™ЫЫЬЋ€Лњљ[X\ћK[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰И_OћЬШ]љ[™ФЬЭY]ИXЭ]љ]R[™XШ]Ь€ЫЫЬЏH€С‘‘‘‘‘€€П€€ШШ[^™Y^Э[O^ЮИЫЫЬЋ€	ИС‘‘‘‘‘‰Л›ЫќЩZYЪ€	ОL	И_O”Ш\[\ЪУШШ[^™Y^џOФ™\ЬШX›O‚€ХљY]П‚€ХљY]П‚€У[Щ[‚‚€[Щ[љ\ЪX›O^ШЫ\ЫЫ\ЬЩ\•љ\ЪX›_H[њЬ\™[ќ[љ[X][Ы•\OHњЫYH€Ы”™\]Y\ЭЫЬЩO^К
+HO€ИY€
+XЫ\ќ\ЮJHЩ]Ы\ЫЫ\ЬЩ\•љ\ЪX›J[ЩJNИ_O‚€љY]ИЭ[O^ЮЩ›^ЊKXЪЩЬ›Э[™ЫЫЬЋ‰Ь™ШJK‹L‹ЌО
+IЛќ\ЭYћPЫЫќ[ќ‰Щ›^Y[™	Я_O‚€ШЬ›ЫљY]ИЭ[O^ЮШXЪЩЬ›Э[™ЫЫЬЋЛњЭ\™XЩK›Ь™\•ЬYќY]\ОЊЌ›Ь™\•ЬљYЪY]\ОЊЌX^ZYЪ‰ОL	IЯ_HЫЫќ[ќЫЫќZ[™\”Э[O^ЮЬY[™ОЊЊШ\ЊLџ_HЩ^X›Ш\™ЪЭ[\њЪ\Э\ПHљ[™YЏ‚€љY]ИЭ[O^ЮЩ›^\™XЭ[ЫЋ‰Ь›ЭЙЛ[YЫ’][\О‰ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ‰ЬЬXЩKX™]ЩY[‰Я_OЏШШ[^™Y^Э[O^ЬЭ[\Л™™YY]_O–X[™ЪH]љOУШШ[^™Y^Џ™\ЬШX›HЫ”™\ЬП^К
+HO€ИY€
+XЫ\ќ\ЮJHЩ]Ы\ЫЫ\ЬЩ\•љ\ЪX›J[ЩJNИ_H\ШX›Y^ШЫ\ќ\Ю_OЏ[ЫљXЫЫњИ[YOHЫЬЩH€Ъ^™O^МЊЯHЫЫЬЏ^ШЛќ^KПЏФ™\ЬШX›OЏХљY]П‚€ЬЩ[XЭYЫ\ИљY]ИЭ[O^ЬЭ[\ЛњЩ[XЭYЫ\Ш\™OЏ[ЫљXЫЫњИ[YOHќљY[ШШ[H€Ъ^™O^МЊџHЫЫЬЏ^ШЛњљ[X\ћ_KПЏљY]ИЭ[O^ЮЩ›^Њ__OЏШШ[^™Y^Э[O^ЬЭ[\ЛњЩ[XЭYЫ\[Y_Hќ[X™\“Щ“[™\П^М_OћЬЩ[XЭYЫ\™љ[S[YH	Х[›[™Ш[€љY[ЙЯOУШШ[^™Y^ЏШШ[^™Y^Э[O^ЬЭ[\ЛњЩ[XЭYЫ\Y]_OћЬЩ[XЭYЫ\™љ[TЪ^™HИ	КЩ[XЭYЫ\™љ[TЪ^™KКLЌ
+ЊLЌ
+JKќСљ^Y
+J_HP€	ХљY[ЙЯH0­ИЬЩ[XЭYЫ\™\][Ы€И	УX]њ›Э[™
+Щ[XЭYЫ\™\][Ы‹МL
+_HЫЫљ^XX€	ОLЫЫљ^XYШXЪIЯOУШШ[^™Y^ЏХљY]ПЏ™\ЬШX›HЫ”™\ЬП^К
+HO€ИY€
+XЫ\ќ\ЮJHИЩ]Щ[XЭYЫ\
+ќ[
+NИЩ]Ы\\ШY\њ›ЬЉ	ЙКNИH_H\ШX›Y^ШЫ\ќ\Ю_OЏ[ЫљXЫЫњИ[YOHЫЬЩKXЪ\ЫH€Ъ^™O^МЊHЫЫЬЏ^ШЛќ^]]YKПЏФ™\ЬШX›OЏХљY]П€€™\ЬШX›HЫ”™\ЬП^К
+HO€›ЪYЪЫЬЩPЫ\
+
+_H\ШX›Y^ШЫ\ќ\Ю_HЭ[O^ЬЭ[\ЛЪЫЬЩPЫ\ќ]ЫџOЏ[ЫљXЫЫњИ[YOHќљY[ШШ[K[Э][™H€Ъ^™O^МЊHЫЫЬЏ^ШЛњљ[X\ћ_KПЏШШ[^™Y^Э[O^ЬЭ[\ЛЪЫЬЩPЫ\^O‘Ш[\™^XY[€љY[И[›\ЪУШШ[^™Y^ЏФ™\ЬШX›OџB€љY]ИЭ[O^ЮЩШ\Ќџ_OЏШШ[^™Y^Э[O^ЬЭ[\ЛЫ\љY[X™[O•љY[И^›ЪH
+^^[Ьљ^JOУШШ[^™Y^Џ^[њ][YO^ШЫ\Ш\[ЫџHЫђЪ[™ЩU^^ЬЩ]Ы\Ш\[ЫџHXЩZЫ\ЏH•љY[Ы™Ъ^€\ZYH[Юљ[™Л‹‹€€XЩZЫ\•^ЫЫЬЏ^ШЛќ^]]YHЭ[O^ЬЭ[\ЛЫ\Ш\[Ы’[њ]HX^[™Э^МЊH][[[™KПЏШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџOћШЫ\Ш\[Ы‹›[™ЭKМЊ™[ЪH0­ИќHX]€љY[ИЬЭYHЫш &љ[YKЏУШШ[^™Y^ЏХљY]П‚€ШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџO“X]ћќOУШШ[^™Y^‚€ШЬ›ЫљY]ИЬљ^›Ыќ[ЪЭЬТЬљ^›Ыќ[ШЬ›Ы[™XШ]ЬЏ^Щ[Щ_HЫЫќ[ќЫЫќZ[™\”Э[O^ЮЩШ\Ќџ_OћЦЙУX][X]ZШIЛ	Сљ^љZШIЛ	Т[™›Ь›X]ZШIЛ	ТЪ[^[ЙЛ	Рљ[ЫЩЪ^XIЛ	Х\љ^	Л	Х[ш &™Ш[љ\Ъ	Л	Р›ЬЪXIЧK›X\
+ЭXљ™XЭOЏ™\ЬШX›HЩ^O^ЬЭXљ™XЭHЫ”™\ЬП^К
+OOњЩ]Ы\ЭXљ™XЭ
+ЭXљ™XЭ
+_HЭ[O^ЮЬY[™ТЬљ^›Ыќ[ЊLKY[™Х™\ќXШ[Ћ›Ь™\”Y]\ОЊM‹XЪЩЬ›Э[™ЫЫЬЋЫ\ЭXљ™XЭOO\ЭXљ™XЭШЛњљ[X\ћNЛXЪЩЬ›Э[™_OЏШШ[^™Y^Э[O^ЮЩ›ЫќЪ^™NЊLK›ЫќЩZYЪ‰О	ЛЫЫЬЋЫ\ЭXљ™XЭOO\ЭXљ™XЭЙИЩ™™‰ОЛќ^]]Y_OћЬЭXљ™XЭOУШШ[^™Y^ЏФ™\ЬШX›OЉ_OФШЬ›ЫљY]П‚€ШЫ\ќ\ЮHИљY]ИЭ[O^ЬЭ[\Лќ\ШY›ЩЬ™\ЬРШ\™OЏљY]ИЭ[O^ЬЭ[\Лќ\ШY›ЩЬ™\ЬТXY\џOЏљY]ИЭ[O^ЮЩ›^ЊK›^\™XЭ[ЫЋ‰Ь›ЭЙЛ[YЫ’][\О‰ШЩ[ќ\‰ЛШ\Ћ_OЏXЭ]љ]R[™XШ]Ь€Ъ^™OHњЫX[€ЫЫЬЏ^ШЛњљ[X\ћ_KПЏШШ[^™Y^Э[O^ЬЭ[\Лќ\ШY›ЩЬ™\ЬХ]_OћШЫ\\ШYЭYЩH	Ц]ZЫ\Ъ›ЬЪ[™K‹‹‰ЯOУШШ[^™Y^ЏХљY]ПЏШШ[^™Y^Э[O^ЬЭ[\Лќ\ШY›ЩЬ™\ЬФ\Щ[ќOћШЫ\\ШY›ЩЬ™\ЬИПИIOУШШ[^™Y^ЏХљY]ПЏљY]ИЭ[O^ЬЭ[\Лќ\ШY›ЩЬ™\ЬХXЪЯOЏљY]ИЭ[O^ЦЬЭ[\Лќ\ШY›ЩЬ™\ЬСљ[ЭЪY	ШЫ\\ШY›ЩЬ™\ЬИПИIXW_HПЏХљY]ПЏШШ[^™Y^Э[O^ЬЭ[\Лќ\ШY›ЩЬ™\ЬТ[ќOћКЫ\\ШY›ЩЬ™\ЬИПИ
+HЏHNHИ	С^[Щ\ќ™\™HZЬЪ\љ[[ЬYHH]љH›Ю[[›[ЬYK€Ю[[љH[ЬX[™Л‰И€	ХљY[И]ZЫ[›[ЬYK€]ZЫ\ЪYШYЭ[ЪHЪHЮ[[љHШЪ\H[Ы\љ[™Л‰ЯOУШШ[^™Y^ЏХљY]П€€ќ[B€ШЫ\\ШY\њ›Ь€ИљY]ИЭ[O^ЬЭ[\Лќ\ШY\њ›ЬђШ\™OЏ[ЫљXЫЫњИ[YOH[\ќXЪ\ЫK[Э][™H€Ъ^™O^МЊHЫЫЬЏH€СLђЌђ€‹ПЏљY]ИЭ[O^ЮЩ›^ЊKШ\ЊЯ_OЏШШ[^™Y^Э[O^ЬЭ[\Лќ\ШY\њ›Ь•]_O•љY[И]ZЫ[›XYOУШШ[^™Y^ЏШШ[^™Y^Э[O^ЬЭ[\Лќ\ШY\њ›Ь•^OћШЫ\\ШY\њ›ЬџOУШШ[^™Y^ЏХљY]ПЏХљY]П€€ќ[B€™\ЬШX›HЫ”™\ЬП^К
+HO€›ЪYX›\ЪЫ\
+
+_H\ШX›Y^ШЫ\ќ\ЮH\Щ[XЭYЫ\HЭ[O^ЦЬЭ[\ЛњX›\ЪЫ\ќ]Ы‹
+\Щ[XЭYЫ\Ы\ќ\ЮJI‰ћЫЬXЪ]NЊЌM_W_OћШЫ\ќ\ЮOПXЭ]љ]R[™XШ]Ь€ЫЫЬЏH€Щ™™€‹ПЋЏ[ЫљXЫЫњИ[YOHЫЭY]\ШY[Э][™H€Ъ^™O^МNHЫЫЬЏH€Щ™™€‹ПџOШШ[^™Y^Э[O^ЬЭ[\ЛњX›\ЪЫ\ќ]Ы•^OћШЫ\ќ\ЮOЙЦ]ZЫ[›[ЬYK‹‹‰ОЫ\\ШY\њ›ЬЏЙФX^]H\љ[љ\Ъ	О‰ХљY[ЫљH]ZЫ\ЪH›Ю[\Ъ	ЯOУШШ[^™Y^ЏФ™\ЬШX›O‚€ШШ[^™Y^Э[O^ЬЭ[\ЛЫ\ЭZY[Щ_O“T
+ЊЌЌ
+H]њЪ^XH][YH0­ИSХ€HСP“H[HXXќ[Z[[YH0­ИLЫЫљ^XYШXЪH0­ИМP€ШXЪKЏУШШ[^™Y^‚€ФШЬ›ЫљY]П‚€ХљY]П‚€У[Щ[‚‚€[Щ[љ\ЪX›O^Р›ЫЫX[ЉЩ[XЭYЭЬћJ_H[њЬ\™[ќ[љ[X][Ы•\OH™YH€Ы”™\]Y\ЭЫЬЩO^К
+HO€Щ]Щ[XЭYЭЬћJќ[
+_O‚€ЬЩ[XЭYЭЬћH	‰€
+€љY]ИЭ[O^ЬЭ[\ЛњЭЬћUљY]Щ\џO‚€[XYЩHЫЭ\ЩO^ЮИ\љN€Щ[XЭYЭЬћK›YYXU\›_HЭ[O^ЬЭ[\ЛњЭЬћUљY]Щ\’[XYЩ_H™\Ъ^™S[ЩOHЫЫќZ[€€П‚€љY]ИЭ[O^ЬЭ[\ЛњЭЬћUљY]Щ\•ЬO‚€љY]ИЭ[O^ЬЭ[\ЛњЭЬћUљY]Щ\”\њЫЫџO‚€ЬЩ[XЭYЭЬћK]]Ь‹]]\•\›€И[XYЩHЫЭ\ЩO^ЮИ\љN€Щ[XЭYЭЬћK]]Ь‹]]\•\›_HЭ[O^ЬЭ[\ЛњЭЬћUљY]Щ\ђ]]\џHП‚€€љY]ИЭ[O^ЬЭ[\ЛњЭЬћUљY]Щ\ђ]]\‘[XЪЯOЏШШ[^™Y^Э[O^ЬЭ[\ЛњЭЬћUљY]Щ\’[љ]X[OћЪ[љ]X[КЩ[XЭYЭЬћK]]Ь‹™\Ь^S[YJ_OУШШ[^™Y^ЏХљY]ПџB€љY]П‚€ШШ[^™Y^Э[O^ЬЭ[\ЛњЭЬћUљY]Щ\“[Y_OћЬЩ[XЭYЭЬћKљ\УЭЫ€И	ФЪ^‰И€Щ[XЭYЭЬћK]]Ь‹™\Ь^S[Y_OУШШ[^™Y^‚€ШШ[^™Y^Э[O^ЬЭ[\ЛњЭЬћUљY]Щ\•[Y_OћЭ[YPYЫКЩ[XЭYЭЬћKЬ™X]Y]
+_OУШШ[^™Y^‚€ХљY]П‚€ХљY]П‚€™\ЬШX›HЫ”™\ЬП^К
+HO€Щ]Щ[XЭYЭЬћJќ[
+_HЭ[O^ЬЭ[\ЛњЭЬћPЫЬЩ_OЏ[ЫљXЫЫњИ[YOHЫЬЩH€Ъ^™O^МЌHЫЫЬЏH€С‘‘‘‘‘€€ПЏФ™\ЬШX›O‚€ХљY]П‚€ЬЩ[XЭYЭЬћKШ\[Ы€ИШШ[^™Y^Э[O^ЬЭ[\ЛњЭЬћPШ\[ЫџOћЬЩ[XЭYЭЬћKШ\[ЫџOУШШ[^™Y^€€ќ[B€ЬЩ[XЭYЭЬћKљ\УЭЫ€ИљY]ИЭ[O^ЮИЬЪ][ЫЋ€	ШXњЫЫ]IЛ›ЭЫN€ЋYќ€Њ‹љYЪ€Њ‹›^\™XЭ[ЫЋ€	Ь›ЭЙЛќ\ЭYћPЫЫќ[ќ€	ЬЬXЩKX™]ЩY[‰Л[YЫ’][\О€	ШЩ[ќ\‰И_OЏШШ[^™Y^Э[O^ЬЭ[\ЛњЭЬћUљY]ЬЯOЏ[ЫљXЫЫњИ[YOH™^YK[Э][™H€Ъ^™O^МMHЫЫЬЏH€С‘‘‘‘‘€€П€ЬЩ[XЭYЭЬћKќљY]ЬРЫЭ[ќHЫш &љ\ЪУШШ[^™Y^Џ™\ЬШX›HЫ”™\ЬП^К
+HO€[]SЭЫ”ЭЬћJЩ[XЭYЭЬћJ_HЭ[O^ЮИY[™О€L›Ь™\”Y]\О€NXЪЩЬ›Э[™ЫЫЬЋ€	Ь™ШJNЊЌНJIИ_OЏ[ЫљXЫЫњИ[YOHќ\Ъ[Э][™H€Ъ^™O^МN_HЫЫЬЏH€С‘‘‘‘‘€€ПЏФ™\ЬШX›OЏХљY]П€€ќ[B€ХљY]П‚€
+_B€У[Щ[‚€[Щ[љ\ЪX›O^Р›ЫЫX[Љ]Z^ђЫ\
+_H[њЬ\™[ќ[љ[X][Ы•\OH™YH€Ы”™\]Y\ЭЫЬЩO^К
+HO€Щ]]Z^ђЫ\
+ќ[
+_O‚€љY]ИЭ[O^ЮЩ›^ЊKXЪЩЬ›Э[™ЫЫЬЋ‰Ь™ШJLЊ‹ЌО
+IЛќ\ЭYћPЫЫќ[ќ‰ШЩ[ќ\‰ЛY[™ОЊN_O‚€љY]ИЭ[O^ЮШXЪЩЬ›Э[™ЫЫЬЋЛњЭ\™XЩK›Ь™\”Y]\ОЊЊ‹Y[™ОЊNX^ZYЪ‰О	IЯ_O‚€љY]ИЭ[O^ЮЩ›^\™XЭ[ЫЋ‰Ь›ЭЙЛ[YЫ’][\О‰ШЩ[ќ\‰ЛX\™Ъ[ђ›ЭЫNЊLџ_OЏљY]ИЭ[O^ЮЩ›^Њ__OЏШШ[^™Y^Э[O^ЬЭ[\Л™™YY]_O“]љHZ[љK]\ЭOУШШ[^™Y^ЏШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџOћЬ]Z^ђЫ\ЛЫЫќ[ќ	Рљ[[Z[™Ъ^›љHЪ[X€Ыш &љ[™ЙЯOУШШ[^™Y^ЏХљY]ПЏ™\ЬШX›HЫ”™\ЬП^К
+OOњЩ]]Z^ђЫ\
+ќ[
+_HЭ[O^ЬЭ[\ЛњЭЬћPЫЬЩ_OЏ[ЫљXЫЫњИ[YOHЫЬЩH€Ъ^™O^МЊ_HЫЫЬЏ^ШЛќ^KПЏФ™\ЬШX›OЏХљY]П‚€Ь]Z^“ШY[™ППXЭ]љ]R[™XШ]Ь€ЫЫЬЏ^ШЛњљ[X\ћ_HЭ[O^ЮЬY[™ОЊЌ_KПЋњ]Z^ђЫ\Лљ\УЭЫ‰‰ЉXЫ\]Z^џЫ\]Z^‹Ш[‘Y]
+OПШЬ›ЫљY]ИЩ^X›Ш\™ЪЭ[\њЪ\Э\ПHљ[™YЏ‚€ШШ[^™Y^Э[O^ЬЭ[\ЛЫЫ[Y[ќ]]ЬџO”РU“УУШШ[^™Y^Џ^[њ][YO^Ь]Z^”]Y\Э[ЫџHЫђЪ[™ЩU^^ЬЩ]]Z^”]Y\Э[ЫџHXЩZЫ\ЏH•љY[И›ш &ZXЪHШ]›Ы[Юљ[™И€XЩZЫ\•^ЫЫЬЏ^ШЛќ^]]YHЭ[O^ЬЭ[\ЛЫЫ[Y[ќ[њ]KП‚€ШШ[^™Y^Э[O^ЦЬЭ[\ЛЫЫ[Y[ќ]]Ь‹ЫX\™Ъ[•ЬЊLџW_OЌHђU“Р€ђT’PS•OУШШ[^™Y^‚€Ь]Z^“Ь[ЫњЛ›X\
+
+Ь[Ы‹[™^
+OOЏљY]ИЩ^O^Ъ[™^HЭ[O^ЮЩ›^\™XЭ[ЫЋ‰Ь›ЭЙЛ[YЫ’][\О‰ШЩ[ќ\‰ЛШ\ЋX\™Ъ[•ЬЋ_OЏ™\ЬШX›HЫ”™\ЬП^К
+OOњЩ]ЫЬњ™XЭЬ[ЫЉ[™^
+_HЭ[O^ЮЭЪYЊМZYЪЊМ›Ь™\”Y]\ОЊMK[YЫ’][\О‰ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ‰ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋЫЬњ™XЭЬ[ЫЏOOZ[™^ШЛњљ[X\ћNЛXЪЩЬ›Э[™_OЏШШ[^™Y^Э[O^ЮШЫЫЬЋЫЬњ™XЭЬ[ЫЏOOZ[™^ЙИЩ™™‰ОЛќ^›ЫќЩZYЪ‰ОL	Я_OћФЭљ[™Л™њ›ЫPЪ\ђЫЩJЌJЪ[™^
+_OУШШ[^™Y^ЏФ™\ЬШX›OЏ^[њ][YO^ЫЬ[ЫџHЫђЪ[™ЩU^^Э[YOOњЩ]]Z^“Ь[ЫњКЭ\њ™[ќOЭ\њ™[ќ›X\
+
+][KJOOљOOOZ[™^Э[YNљ][JJ_HXЩZЫ\Џ^Ш	ФЭљ[™Л™њ›ЫPЪ\ђЫЩJЌJЪ[™^
+_H\љX[ќHXЩZЫ\•^ЫЫЬЏ^ШЛќ^]]YHЭ[O^ЦЬЭ[\ЛЫЫ[Y[ќ[њ]Щ›^Њ_W_KПЏХљY]ПЉ_B€ШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџO•ш &ш &љH]›Ш›љHЪ\YЪH\™›љH›ЬЪX€™[Ъ[[™ЛЏУШШ[^™Y^‚€™\ЬШX›HЫ”™\ЬП^К
+OOќ›ЪYX›\ЪЫ\]Z^Љ
+_H\ШX›Y^Ь]Z^ђќ\Ю_HЭ[O^ЦЬЭ[\ЛњX›\Ъќ]Ы‹Ъќ\ЭYћPЫЫќ[ќ‰ШЩ[ќ\‰ЛX\™Ъ[•ЬЊMW_OћЬ]Z^ђќ\ЮOПXЭ]љ]R[™XШ]Ь€ЫЫЬЏH€Щ™™€‹ПЋЏ[ЫљXЫЫњИ[YOHЪXЪЫX\љЛXЪ\ЫK[Э][™H€Ъ^™O^МMЯHЫЫЬЏH€Щ™™€‹ПџOШШ[^™Y^Э[O^ЬЭ[\ЛњX›\Ъ^OћЬ]Z^ђќ\ЮOЙФШ\[[›[ЬYK‹‹‰О‰УZ[љK]\ЭљHШ\[\Ъ	ЯOУШШ[^™Y^ЏФ™\ЬШX›O‚€ФШЬ›ЫљY]ПЋњ]Z^ђЫ\Лљ\УЭЫ‰‰Ы\]Z^ЏПљY]ИЭ[O^ЮЬY[™Х™\ќXШ[ЊЊ[YЫ’][\О‰ШЩ[ќ\‰Я_OЏ[ЫљXЫЫњИ[YOH›ШЪЛXЫЬЩY[Э][™H€Ъ^™O^ММџHЫЫЬЏ^ШЛњљ[X\ћ_KПЏШШ[^™Y^Э[O^ЬЭ[\Л™™YY]_O“Z[љK]\Э][›[™Ш[ЏУШШ[^™Y^ЏШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџOђљ\љ[ЪH\Ъ\›ЪШЪH]›Ш€™\™Ш[љY[€Щ^Z[€\ЭљHZљ\›X€›ш &X^YKЏУШШ[^™Y^ЏХљY]ПЋЫ\]Z^ЏИШЬ›ЫљY]П‚€ШШ[^™Y^Э[O^ЬЭ[\ЛњЬЭЫЫќ[ќOћШЫ\]Z^‹њ]Y\Э[ЫџOУШШ[^™Y^‚€К\њ^Kљ\Р\њ^JЫ\]Z^‹›Ь[ЫњКHИЫ\]Z^‹›Ь[ЫњИ€ЧJKњЫXЩJ
+K›X\
+
+Ь[Ы‹[™^
+OOЏ™\ЬШX›HЩ^O^Ъ[™^H\ШX›Y^ШЫ\]Z^‹][\YHЫ”™\ЬП^К
+OOњЩ]Щ[XЭYЬ[ЫЉ[™^
+_HЭ[O^ЮЬY[™ОЊL‹›Ь™\”Y]\ОЊL‹X\™Ъ[ђ›ЭЫNЋXЪЩЬ›Э[™ЫЫЬЋњЩ[XЭYЬ[ЫЏOOZ[™^ШЛњљ[X\ћJЙМЊ‰ОЛXЪЩЬ›Э[™›Ь™\•ЪYЊK›Ь™\ђЫЫЬЋњЩ[XЭYЬ[ЫЏOOZ[™^ШЛњљ[X\ћNЛ™Ы\ЬР›Ь™\џ_OЏШШ[^™Y^Э[O^ЮШЫЫЬЋЛќ^›ЫќЪ^™NЊLЛ›ЫќЩZYЪ‰НМ	Я_OћФЭљ[™Л™њ›ЫPЪ\ђЫЩJЌJЪ[™^
+_K€ЫЬ[ЫџOУШШ[^™Y^ЏФ™\ЬШX›OЉ_B€ШЫ\]Z^‹][\YПШШ[^™Y^Э[O^ЮШЫЫЬЋЫ\]Z^‹љ\РЫЬњ™XЭЙИМ‘ђNNIО‰ИСLЋЌN	Л›ЫќЩZYЪ‰ОL	ЛX\™Ъ[•ЬЋ_OћШЫ\]Z^‹љ\РЫЬњ™XЭЙХш &ш &љH]›Ш€IО‰Т]›Ш€›Эш &ш &љK‰ЯHШЫ\]Z^‹љ\РЫЬњ™XЭЙНHH€ђИЫ[™K‰О‰ЙЯOУШШ[^™Y^ЋЏ™\ЬШX›HЫ”™\ЬП^К
+OOќ›ЪYЭX›Z]Ы\]Z^Љ
+_H\ШX›Y^ЬЩ[XЭYЬ[ЫЏOO[ќ[]Z^ђќ\Ю_HЭ[O^ЦЬЭ[\ЛњX›\Ъќ]Ы‹Ъќ\ЭYћPЫЫќ[ќ‰ШЩ[ќ\‰ЛX\™Ъ[•ЬЊLЬXЪ]NњЩ[XЭYЬ[ЫЏOO[ќ[МЌNЊ_W_OћЬ]Z^ђќ\ЮOПXЭ]љ]R[™XШ]Ь€ЫЫЬЏH€Щ™™€‹ПЋЏ[ЫљXЫЫњИ[YOHЪXЪЫX\љИ€Ъ^™O^МMЯHЫЫЬЏH€Щ™™€‹ПџOШШ[^™Y^Э[O^ЬЭ[\ЛњX›\Ъ^O’]›Ш›љH]X›Ьљ\ЪУШШ[^™Y^ЏФ™\ЬШX›OџB€ФШЬ›ЫљY]ПЋЏљY]ИЭ[O^ЮЬY[™Х™\ќXШ[ЊЊ[YЫ’][\О‰ШЩ[ќ\‰Я_OЏ[ЫљXЫЫњИ[YOHљ[XЪ\ЫK[Э][™H€Ъ^™O^МНHЫЫЬЏ^ШЛњљ[X\ћ_KПЏШШ[^™Y^Э[O^ЬЭ[\Л™™YY]_OђќH]љYHZ[љK]\Э[ш &OУШШ[^™Y^ЏШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџO“]X[Y€[H\Э[ш &ЪXYШ[‹ЏУШШ[^™Y^ЏХљY]ПџB€ХљY]П‚€ХљY]П‚€У[Щ[‚€[Щ[љ\ЪX›O^ШXЭ]™TЩXЭ[Ы€OOH	ШЫ\ЙИ	‰€›ЫЫX[Љ^[™YЬЭ
+_H[њЬ\™[ќ[љ[X][Ы•\OHњЫYH€Ы”™\]Y\ЭЫЬЩO^К
+HO€ИЩ]^[™YЬЭ
+ќ[
+NИЩ]™\Z[™ХКќ[
+NИ_O‚€Щ^X›Ш\™]›ЪY[™ХљY]ИЭ[O^ЮИ›^€Kќ\ЭYћPЫЫќ[ќ€	Щ›^Y[™	ЛXЪЩЬ›Э[™ЫЫЬЋ€	Ь™ШJK‹L‹ЌМЉIИ_H™Z]љ[ЬЏ^Ф]›Ь›K“ФИOOH	Ъ[ЬЙИИ	ЬY[™ЙИ€	ЪZYЪ	ЯO‚€™\ЬШX›HЭ[O^ФЭ[TЪY]XњЫЫ]Qљ[HЫ”™\ЬП^К
+HO€ИЩ]^[™YЬЭ
+ќ[
+NИЩ]™\Z[™ХКќ[
+NИ_HП‚€љY]ИЭ[O^ЮИXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЬYќY]\О€Ќ›Ь™\•ЬљYЪY]\О€ЌY[™О€NY[™Р›ЭЫN€Њ‹X^ZYЪ€	О‰IЛZ[’ZYЪ€	Н‰IИ_O‚€љY]ИЫ•ЭXЪЭ\ќ^К]™[ќ
+HO€ИЫЫ[Y[ќЪY]Э\ќKЭ\њ™[ќH]™[ќ›]]™Q]™[ќњYЩVNИ_HЫ•ЭXЪ[™^К]™[ќ
+HO€ИY€
+]™[ќ›]]™Q]™[ќњYЩVHHЫЫ[Y[ќЪY]Э\ќKЭ\њ™[ќ€L
+HИЩ]^[™YЬЭ
+ќ[
+NИЩ]™\Z[™ХКќ[
+NИH_HЭ[O^ЮИЪY€‹ZYЪ€K›Ь™\”Y]\О€[YЫ”Щ[Ћ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€Лќ^]]YЬXЪ]N€ЌKX\™Ъ[ђ›ЭЫN€L€_HП‚€љY]ИЭ[O^ЮИ›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ЬЬXЩKX™]ЩY[‰ЛX\™Ъ[ђ›ЭЫN€L€_O‚€љY]ПЏШШ[^™Y^Э[O^ЬЭ[\Л™™YY]_O’^›Ъ\ЏУШШ[^™Y^ЏШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџOћЩ^[™YЬЭИ
+Ы\Л™љ[™
+
+][JHO€][KљYOOH^[™YЬЭ
+OЛЫЫ[Y[ќРЫЭ[ќПИ
+H€HH^›ЪУШШ[^™Y^ЏХљY]П‚€™\ЬШX›HЫ”™\ЬП^К
+HO€ИЩ]^[™YЬЭ
+ќ[
+NИЩ]™\Z[™ХКќ[
+NИ_HXШЩ\ЬЪXљ[]T›ЫOHќ]Ы€€XШЩ\ЬЪXљ[]SX™[H’^›Ъ\›љH[Ь\ЪЏЏ[ЫљXЫЫњИ[YOHЫЬЩH€Ъ^™O^МЊЯHЫЫЬЏ^ШЛќ^KПЏФ™\ЬШX›O‚€ХљY]П‚€ШЬ›ЫљY]ИЭ[O^ЮИ›^€H_HЩ^X›Ш\™ЪЭ[\њЪ\Э\ПHљ[™YЏ‚€Щ^[™YЬЭ	‰€ЫЫ[Y[ќУШY[™ТYOOH^[™YЬЭИљY]ИЭ[O^ЮИY[™О€Ќ[YЫ’][\О€	ШЩ[ќ\‰И_OЏXЭ]љ]R[™XШ]Ь€ЫЫЬЏ^ШЛњљ[X\ћ_KПЏШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџO’^›Ъ\€]ZЫ[›[ЬYK‹‹ЏУШШ[^™Y^ЏХљY]П€€ќ[B€К^[™YЬЭИЫЫ[Y[ќЦЩ^[™YЬЭHЧH€ЧJK›X\
+
+ЫЫ[Y[ќ
+HO€
+€љY]ИЩ^O^ШЫЫ[Y[ќљYHЭ[O^ЮИY[™Х™\ќXШ[€L›Ь™\ђ›ЭЫUЪY€K›Ь™\ђ›ЭЫPЫЫЬЋ€Л›Ь™\€_O‚€ШШ[^™Y^Э[O^ЬЭ[\ЛЫЫ[Y[ќ]]ЬџOђШЫЫ[Y[ќ]]Ь‹ќ\Щ\›[Y_OУШШ[^™Y^‚€ШШ[^™Y^Э[O^ЬЭ[\ЛЫЫ[Y[ќ^OћШЫЫ[Y[ќЫЫќ[ќOУШШ[^™Y^‚€љY]ИЭ[O^ЮИ›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€M‹X\™Ъ[•Ь€€_O‚€™\ЬШX›HЫ”™\ЬП^К
+HO€Щ]™\Z[™ХКЫЫ[Y[ќ
+_OЏШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџO’]›Ш€™\љ\ЪУШШ[^™Y^ЏФ™\ЬШX›O‚€КЫЫ[Y[ќњ™\Y\РЫЭ[ќ
+H€И™\ЬШX›HЫ”™\ЬП^К
+HO€Щ]^[™Y™\Y\К
+Э\њ™[ќ
+HO€
+И‹‹Э\њ™[ќШЫЫ[Y[ќљYN€XЭ\њ™[ќШЫЫ[Y[ќљYHJJ_OЏШШ[^™Y^Э[O^ЮИЫЫЬЋ€Лњљ[X\ћK›ЫќЪ^™N€LK›ЫќЩZYЪ€	О	И_OћЩ^[™Y™\Y\ЦШЫЫ[Y[ќљYHИ	Т]›Ш›\›љHX\Ъ\љ\Ъ	И€	ШЫЫ[Y[ќњ™\Y\РЫЭ[ќHH]›Ш›љHЫш &љ\ЪOУШШ[^™Y^ЏФ™\ЬШX›O€€ќ[B€ХљY]П‚€Щ^[™Y™\Y\ЦШЫЫ[Y[ќљYHИ
+ЫЫ[Y[ќњ™\Y\ИЧJK›X\
+
+™\JHO€љY]ИЩ^O^Ь™\KљYHЭ[O^ЮИX\™Ъ[“Yќ€NX\™Ъ[•Ь€KY[™УYќ€L›Ь™\“YќЪY€‹›Ь™\“YќЫЫЬЋ€Лњљ[X\ћH_OЏШШ[^™Y^Э[O^ЬЭ[\ЛЫЫ[Y[ќ]]ЬџOђЬ™\K]]Ь‹ќ\Щ\›[Y_OУШШ[^™Y^ЏШШ[^™Y^Э[O^ЬЭ[\ЛЫЫ[Y[ќ^OћЬ™\KЫЫќ[ќOУШШ[^™Y^ЏХљY]ПЉH€ќ[B€ХљY]П‚€
+J_B€Щ^[™YЬЭ	‰€ЫЫ[Y[ќУШY[™ТYOOH^[™YЬЭ	‰€
+ЫЫ[Y[ќЦЩ^[™YЬЭHЧJK›[™ЭOOHИШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџO’[H^›Ъ\€[ш &K€љ\љ[ЪH›ш &X€[Юљ[™ЛЏУШШ[^™Y^€€ќ[B€ФШЬ›ЫљY]П‚€Ь™\Z[™ХИИљY]ИЭ[O^ЮИ›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ЬЬXЩKX™]ЩY[‰ЛY[™Х™\ќXШ[€И_OЏШШ[^™Y^Э[O^ЬЭ[\Л™™YYШ\[ЫџOђЬ™\Z[™ХЛ]]Ь‹ќ\Щ\›[Y_HШH]›ШЏУШШ[^™Y^Џ™\ЬШX›HЫ”™\ЬП^К
+HO€Щ]™\Z[™ХКќ[
+_OЏ[ЫљXЫЫњИ[YOHЫЬЩKXЪ\ЫH€Ъ^™O^МNHЫЫЬЏ^ШЛќ^]]YKПЏФ™\ЬШX›OЏХљY]П€€ќ[B€љY]ИЭ[O^ЬЭ[\ЛЫЫ[Y[ќЫЫ\ЬЩ\џO‚€^[њ][YO^ШЫЫ[Y[ќYќHЫђЪ[™ЩU^^ЬЩ]ЫЫ[Y[ќYќHXЩZЫ\Џ^Ь™\Z[™ХИИ	Ь™\Z[™ХЛ]]Ь‹ќ\Щ\›[Y_HШH]›Ш€[Юљ[™Л‹‹€	Т^›Ъ[Юљ[™Л‹‹‰ЯHXЩZЫ\•^ЫЫЬЏ^ШЛќ^]]YHЭ[O^ЬЭ[\ЛЫЫ[Y[ќ[њ]HX^[™Э^МLKП‚€™\ЬШX›HЫ”™\ЬП^К
+HO€^[™YЬЭ	‰€›ЪYЩ[™ЫЫ[Y[ќ
+^[™YЬЭ™\Z[™ХПЛљY
+_H\ШX›Y^ИXЫЫ[Y[ќYќќљ[J
+HЩ[™[™РЫЫ[Y[ќHЭ[O^ЦЬЭ[\ЛЫЫ[Y[ќЩ[™
+XЫЫ[Y[ќYќќљ[J
+HЩ[™[™РЫЫ[Y[ќ
+H	‰€ИЬXЪ]N€ЌHW_HXШЩ\ЬЪXљ[]T›ЫOHќ]Ы€€XШЩ\ЬЪXљ[]SX™[H’^›ЪљH]X›Ьљ\ЪЏЏ[ЫљXЫЫњИ[YOHњЩ[™€Ъ^™O^МMџHЫЫЬЏH€С‘‘‘‘‘€‹ПЏФ™\ЬШX›O‚€ХљY]П‚€ХљY]П‚€ТЩ^X›Ш\™]›ЪY[™ХљY]П‚€У[Щ[‚€ХљY]П‚€
+NВџB‚™ќ[Э[Ы€XZЩTЭ[\КО€ЫЫ[][љ]PЫЫЬњЛ\С\љО€›ЫЫX[ЉHВ€™]\›€Э[TЪY]Ь™X]JВ€ЩXЭ[Ы•XњО€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\”Y]\О€M‹Y[™О€X\™Ъ[ђ›ЭЫN€NШ\€HK€ЩXЭ[Ы•XЋ€И›^€KZ[’ZYЪ€›Ь™\”Y]\О€L‹[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰Л›^\™XЭ[ЫЋ€	Ь›ЭЙЛШ\€ИK€ЩXЭ[Ы•XђXЭ]™N€ИXЪЩЬ›Э[™ЫЫЬЋ€Лњљ[X\ћHK€ЩXЭ[Ы•X•^€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€M›ЫќЩZYЪ€	НМ	ИK€ЩXЭ[Ы•X•^XЭ]™N€ИЫЫЬЋ€	ИС‘‘‘‘‘‰ИK€Ы\ФЩXЭ[ЫЋ€ИШ\€M‹Y[™Р›ЭЫN€ЋK€Ы\ЭZY[ЩN€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€L‹[™RZYЪ€NX\™Ъ[•Ь€M€K€ЪЫЬЩPЫ\ќ]ЫЋ€ИZ[’ZYЪ€L›Ь™\”Y]\О€LЛ›Ь™\•ЪY€K›Ь™\”Э[N€	Щ\ЪY	Л›Ь™\ђЫЫЬЋ€Лњљ[X\ћK›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛШ\€KXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩHK€ЪЫЬЩPЫ\^€ИЫЫЬЋ€Лњљ[X\ћK›ЫќЪ^™N€LЛ›ЫќЩZYЪ€	О	ИK€Ы\љY[X™[€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€LЛ›ЫќЩZYЪ€	О	ИK€Щ[XЭYЫ\Ш\™€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€LK›Ь™\”Y]\О€MKY[™О€L‹XЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л™Ы\ЬР›Ь™\€K€Щ[XЭYЫ\XЫЫЋ€ИЪY€‹ZYЪ€‹›Ь™\”Y]\О€LЛ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€\С\љИИ	Ь™ШJLНЛLLKЌMKЊMЉIИ€	Ь™ШJLНЛLLKЌMKЊJIИK€Щ[XЭYЫ\[YN€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€M›ЫќЩZYЪ€	НМ	ИK€Щ[XЭYЫ\Y]N€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€L‹X\™Ъ[•Ь€K€™[[Э™PЫ\ќ]ЫЋ€ИЪY€НZYЪ€Н›Ь™\”Y]\О€LK[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€ЛXЪЩЬ›Э[™K€\ШY›ЩЬ™\ЬРШ\™€И›Ь™\”Y]\О€MKY[™О€LЛXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л™Ы\ЬР›Ь™\‹Ш\€HK€\ШY›ЩЬ™\ЬТXY\Ћ€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ЬЬXЩKX™]ЩY[‰ИK€\ШY›ЩЬ™\ЬХ]N€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€M›ЫќЩZYЪ€	НМ	ИK€\ШY›ЩЬ™\ЬФ\Щ[ќ€ИЫЫЬЋ€Лњљ[X\ћK›ЫќЪ^™N€LЛ›ЫќЩZYЪ€	О	ИK€\ШY›ЩЬ™\ЬХXЪО€ИZYЪ€›Ь™\”Y]\О€Э™\™›ЭО€	ЪY[‰ЛXЪЩЬ›Э[™ЫЫЬЋ€ЛXЪЩЬ›Э[™K€\ШY›ЩЬ™\ЬСљ[€ИZYЪ€	МL	IЛ›Ь™\”Y]\О€XЪЩЬ›Э[™ЫЫЬЋ€Лњљ[X\ћHK€\ШY›ЩЬ™\ЬТ[ќ€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€L‹[™RZYЪ€MИK€\ШY\њ›ЬђШ\™€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	Щ›^\Э\ќ	ЛШ\€KY[™О€L‹›Ь™\”Y]\О€LЛXЪЩЬ›Э[™ЫЫЬЋ€	Ь™ШJЊЌLЛLЛЊL
+IЛ›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€	Ь™ШJЊЌLЛLЛЊНJIИK€\ШY\њ›Ь•]N€ИЫЫЬЋ€	ИСLђЌђ‰Л›ЫќЪ^™N€LЛ›ЫќЩZYЪ€	ОL	ИK€\ШY\њ›Ь•^€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€L‹[™RZYЪ€MИK€X›\ЪЫ\ќ]ЫЋ€ИZ[’ZYЪ€‹›Ь™\”Y]\О€M[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰Л›^\™XЭ[ЫЋ€	Ь›ЭЙЛШ\€XЪЩЬ›Э[™ЫЫЬЋ€Лњљ[X\ћHK€X›\ЪЫ\ќ]Ы•^€ИЫЫЬЋ€	ИС‘‘‘‘‘‰Л›ЫќЪ^™N€LЛ›ЫќЩZYЪ€	ОL	ИK‚€Ы\Ш\[Ы’[њ]€ИZ[’ZYЪ€›Ь™\”Y]\О€L‹Y[™ТЬљ^›Ыќ[€LЛЫЫЬЋ€Лќ^XЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л›Ь™\‹›ЫќЪ^™N€MK€Ы\Т[ќ›О€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€LX\™Ъ[ђ›ЭЫN€K€Ы\Х]N€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€NK›ЫќЩZYЪ€	О	ИK€Ы\ФЭXќ]N€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€LЛX\™Ъ[•Ь€Л[™RZYЪ€NK€Ь™X]PЫ\ќ]ЫЋ€ИXЪЩЬ›Э[™ЫЫЬЋ€Лњљ[X\ћK›Ь™\”Y]\О€LЛZ[’ZYЪ€‹Y[™ТЬљ^›Ыќ[€L‹›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€HK€Ь™X]PЫ\^€ИЫЫЬЋ€	ИС‘‘‘‘‘‰Л›ЫќЩZYЪ€	О	Л›ЫќЪ^™N€LИK€Ы\С[\N€И[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛY[™Х™\ќXШ[€ЊШ\€KXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\”Y]\О€ЊK€Ы\С[\U]N€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€M‹›ЫќЩZYЪ€	О	ИK€Ы\С[\U^€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€LИK€Ы\Ш\™€ИXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\”Y]\О€Ќ‹Y[™О€MШ\€L›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л›Ь™\€K€Ы\]]ЬЋ€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€K€Ы\Ш\[ЫЋ€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€M[™RZYЪ€ЊK€Ы\XЭ[ЫњО€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€ЊY[™ТЬљ^›Ыќ[€K€ШЬ™Y[Ћ€И›^€KXЪЩЬ›Э[™ЫЫЬЋ€ЛXЪЩЬ›Э[™K€ЫЫќ[ќ€ИY[™ТЬљ^›Ыќ[€MY[™ХЬ€L‹Y[™Р›ЭЫN€LL€K€XY\Ћ€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€KX\™Ъ[ђ›ЭЫN€MK€XЫЫђќ]ЫЋ€ИЪY€ZYЪ€›Ь™\”Y]\О€MK[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л™Ы\ЬР›Ь™\€K€^YXњ›ЭО€ИЫЫЬЋ€Лњљ[X\ћK›ЫќЪ^™N€LK›ЫќЩZYЪ€	О	Л]\”ЬXЪ[™О€KЊHK€]N€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€ЌK›ЫќЩZYЪ€	ОL	Л]\”ЬXЪ[™О€LЌИK€Y\ЬШYЩ\Рќ]ЫЋ€ИЪY€ZYЪ€›Ь™\”Y]\О€M[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л™Ы\ЬР›Ь™\€K€\ШЫЭ™\ђќ]ЫЋ€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€‹Y[™ТЬљ^›Ыќ[€L‹ZYЪ€›Ь™\”Y]\О€MXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л™Ы\ЬР›Ь™\€K€\ШЫЭ™\•^€ИЫЫЬЋ€Лњљ[X\ћK›ЫќЪ^™N€LЛ›ЫќЩZYЪ€	НМ	ИK€[ќ›О€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€L‹›Ь™\”Y]\О€Ќ‹Y[™О€MЛX\™Ъ[ђ›ЭЫN€MXЪЩЬ›Э[™ЫЫЬЋ€\С\љИИ	Ь™ШJLM‹LKЊЊЊMЉIИ€	Ь™ШJLM‹LKЊЊЊJIЛ›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л™Ы\ЬР›Ь™\€K€[ќ›ТXЫЫЋ€ИЪY€‹ZYЪ€‹›Ь™\”Y]\О€MK[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€Лњљ[X\ћHK€[ќ›Х]N€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€M‹›ЫќЩZYЪ€	О	ИK€[ќ›ФЭXќ]N€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€LЛ[™RZYЪ€NX\™Ъ[•Ь€ИK€ЭЬћTЩXЭ[ЫЋ€ИX\™Ъ[ђ›ЭЫN€M€K€ЭЬћRXY[™О€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	Ш\Щ[[™IЛќ\ЭYћPЫЫќ[ќ€	ЬЬXЩKX™]ЩY[‰ЛX\™Ъ[ђ›ЭЫN€LK€ЭЬћS\Э€ИШ\€LЛY[™Х™\ќXШ[€‹Y[™ФљYЪ€LK€ЭЬћR][N€ИЪY€Ќ‹[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€HK€ЭЬћTљ[™О€ИЪY€ЌZYЪ€Ќ›Ь™\”Y]\О€М‹[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛY[™О€ИK€YЭЬћTљ[™О€И›Ь™\•ЪY€KЌK›Ь™\ђЫЫЬЋ€Л™Ы\ЬР›Ь™\‹XЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩHK€ЭЬћU[њЩY[Ћ€И›Ь™\•ЪY€‹ЌK›Ь™\ђЫЫЬЋ€	ИОЌPСЌ‰ИK€ЭЬћTЩY[Ћ€И›Ь™\•ЪY€KЌK›Ь™\ђЫЫЬЋ€Лќ^]]YK€ЭЬћP]]\Ћ€ИЪY€LZYЪ€L›Ь™\”Y]\О€ЌHK€ЭЬћQ[XЪО€ИЪY€LZYЪ€L›Ь™\”Y]\О€ЌKXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩQ[]]Y[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ИK€ЭЬћS[YN€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€LKX^ЪY€М€K€ЫЫ\ЬЩ\Ћ€ИY[™О€M‹›Ь™\”Y]\О€Ќ‹XЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л™Ы\ЬР›Ь™\‹X\™Ъ[ђ›ЭЫN€Њ€K€ЫЫ\ЬЩ\•Ь€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	Щ›^\Э\ќ	ЛШ\€LK€ЫЫ\ЬЩ\ђ]]\Ћ€ИЪY€ОZYЪ€О›Ь™\”Y]\О€NK[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€\С\љИИ	Ь™ШJLНЛLLKЌMKЊN
+IИ€	Ь™ШJLНЛLLKЌMKЊLЉIИK€[њ]€И›^€KZ[’ZYЪ€Њ‹X^ZYЪ€MLЫЫЬЋ€Лќ^›ЫќЪ^™N€MK[™RZYЪ€ЊKY[™ХЬ€K€[XYЩT™]љY]ХЬ\€ИX\™Ъ[•Ь€L›Ь™\”Y]\О€MKЭ™\™›ЭО€	ЪY[‰Л[YЫ”Щ[Ћ€	Щ›^\Э\ќ	ЛЪY€	МL	IЛX^ZYЪ€ЊЊK€[XYЩT™]љY]О€ИЪY€	МL	IЛZYЪ€Њ›Ь™\”Y]\О€MHK€™[[Э™R[XYЩN€ИЬЪ][ЫЋ€	ШXњЫЫ]IЛЬ€љYЪ€ЪY€МZYЪ€М›Ь™\”Y]\О€MK[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€	Ь™ШJЌЌJIИK€ЫЫ\ЬЩ\ђ›ЭЫN€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛќ\ЭYћPЫЫќ[ќ€	ЬЬXЩKX™]ЩY[‰Л[YЫ’][\О€	ШЩ[ќ\‰Л›Ь™\•ЬЪY€K›Ь™\•ЬЫЫЬЋ€Л™Ы\ЬР›Ь™\‹Y[™ХЬ€LKX\™Ъ[•Ь€K€ЫЫ\ЬЩ\•ЫЫО€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€MK€]XЪќ]ЫЋ€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€KZ[’ZYЪ€НK€]XЪ^€ИЫЫЬЋ€Лњљ[X\ћK›ЫќЪ^™N€L‹›ЫќЩZYЪ€	НМ	ИK€ЫЭ[ќ\Ћ€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€L€K€X›\Ъќ]ЫЋ€ИZYЪ€НЛ›Ь™\”Y]\О€LЛY[™ТЬљ^›Ыќ[€MK›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€ЛXЪЩЬ›Э[™ЫЫЬЋ€Лњљ[X\ћHK€X›\Ъ^€ИЫЫЬЋ€	ИС‘‘‘‘‘‰Л›ЫќЪ^™N€LЛ›ЫќЩZYЪ€	О	ИK€™YYXY[™О€ИX\™Ъ[ђ›ЭЫN€LK€™YY]N€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€MЛ›ЫќЩZYЪ€	ОL	ИK€™YYШ\[ЫЋ€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€L‹X\™Ъ[•Ь€ИK€ЬЭ€ИY[™О€M›Ь™\”Y]\О€ЊXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л™Ы\ЬР›Ь™\‹X\™Ъ[ђ›ЭЫN€LHK€ЬЭXY\Ћ€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€K€\њЫЫЋ€И›^€K›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€HK€]]\Ћ€ИЪY€ZYЪ€›Ь™\”Y]\О€ЊK€]]\‘[XЪО€ИЪY€ZYЪ€›Ь™\”Y]\О€Њ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩQ[]]YK€]]\’[љ]X[€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€L‹›ЫќЩZYЪ€	ОL	ИK€[YN€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€M›ЫќЩZYЪ€	О	ИK€[™N€ИЫЫЬЋ€Лњљ[X\ћK›ЫќЪ^™N€L‹X\™Ъ[•Ь€€K€[YN€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€LHK€ЬЭЫЫќ[ќ€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€MK[™RZYЪ€Њ‹X\™Ъ[•Ь€L‹X\™Ъ[ђ›ЭЫN€L€K€ЬЭ[XYЩN€ИЪY€	МL	IЛ\ЬXЭ][О€ИЛ›Ь™\”Y]\О€ЊX\™Ъ[•Ь€LX\™Ъ[ђ›ЭЫN€L‹XЪЩЬ›Э[™ЫЫЬЋ€ЛXЪЩЬ›Э[™K€ЬЭXЭ[ЫњО€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€MЛ›Ь™\•ЬЪY€K›Ь™\•ЬЫЫЬЋ€Л™Ы\ЬР›Ь™\‹Y[™ХЬ€LHK€XЭ[ЫЋ€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€‹Z[’ZYЪ€ЋK€XЭ[Ы•^€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€L‹›ЫќЩZYЪ€	НМ	ИK€ЭЫ“X™[€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€›ЫќЩZYЪ€	ОL	Л]\”ЬXЪ[™О€ЌИK€ЫЫ[Y[ќО€И›Ь™\•ЬЪY€K›Ь™\•ЬЫЫЬЋ€Л™Ы\ЬР›Ь™\‹X\™Ъ[•Ь€LY[™ХЬ€LK€ЫЫ[Y[ќ€ИY[™Х™\ќXШ[€€K€ЫЫ[Y[ќ]]ЬЋ€ИЫЫЬЋ€Лњљ[X\ћK›ЫќЪ^™N€L‹›ЫќЩZYЪ€	О	ИK€ЫЫ[Y[ќ^€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€LЛ[™RZYЪ€NKX\™Ъ[•Ь€€K€›РЫЫ[Y[ќО€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€L‹Y[™Х™\ќXШ[€ИK€ЫЫ[Y[ќЫЫ\ЬЩ\Ћ€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€X\™Ъ[•Ь€K€ЫЫ[Y[ќ[њ]€И›^€KZ[’ZYЪ€›Ь™\”Y]\О€LЛY[™ТЬљ^›Ыќ[€L‹ЫЫЬЋ€Лќ^XЪЩЬ›Э[™ЫЫЬЋ€ЛXЪЩЬ›Э[™›ЫќЪ^™N€MK€ЫЫ[Y[ќЩ[™€ИЪY€ОZYЪ€О›Ь™\”Y]\О€LЛ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€Лњљ[X\ћHK€[\N€И[YЫ’][\О€	ШЩ[ќ\‰ЛY[™О€М›Ь™\”Y]\О€ЌKXЪЩЬ›Э[™ЫЫЬЋ€ЛњЭ\™XЩK›Ь™\•ЪY€K›Ь™\ђЫЫЬЋ€Л™Ы\ЬР›Ь™\‹X\™Ъ[•Ь€€K€[\U]N€ИЫЫЬЋ€Лќ^›ЫќЪ^™N€MK›ЫќЩZYЪ€	ОL	ЛX\™Ъ[•Ь€L€K€[\U^€ИЫЫЬЋ€Лќ^]]Y›ЫќЪ^™N€LЛ[™RZYЪ€NK^[YЫЋ€	ШЩ[ќ\‰ЛX\™Ъ[•Ь€HK€[\Pќ]ЫЋ€ИX\™Ъ[•Ь€MY[™ТЬљ^›Ыќ[€M‹ZYЪ€О›Ь™\”Y]\О€LЛ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ЛXЪЩЬ›Э[™ЫЫЬЋ€Лњљ[X\ћHK€[\Pќ]Ы•^€ИЫЫЬЋ€	ИС‘‘‘‘‘‰Л›ЫќЪ^™N€LЛ›ЫќЩZYЪ€	О	ИK€ЭЬћUљY]Щ\Ћ€И›^€KXЪЩЬ›Э[™ЫЫЬЋ€	ИМЙЛќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ИK€ЭЬћUљY]Щ\’[XYЩN€ИЪY€	МL	IЛZYЪ€	МL	IЛЬЪ][ЫЋ€	ШXњЫЫ]IИK€ЭЬћUљY]Щ\•Ь€ИЬЪ][ЫЋ€	ШXњЫЫ]IЛЬ€MKYќ€NљYЪ€N›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ЬЬXЩKX™]ЩY[‰ИK€ЭЬћUљY]Щ\”\њЫЫЋ€И›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ЛШ\€HK€ЭЬћUљY]Щ\ђ]]\Ћ€ИЪY€ОZYЪ€О›Ь™\”Y]\О€NHK€ЭЬћUљY]Щ\ђ]]\‘[XЪО€ИЪY€ОZYЪ€О›Ь™\”Y]\О€NKXЪЩЬ›Э[™ЫЫЬЋ€	ИМММММС	Л[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ИK€ЭЬћUљY]Щ\’[љ]X[€ИЫЫЬЋ€	ИС‘‘‘‘‘‰Л›ЫќЩZYЪ€	ОL	ИK€ЭЬћUљY]Щ\“[YN€ИЫЫЬЋ€	ИС‘‘‘‘‘‰Л›ЫќЪ^™N€L‹›ЫќЩZYЪ€	ОL	ИK€ЭЬћUљY]Щ\•[YN€ИЫЫЬЋ€	Ь™ШJЌMKЌMKЌMKЌКIЛ›ЫќЪ^™N€LX\™Ъ[•Ь€€K€ЭЬћPЫЬЩN€ИЪY€ZYЪ€›Ь™\”Y]\О€ЊXЪЩЬ›Э[™ЫЫЬЋ€	Ь™ШJЌJIЛ[YЫ’][\О€	ШЩ[ќ\‰Лќ\ЭYћPЫЫќ[ќ€	ШЩ[ќ\‰ИK€ЭЬћPШ\[ЫЋ€ИЬЪ][ЫЋ€	ШXњЫЫ]IЛ›ЭЫN€Yќ€Њ‹љYЪ€Њ‹ЫЫЬЋ€	ИС‘‘‘‘‘‰Л›ЫќЪ^™N€MK›ЫќЩZYЪ€	НМ	Л^[YЫЋ€	ШЩ[ќ\‰ИK€ЭЬћUљY]ЬО€ИЬЪ][ЫЋ€	ШXњЫЫ]IЛ›ЭЫN€М‹Yќ€Њ‹ЫЫЬЋ€	ИС‘‘‘‘‘‰Л›ЫќЪ^™N€LK›^\™XЭ[ЫЋ€	Ь›ЭЙЛ[YЫ’][\О€	ШЩ[ќ\‰ИK€JNВџB
