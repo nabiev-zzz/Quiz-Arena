@@ -16,6 +16,7 @@ export interface CommunityPost {
   content: string;
   createdAt: string;
   mediaUrl?: string | null;
+  thumbnailUrl?: string | null;
   mediaType?: string | null;
   subject?: string | null;
   author: CommunityPerson;

@@ -39,14 +39,22 @@ function isGoodPreloadConnection(state: NetInfoState) {
   return state.type === 'ethernet';
 }
 
+function configureReelPlayer(instance: VideoPlayer) {
+  instance.loop = true;
+  instance.muted = true;
+  instance.audioMixingMode = 'doNotMix';
+  instance.timeUpdateEventInterval = 0.5;
+  instance.bufferOptions = { preferredForwardBufferDuration: 3, minBufferForPlayback: 0.5 };
+}
+
 function formatCount(value: number) {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(value >= 10_000_000 ? 0 : 1).replace(/\.0$/, '')}M`;
   if (value >= 1_000) return `${(value / 1_000).toFixed(value >= 10_000 ? 0 : 1).replace(/\.0$/, '')}K`;
   return String(Math.max(0, value));
 }
 
-const Reel = memo(function Reel({ clip, index, active, shouldMountPlayer, height, topInset, bottomInset, muted, onMutedChange, onLike, onSave, onComments, onMiniTest, onUserPress, onDeleteOwnClip, overlayOpen, appIsActive, registerPlayer, onSkip }: {
-  clip: CommunityPost; index: number; active: boolean; shouldMountPlayer: boolean; height: number; topInset: number; bottomInset: number; muted: boolean;
+const Reel = memo(function Reel({ clip, index, active, shouldMountPlayer, preload, player, height, topInset, bottomInset, muted, onMutedChange, onLike, onSave, onComments, onMiniTest, onUserPress, onDeleteOwnClip, overlayOpen, appIsActive, registerPlayer, onSkip }: {
+  clip: CommunityPost; index: number; active: boolean; shouldMountPlayer: boolean; preload: boolean; player: VideoPlayer; height: number; topInset: number; bottomInset: number; muted: boolean;
   onMutedChange: (muted: boolean) => void; onLike: Props['onLike']; onSave: Props['onSave']; onComments: Props['onComments'];
   onMiniTest: Props['onMiniTest']; onUserPress: Props['onUserPress']; onDeleteOwnClip: Props['onDeleteOwnClip']; overlayOpen: boolean; appIsActive: boolean;
   registerPlayer: RegisterPlayer; onSkip: (index: number) => void;
@@ -151,7 +159,7 @@ const Reel = memo(function Reel({ clip, index, active, shouldMountPlayer, height
   return (
     <View style={[styles.reel, { height }]}>
       {clip.mediaUrl && shouldMountPlayer ? <ReelVideoPlayer
-        key={clip.id} clipId={clip.id} active={active} muted={muted}
+        key={clip.id} clipId={clip.id} player={player} thumbnailUrl={clip.thumbnailUrl} active={active} preload={preload} muted={muted}
         paused={paused || overlayOpen || shareVisible || shareInProgress || !appIsActive} registerPlayer={registerPlayer}
         onProgressChange={setPlaybackProgress} onSkip={() => onSkip(index)}
       /> : <View style={styles.noVideo}><Ionicons name="play-circle-outline" size={40} color="#FFFFFF"/><LocalizedText style={styles.emptyText}>Keyingi lavha</LocalizedText></View>}
@@ -197,8 +205,8 @@ const Reel = memo(function Reel({ clip, index, active, shouldMountPlayer, height
   );
 });
 
-function ReelVideoPlayer({ clipId, active, muted, paused, registerPlayer, onProgressChange, onSkip }: {
-  clipId: string; active: boolean; muted: boolean; paused: boolean; registerPlayer: RegisterPlayer;
+function ReelVideoPlayer({ clipId, player, thumbnailUrl, active, preload, muted, paused, registerPlayer, onProgressChange, onSkip }: {
+  clipId: string; player: VideoPlayer; thumbnailUrl?: string | null; active: boolean; preload: boolean; muted: boolean; paused: boolean; registerPlayer: RegisterPlayer;
   onProgressChange: (progress: number) => void; onSkip: () => void;
 }) {
   const [firstFrameRendered, setFirstFrameRendered] = useState(false);
@@ -211,20 +219,15 @@ function ReelVideoPlayer({ clipId, active, muted, paused, registerPlayer, onProg
   const fitSourceSizeRef = useRef<{ width: number; height: number } | null>(null);
   const videoOpacity = useSharedValue(0);
   const posterOpacity = useSharedValue(1);
-  // Start empty: loading the expiring mediaUrl and then replacing it with the
-  // signed playback URL caused two downloads/decoder initializations per reel.
-  const player = useVideoPlayer(null, (instance) => {
-    instance.loop = true;
-    instance.muted = muted;
-    instance.audioMixingMode = 'doNotMix';
-    instance.timeUpdateEventInterval = 0.5;
-    instance.bufferOptions = { preferredForwardBufferDuration: active ? 8 : 2, minBufferForPlayback: 0.5 };
-  });
+
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const track = useEvent(player, 'videoTrackChange', { videoTrack: player.videoTrack });
   const trackWidth = track.videoTrack?.size.width ?? 0;
   const trackHeight = track.videoTrack?.size.height ?? 0;
   const previousActiveRef = useRef(false);
+  const loadedClipIdRef = useRef<string | null>(null);
+  const loadingClipRef = useRef(false);
+  const mountedRef = useRef(true);
   const videoStyle = useAnimatedStyle(() => ({ opacity: videoOpacity.value }));
   const posterStyle = useAnimatedStyle(() => ({ opacity: posterOpacity.value }));
 
@@ -282,7 +285,8 @@ function ReelVideoPlayer({ clipId, active, muted, paused, registerPlayer, onProg
     setFirstFrameRendered(true);
   }, [player]);
   const loadPlayback = useCallback(async () => {
-    setPlaybackReady(false);
+    if (loadedClipIdRef.current === clipId || loadingClipRef.current) return;
+    loadingClipRef.current = true;
     setPlaybackRequestError(false);
     setLoadTimedOut(false);
     setFirstFrameRendered(false);
@@ -293,20 +297,28 @@ function ReelVideoPlayer({ clipId, active, muted, paused, registerPlayer, onProg
     posterOpacity.value = 1;
     try {
       const playback = await getCommunityClipPlayback(clipId);
-      await player.replaceAsync(playback.url);
-      setPlaybackReady(true);
+      if (!mountedRef.current) return;
+      player.bufferOptions = { preferredForwardBufferDuration: active ? 8 : 3, minBufferForPlayback: 0.5 };
+      await player.replaceAsync({ uri: playback.url, useCaching: true });
+      loadedClipIdRef.current = clipId;
+      if (mountedRef.current) setPlaybackReady(true);
     } catch {
-      setPlaybackRequestError(true);
+      if (mountedRef.current) setPlaybackRequestError(true);
+    } finally {
+      loadingClipRef.current = false;
     }
-  }, [clipId, player, posterOpacity, videoOpacity]);
-  // Resolve a fresh, device-compatible MP4 URL on demand. This also repairs older clips lazily.
+  }, [active, clipId, player, posterOpacity, videoOpacity]);
   useEffect(() => {
-    if (active) void loadPlayback();
-    else {
-      setPlaybackReady(false);
+    player.bufferOptions = { preferredForwardBufferDuration: active ? 8 : 3, minBufferForPlayback: 0.5 };
+  }, [active, player]);
+  // Resolve the next clip while paused. The same player remains ready when the user swipes.
+  useEffect(() => {
+    if (active || preload) {
+      if (!playbackReady && !loadingClipRef.current) void loadPlayback();
+    } else {
       player.pause();
     }
-  }, [active, loadPlayback, player]);
+  }, [active, preload, loadPlayback, playbackReady, player]);
   // Always show the complete source frame; contain preserves every edge without cropping.
   const onTimeUpdate = useCallback(({ currentTime }: { currentTime: number }) => {
     if (!active) return;
@@ -325,8 +337,13 @@ function ReelVideoPlayer({ clipId, active, muted, paused, registerPlayer, onProg
   }, [active, canRevealVideo, status, playbackReady]);
 
   useEffect(() => {
+    mountedRef.current = true;
     registerPlayer(clipId, player);
-    return () => registerPlayer(clipId, null);
+    return () => {
+      mountedRef.current = false;
+      player.pause();
+      registerPlayer(clipId, null);
+    };
   }, [clipId, player, registerPlayer]);
   useEffect(() => { player.muted = muted; }, [muted, player]);
   useEffect(() => {
@@ -361,7 +378,10 @@ function ReelVideoPlayer({ clipId, active, muted, paused, registerPlayer, onProg
     <Animated.View style={[StyleSheet.absoluteFill, videoStyle]} onLayout={onVideoViewportLayout}>
       <VideoView player={player} style={[StyleSheet.absoluteFill, styles.videoSurface]} contentFit={contentFit ?? 'contain'} nativeControls={false} surfaceType="textureView" onFirstFrameRender={handleFirstFrameRender} />
     </Animated.View>
-    {!canRevealVideo ? <Animated.View pointerEvents="none" style={[styles.posterPlaceholder, posterStyle]}><Ionicons name="play-circle" size={48} color="#FFFFFF"/><LocalizedText style={styles.posterTitle}>ZELQEN</LocalizedText><LocalizedText style={styles.statusText}>Lavha yuklanmoqda...</LocalizedText><ActivityIndicator color="#FFFFFF" /></Animated.View> : null}
+    {!canRevealVideo ? <Animated.View pointerEvents="none" style={[styles.posterPlaceholder, posterStyle]}>
+      {thumbnailUrl ? <Image source={{ uri: thumbnailUrl }} style={StyleSheet.absoluteFill} resizeMode="contain" /> : <><Ionicons name="play-circle" size={48} color="#FFFFFF"/><LocalizedText style={styles.posterTitle}>ZELQEN</LocalizedText></>}
+      <View style={styles.posterLoading}><ActivityIndicator color="#FFFFFF" /></View>
+    </Animated.View> : null}
     {(playbackReady && status === 'error') || playbackRequestError || loadTimedOut ? <View pointerEvents="box-none" style={styles.videoStatus}><Ionicons name="alert-circle-outline" size={36} color="#FFFFFF"/><LocalizedText style={styles.statusText}>{loadTimedOut ? 'Video yuklanishi uzoq davom etdi' : 'Videoni ochib bo‘lmadi'}</LocalizedText><LocalizedText style={styles.statusHint}>Internetni tekshiring yoki qayta urinib ko‘ring.</LocalizedText><View style={styles.errorActions}><Pressable onPress={retry} style={styles.retry}><LocalizedText style={styles.retryText}>Qayta urinish</LocalizedText></Pressable><Pressable onPress={onSkip} style={styles.skipButton}><LocalizedText style={styles.retryText}>Keyingisi</LocalizedText></Pressable></View></View> : null}
   </>;
 }
@@ -383,6 +403,11 @@ export default function CommunityReelsFeed(props: Props) {
   const [appIsActive, setAppIsActive] = useState(AppState.currentState === null || AppState.currentState === 'active');
   const [goodConnection, setGoodConnection] = useState(false);
   const listRef = useRef<FlatList<CommunityPost>>(null);
+  // A fixed three-player rolling window: previous, current and next.
+  const player0 = useVideoPlayer(null, configureReelPlayer);
+  const player1 = useVideoPlayer(null, configureReelPlayer);
+  const player2 = useVideoPlayer(null, configureReelPlayer);
+  const playerPool = useMemo(() => [player0, player1, player2], [player0, player1, player2]);
   const playerRegistry = useRef(new Map<string, VideoPlayer>());
   const restoredRef = useRef(false);
   const previousHeightRef = useRef(0);
@@ -546,13 +571,14 @@ export default function CommunityReelsFeed(props: Props) {
   const renderItem = useCallback(({ item, index }: { item: CommunityPost; index: number }) => (
     <Reel
       clip={item} index={index} active={index === activeIndex}
-      shouldMountPlayer={index === activeIndex || (goodConnection && index === activeIndex + 1)}
+      shouldMountPlayer={index >= activeIndex - 1 && index <= activeIndex + 1}
+      preload={goodConnection && index === activeIndex + 1} player={playerPool[index % playerPool.length]}
       height={height} topInset={insets.top} bottomInset={insets.bottom} muted={muted} onMutedChange={setMuted}
       onLike={props.onLike} onSave={props.onSave} onComments={props.onComments} onMiniTest={props.onMiniTest}
       onUserPress={props.onUserPress} onDeleteOwnClip={props.onDeleteOwnClip} overlayOpen={props.overlayOpen} appIsActive={appIsActive}
       registerPlayer={registerPlayer} onSkip={onSkip}
     />
-  ), [activeIndex, appIsActive, goodConnection, height, insets.bottom, muted, onSkip, props.onComments, props.onLike, props.onMiniTest, props.onSave, props.onUserPress, props.onDeleteOwnClip, props.overlayOpen, registerPlayer]);
+  ), [activeIndex, appIsActive, goodConnection, height, insets.bottom, muted, onSkip, playerPool, props.onComments, props.onLike, props.onMiniTest, props.onSave, props.onUserPress, props.onDeleteOwnClip, props.overlayOpen, registerPlayer]);
 
   return (
     <View style={styles.container} onLayout={onListLayout}>
@@ -590,7 +616,7 @@ export default function CommunityReelsFeed(props: Props) {
 
 const styles = StyleSheet.create({
   container:{flex:1,backgroundColor:'#05060A',overflow:'hidden'},list:{flex:1},reel:{width:'100%',backgroundColor:'#05060A',overflow:'hidden'},
-  videoTapLayer:{...StyleSheet.absoluteFill,zIndex:3,elevation:3},videoSurface:{backgroundColor:'#000000'},posterPlaceholder:{...StyleSheet.absoluteFill,zIndex:2,elevation:2,alignItems:'center',justifyContent:'center',gap:9,backgroundColor:'#000000'},posterTitle:{color:'#FFFFFF',fontSize:18,fontWeight:'900',letterSpacing:3},
+  videoTapLayer:{...StyleSheet.absoluteFill,zIndex:3,elevation:3},videoSurface:{backgroundColor:'#000000'},posterPlaceholder:{...StyleSheet.absoluteFill,zIndex:2,elevation:2,alignItems:'center',justifyContent:'center',gap:9,backgroundColor:'#000000'},posterLoading:{position:'absolute',bottom:24,alignSelf:'center',padding:8,borderRadius:20,backgroundColor:'rgba(0,0,0,0.45)'},posterTitle:{color:'#FFFFFF',fontSize:18,fontWeight:'900',letterSpacing:3},
   shadeTop:{position:'absolute',top:0,left:0,right:0,height:150,zIndex:4,elevation:4,backgroundColor:'rgba(0,0,0,0.22)'},shadeBottom:{position:'absolute',left:0,right:0,bottom:0,height:280,zIndex:4,elevation:4,backgroundColor:'rgba(0,0,0,0.38)'},
   muteButton:{position:'absolute',right:16,width:46,height:46,borderRadius:23,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(0,0,0,0.48)',zIndex:20,elevation:20},
   actions:{position:'absolute',right:10,alignItems:'center',gap:10,zIndex:30,elevation:30},action:{alignItems:'center',gap:4,width:52,minHeight:52,justifyContent:'center',paddingHorizontal:4,paddingVertical:4,borderRadius:15,backgroundColor:'rgba(0,0,0,0.3)'},actionCount:{color:'#FFFFFF',fontSize:12,fontWeight:'900',textShadowColor:'#000',textShadowRadius:4},actionLabel:{color:'#FFFFFF',fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4},
