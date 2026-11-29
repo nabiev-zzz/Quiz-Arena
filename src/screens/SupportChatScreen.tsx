@@ -1,4 +1,4 @@
-import { LocalizedText, LocalizedTextInput } from '../i18n/LocalizedText';
+import { LocalizedText, LocalizedTextInput, LocalizedText as NativeText } from '../i18n/LocalizedText';
 
 import React, { useRef, useState } from 'react';
 import Animated, {
@@ -15,7 +15,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text as NativeText,
   View,
 } from 'react-native';
 
