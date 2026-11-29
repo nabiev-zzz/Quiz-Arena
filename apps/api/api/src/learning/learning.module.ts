@@ -6,6 +6,9 @@ import { LearningAttempt } from './entities/learning-attempt.entity';
 import { LearningTopic } from './entities/learning-topic.entity';
 import { LearningQuestion } from './entities/learning-question.entity';
 import { LearningWebSession } from './entities/learning-web-session.entity';
+import { LearningPlan } from './entities/learning-plan.entity';
+import { LearningReviewSchedule } from './entities/learning-review.entity';
+import { LearningNote } from './entities/learning-note.entity';
 import { LearningController } from './learning.controller';
 import { LearningService } from './learning.service';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
@@ -15,7 +18,7 @@ import { DocumentExtractionService } from './document-quiz/document-extraction.s
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([LearningAttempt, LearningTopic, LearningQuestion, LearningWebSession]),
+    TypeOrmModule.forFeature([LearningAttempt, LearningTopic, LearningQuestion, LearningWebSession, LearningPlan, LearningReviewSchedule, LearningNote]),
     AuthModule,
     AiModule,
     SubscriptionsModule,

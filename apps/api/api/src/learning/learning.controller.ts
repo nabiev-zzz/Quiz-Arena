@@ -22,6 +22,7 @@ import type { CreateLearningAttemptInput } from './learning.service';
 import { GetTopicQuestionsDto } from './dto/get-topic-questions.dto';
 import { SubmitWebLearningAttemptDto } from './dto/submit-web-learning-attempt.dto';
 import { AiGenerationQueueService } from '../ai/queue/ai-generation-queue.service';
+import { AiTutorService } from '../ai/ai-tutor.service';
 
 interface AuthenticatedRequest {
   user: { id: string };
@@ -51,6 +52,7 @@ export class LearningController {
   constructor(
     private readonly learningService: LearningService,
     private readonly aiQueue: AiGenerationQueueService,
+    private readonly aiTutorService: AiTutorService,
   ) {}
 
   @Get('catalog')
@@ -147,4 +149,34 @@ export class LearningController {
   getStats(@Request() request: AuthenticatedRequest) {
     return this.learningService.getStats(request.user.id);
   }
+
+  @Get('reviews/due')
+  getDueReviews(@Request() request: AuthenticatedRequest) { return this.learningService.getDueReviews(request.user.id); }
+
+  @Post('reviews/:topicId/complete')
+  completeReview(@Request() request: AuthenticatedRequest, @Param('topicId') topicId: string, @Body() body: { accuracy: number }) { return this.learningService.markReviewCompleted(request.user.id, topicId, body.accuracy); }
+
+  @Get('plans')
+  getPlans(@Request() request: AuthenticatedRequest) { return this.learningService.getLearningPlans(request.user.id); }
+
+  @Post('plans/generate')
+  async generatePersonalPlan(@Request() request: AuthenticatedRequest, @Body() body: { dailyMinutes?: number }) {
+    const stats = await this.learningService.getStats(request.user.id);
+    const catalog = this.learningService.getCatalog() as Array<{ id: string; name: string; topics: Array<{ id: string; name: string; description?: string }> }>;
+    const topics = catalog.flatMap((subject) => subject.topics.slice(0, 20).map((topic) => ({ subjectId: subject.id, subjectName: subject.name, topicId: topic.id, topicName: topic.name, description: topic.description })));
+    const plan = await this.aiTutorService.generatePersonalLearningPlan({ subjectBreakdown: stats.subjectBreakdown, topics });
+    return this.learningService.createLearningPlan(request.user.id, { ...plan, dailyMinutes: body.dailyMinutes ?? plan.dailyMinutes });
+  }
+
+  @Post('plans')
+  createPlan(@Request() request: AuthenticatedRequest, @Body() body: { title?: string; goal?: string; dailyMinutes?: number; tasks?: unknown[] }) { return this.learningService.createLearningPlan(request.user.id, body); }
+
+  @Post('plans/:planId/tasks/:taskId/complete')
+  completePlanTask(@Request() request: AuthenticatedRequest, @Param('planId') planId: string, @Param('taskId') taskId: string) { return this.learningService.completeLearningPlanTask(request.user.id, planId, taskId); }
+
+  @Get('notes')
+  getNotes(@Request() request: AuthenticatedRequest) { return this.learningService.getLearningNotes(request.user.id); }
+
+  @Post('notes')
+  saveNote(@Request() request: AuthenticatedRequest, @Body() body: { subjectId: string; subjectName: string; topicId: string; topicName: string; content: string }) { return this.learningService.saveLearningNote(request.user.id, body); }
 }

@@ -1,5 +1,7 @@
 
 import { API_BASE_URL, apiFetch, getToken } from './authService';
+import { File as ExpoFile, UploadType } from 'expo-file-system';
+import { Platform } from 'react-native';
 
 export interface AiTutorMessage {
   id: string;
@@ -85,13 +87,14 @@ async function waitForTutorJob(jobId: string, signal?: AbortSignal): Promise<AiT
 export async function sendTutorMessage(
   message: string,
   signal?: AbortSignal,
+  language: 'uz' | 'ru' | 'en' = 'uz',
 ): Promise<AiTutorChatResponse> {
   const queued = await tutorRequest<AiTutorChatResponse & { status?: 'queued' | 'active' | 'completed'; jobId?: string; result?: AiTutorChatResponse }>('/api/ai/tutor/chat', {
     method: 'POST',
     signal,
     body: JSON.stringify({
       message: message.trim(),
-      language: 'uz',
+      language,
     }),
   });
   if (queued.status === 'queued' || queued.status === 'active') {
@@ -113,4 +116,48 @@ export async function getTutorHistory(
   );
 
   return result.messages;
+}
+
+
+export async function transcribeTutorAudio(uri: string, language: 'uz' | 'ru' | 'en' = 'uz') {
+  const token = await getToken();
+  if (!token) throw new Error('Tizimga qayta kirishingiz kerak.');
+  if (!uri) throw new Error('Ovoz yozuvi topilmadi.');
+  let status = 0;
+  let body = '{}';
+  if (Platform.OS === 'web') {
+    const audioResponse = await fetch(uri);
+    if (!audioResponse.ok) throw new Error('Ovoz yozuvini o‘qib bo‘lmadi.');
+    const form = new FormData(); form.append('file', await audioResponse.blob(), 'voice.webm'); form.append('language', language);
+    const response = await fetch(`${API_BASE_URL}/api/ai/tutor/transcribe`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, body: form });
+    status = response.status; body = await response.text();
+  } else {
+    const file = new ExpoFile(uri);
+    if (!file.exists || file.size <= 0) throw new Error('Ovoz yozuvi bo‘sh. Qayta yozib ko‘ring.');
+    const response = await file.upload(`${API_BASE_URL}/api/ai/tutor/transcribe`, {
+      httpMethod: 'POST', uploadType: UploadType.MULTIPART, fieldName: 'file',
+      mimeType: 'audio/mp4', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, parameters: { language },
+    });
+    status = response.status; body = response.body || '{}';
+  }
+  const data = JSON.parse(body) as { text?: string; message?: string };
+  if (status < 200 || status >= 300) throw new Error(data.message || 'Ovozni matnga aylantirib bo‘lmadi.');
+  if (!data.text?.trim()) throw new Error('Ovozdan matn aniqlanmadi. Qayta urinib ko‘ring.');
+  return data.text.trim();
+}
+
+export async function getTutorSpeech(text: string) {
+  const token = await getToken();
+  if (!token) throw new Error('Tizimga qayta kirishingiz kerak.');
+  const response = await apiFetch(`${API_BASE_URL}/api/ai/tutor/speech`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ text: text.slice(0, 3500), voice: 'nova' }),
+  });
+  const data = await response.json().catch(() => ({})) as { audioBase64?: string; message?: string };
+  if (!response.ok || !data.audioBase64) throw new Error(data.message || 'Ovozli javob tayyorlanmadi.');
+  return `data:audio/mpeg;base64,${data.audioBase64}`;
+}
+
+export async function generateTutorLessonNotes(input: { subjectName: string; topicName: string; topicDescription: string; conversation: string; language?: 'uz' | 'ru' | 'en' }) {
+  return tutorRequest<{ content: string }>('/api/ai/tutor/lesson-notes', { method: 'POST', body: JSON.stringify(input) });
 }

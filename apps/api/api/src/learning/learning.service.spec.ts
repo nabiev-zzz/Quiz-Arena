@@ -246,3 +246,32 @@ describe('LearningService shared Redis question cache', () => {
     expect(ai.generateQuestions).not.toHaveBeenCalled();
   });
 });
+
+describe('LearningService personalized learning', () => {
+  const attempts = { create: jest.fn((value: Record<string, unknown>) => value), save: jest.fn(async (value: Record<string, unknown>) => ({ id: 'attempt-personal-1', ...value })) };
+  const reviews = { findOne: jest.fn(), create: jest.fn((value: Record<string, unknown>) => value), save: jest.fn(async (value: Record<string, unknown>) => value), createQueryBuilder: jest.fn() };
+  const plans = { create: jest.fn((value: Record<string, unknown>) => value), save: jest.fn(async (value: Record<string, unknown>) => ({ id: 'plan-1', ...value })), find: jest.fn() };
+  const notes = { findOne: jest.fn(), create: jest.fn((value: Record<string, unknown>) => value), save: jest.fn(async (value: Record<string, unknown>) => value), find: jest.fn() };
+  const service = new LearningService(attempts as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never, undefined, undefined, undefined, undefined, plans as never, reviews as never, notes as never);
+
+  beforeEach(() => { jest.clearAllMocks(); reviews.findOne.mockResolvedValue(null); });
+
+  it('schedules a low-score topic for an earlier review and preserves user ownership', async () => {
+    await service.createAttempt('learner-1', { subjectId: 'math', subjectName: 'Matematika', topicId: 'fractions', topicName: 'Kasrlar', totalQuestions: 10, correctAnswers: 4 });
+    expect(reviews.save).toHaveBeenCalledWith(expect.objectContaining({ userId: 'learner-1', topicId: 'fractions', intervalDays: 1, lastAccuracy: 40 }));
+  });
+
+  it('creates a bounded weekly learning plan for the authenticated learner', async () => {
+    const result = await service.createLearningPlan('learner-2', { title: 'Haftalik reja', goal: 'Matematikani yaxshilash', dailyMinutes: 25, tasks: [{ id: 'd1', topicName: 'Kasrlar', subjectId: 'math', subjectName: 'Matematika', topicId: 'fractions' }] });
+    expect(result).toEqual(expect.objectContaining({ userId: 'learner-2', dailyMinutes: 25, tasks: expect.arrayContaining([expect.objectContaining({ topicName: 'Kasrlar' })]) }));
+  });
+
+  it('rejects an invalid daily study target', async () => {
+    await expect(service.createLearningPlan('learner-2', { title: 'Reja', dailyMinutes: 0 })).rejects.toThrow();
+  });
+
+  it('stores notes scoped to the learner and topic', async () => {
+    const result = await service.saveLearningNote('learner-3', { subjectId: 'math', subjectName: 'Matematika', topicId: 'fractions', topicName: 'Kasrlar', content: '# Kasrlar' });
+    expect(result).toEqual(expect.objectContaining({ userId: 'learner-3', topicId: 'fractions', content: '# Kasrlar' }));
+  });
+});

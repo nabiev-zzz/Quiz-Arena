@@ -18,18 +18,25 @@ import {
   Text as NativeText,
   TextInput as NativeTextInput,
   View,
+  Share,
 } from 'react-native';
+import { AudioModule, RecordingPresets, createAudioPlayer, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 
 import {
   AiTutorMessage,
   getTutorHistory,
   sendTutorMessage,
+  transcribeTutorAudio,
+  getTutorSpeech,
+  generateTutorLessonNotes,
 } from '../services/aiTutorService';
+import { saveLearningNote } from '../services/learningService';
 import { useTheme } from '../theme/ThemeContext';
 
 interface AiTutorScreenProps {
   onBack: () => void;
-  lessonContext?: { subjectName: string; topicName: string; topicDescription: string };
+  lessonContext?: { subjectId: string; subjectName: string; topicId: string; topicName: string; topicDescription: string };
+  language?: 'uz' | 'ru' | 'en';
   onLessonComplete?: () => void;
   bottomDockSpace?: number;
   dockStretch?: SharedValue<number>;
@@ -41,6 +48,7 @@ const CONNECTION_ERROR =
 export default function AiTutorScreen({
   onBack,
   lessonContext,
+  language = 'uz',
   onLessonComplete,
   bottomDockSpace = 0,
   dockStretch,
@@ -84,6 +92,11 @@ export default function AiTutorScreen({
   const [failedMessageIds, setFailedMessageIds] = useState<string[]>([]);
   const [quotaInfo, setQuotaInfo] = useState<{ limit: number | null; remaining: number | null; used: number | null } | null>(null);
   const lessonIntroStarted = useRef(false);
+  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorderState = useAudioRecorderState(audioRecorder);
+  const speechPlayer = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [notesBusy, setNotesBusy] = useState(false);
 
   const listRef = useRef<FlatList<AiTutorMessage>>(null);
 
@@ -122,7 +135,7 @@ export default function AiTutorScreen({
     const prompt = [
       `Sen ZELQEN CORE ilovasidagi shaxsiy AI ustozsan. Hozir foydalanuvchiga ${lessonContext.subjectName} fanidan “${lessonContext.topicName}” mavzusini interaktiv o‘rgat.`,
       `Mavzu tavsifi: ${lessonContext.topicDescription || 'Mavzuni o‘zing aniq va ishonchli tarzda ochib ber.'}`,
-      'Darsni o‘zbek tilida, sodda va bosqichma-bosqich olib bor. Avval o‘quvchining darajasini aniqlash uchun bitta qisqa savol ber. Keyin tushunchani kichik bo‘limlarga ajratib tushuntir, hayotiy misol va yechilgan misol ko‘rsat. Har bir bo‘limdan keyin o‘quvchiga bitta savol yoki kichik mashq ber va javobini kut; javobiga qarab xatosini muloyim tushuntir. Butun darsni bitta javobga tiqishtirma va barcha nazorat savollarining javobini oldindan oshkor qilma. O‘quvchi tushunganini ko‘rsatmaguncha keyingi bosqichga shoshilma. Oxirida 3 bandli qisqa xulosa va testga tayyorligini tekshiruvchi savol ber. Faqat shu mavzu doirasida qol.',
+      `Darsni ${language === 'ru' ? 'rus' : language === 'en' ? 'ingliz' : 'o‘zbek'} tilida, sodda va bosqichma-bosqich olib bor. Avval o‘quvchining darajasini aniqlash uchun bitta qisqa savol ber. Keyin tushunchani kichik bo‘limlarga ajratib tushuntir, hayotiy misol va yechilgan misol ko‘rsat. Har bir bo‘limdan keyin o‘quvchiga bitta savol yoki kichik mashq ber va javobini kut; javobiga qarab xatosini muloyim tushuntir. Butun darsni bitta javobga tiqishtirma va barcha nazorat savollarining javobini oldindan oshkor qilma. O‘quvchi tushunganini ko‘rsatmaguncha keyingi bosqichga shoshilma. Oxirida 3 bandli qisqa xulosa va testga tayyorligini tekshiruvchi savol ber. Faqat shu mavzu doirasida qol.`,
     ].join('\n');
     const temporaryId = `lesson-intro-${Date.now()}`;
     setMessages([{ id: temporaryId, userId: '', role: 'user', content: `Darsni boshlaymiz: ${lessonContext.topicName}`, createdAt: new Date().toISOString() }]);
@@ -140,7 +153,7 @@ export default function AiTutorScreen({
     setError('');
 
     try {
-      const result = await sendTutorMessage(message, controller.signal);
+      const result = await sendTutorMessage(message, controller.signal, language);
 
       setMessages((previous) => [
         ...previous.filter((item) => item.id !== temporaryId),
@@ -189,6 +202,52 @@ export default function AiTutorScreen({
     await submitMessage(message, temporaryId);
   };
 
+  const toggleVoiceInput = async () => {
+    if (voiceBusy || sending) return;
+    setVoiceBusy(true); setError('');
+    try {
+      if (!recorderState.isRecording) {
+        const permission = await AudioModule.requestRecordingPermissionsAsync();
+        if (!permission.granted) throw new Error('Ovozli savol uchun mikrofon ruxsatini yoqing.');
+        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+        await audioRecorder.prepareToRecordAsync();
+        audioRecorder.record();
+      } else {
+        await audioRecorder.stop();
+        const uri = audioRecorder.uri;
+        if (!uri) throw new Error('Ovoz yozuvi saqlanmadi.');
+        const transcript = await transcribeTutorAudio(uri, language);
+        setInput((current) => current ? `${current} ${transcript}` : transcript);
+        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+      }
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Ovozli savolni qayta ishlashda xatolik.');
+    } finally { setVoiceBusy(false); }
+  };
+
+  const playTutorSpeech = async (content: string) => {
+    try {
+      if (speechPlayer.current) { speechPlayer.current.remove(); speechPlayer.current = null; }
+      const uri = await getTutorSpeech(content);
+      const player = createAudioPlayer({ uri }); speechPlayer.current = player; player.play();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Ovozli javobni ijro etib bo‘lmadi.');
+    }
+  };
+
+  const createLessonNotes = async () => {
+    if (!lessonContext || notesBusy) return;
+    setNotesBusy(true); setError('');
+    try {
+      const conversation = messages.map((item) => `${item.role === 'user' ? 'O‘quvchi' : 'AI ustoz'}: ${item.content}`).join('\n\n');
+      const result = await generateTutorLessonNotes({ ...lessonContext, conversation, language });
+      const saved = await saveLearningNote({ subjectId: lessonContext.subjectId, subjectName: lessonContext.subjectName, topicId: lessonContext.topicId, topicName: lessonContext.topicName, content: result.content });
+      await Share.share({ title: `${lessonContext.topicName} — konspekt`, message: saved.content });
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Konspekt yaratishda xatolik.');
+    } finally { setNotesBusy(false); }
+  };
+
   const retryMessage = async (item: AiTutorMessage) => {
     if (sending) return;
     await submitMessage(item.content, item.id);
@@ -226,6 +285,12 @@ export default function AiTutorScreen({
               <TutorFormattedMessage content={item.content} colors={colors} />
             )}
           </View>
+
+          {!isUser && (
+            <Pressable onPress={() => void playTutorSpeech(item.content)} style={styles.messageRetryButton} accessibilityRole="button">
+              <LocalizedText style={styles.messageRetryText}>🔊 Javobni eshitish</LocalizedText>
+            </Pressable>
+          )}
 
           {canRetry && (
             <Pressable
@@ -284,6 +349,10 @@ export default function AiTutorScreen({
               <LocalizedText style={styles.lessonBannerTitle} numberOfLines={2}>{lessonContext.subjectName} · {lessonContext.topicName}</LocalizedText>
               <LocalizedText style={styles.lessonBannerHint}>Ustoz savollariga javob bering va tushunmagan joyingizni so‘rang.</LocalizedText>
             </View>
+            <Pressable onPress={() => void createLessonNotes()} disabled={notesBusy || sending || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, { backgroundColor: colors.primary + '22' }]} accessibilityRole="button">
+              <Ionicons name="document-text-outline" size={15} color={colors.primary} />
+              <LocalizedText style={[styles.lessonCompleteText, { color: colors.primary }]}>{notesBusy ? 'Tayyorlanmoqda…' : 'Konspekt'}</LocalizedText>
+            </Pressable>
             <Pressable onPress={onLessonComplete} disabled={sending || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, (sending || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')) && styles.lessonCompleteButtonDisabled]} accessibilityRole="button">
               <Ionicons name="clipboard-outline" size={16} color="#FFFFFF" />
               <LocalizedText style={styles.lessonCompleteText}>Darsni yakunlab testni boshlash</LocalizedText>
@@ -382,6 +451,9 @@ export default function AiTutorScreen({
             returnKeyType="default"
           />
 
+          <Pressable onPress={() => void toggleVoiceInput()} disabled={voiceBusy || sending} style={[styles.sendButton, { backgroundColor: recorderState.isRecording ? '#D9485F' : colors.primary + '22' }]} accessibilityRole="button" accessibilityLabel={recorderState.isRecording ? 'Ovoz yozishni tugatish' : 'Ovozli savol yozish'}>
+            {voiceBusy ? <ActivityIndicator color={colors.primary} size="small" /> : <Ionicons name={recorderState.isRecording ? 'stop' : 'mic'} size={19} color={recorderState.isRecording ? '#FFFFFF' : colors.primary} />}
+          </Pressable>
           <Pressable
             onPress={() => void handleSend()}
             disabled={!input.trim() || sending}
