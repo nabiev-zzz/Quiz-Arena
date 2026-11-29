@@ -701,7 +701,7 @@ export class AuthService {
   private getGoogleRedirectUri(): string {
     const redirectUri = this.config.get<string>('GOOGLE_REDIRECT_URI');
     if (!redirectUri) {
-      throw new ServiceUnavailableException('Google OAuth callback manzili sozlanmagan');
+      throw new ServiceUnavailableException('Google OAuth callback manzili sozlanmagan');
     }
     return redirectUri;
   }
