@@ -2,6 +2,7 @@ import { LocalizedText } from '../i18n/LocalizedText';
 import React, { useEffect, useState } from 'react';
 import {
   Pressable,
+  Platform,
   StyleSheet,
   Text as NativeText,
   View,
@@ -146,7 +147,7 @@ export default function LiquidDock({
           },
         ]}
       >
-        {isLiquidGlass ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+        {isLiquidGlass && Platform.OS !== 'android' ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
         {itemWidth > 0 && (
           <Animated.View
             pointerEvents="none"
