@@ -24,6 +24,7 @@ export interface AuthUser {
   avatarUrl: string | null;
   bio: string | null;
   profileFrame: string | null;
+  profileBackground: string | null;
   avatarDecoration: string | null;
   profileBadge?: string | null;
   createdAt?: string;
@@ -41,6 +42,7 @@ export interface UpdateProfileInput {
   avatarUrl?: string | null;
   avatarDecoration?: string | null;
   profileFrame?: string | null;
+  profileBackground?: string | null;
   profileBadge?: string | null;
 }
 
