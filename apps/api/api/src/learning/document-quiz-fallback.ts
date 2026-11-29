@@ -1,3 +1,4 @@
+import { normalizeUzbekLatin } from '../ai/uzbek-latin';
 export interface DocumentQuizFallbackQuestion {
   id: string;
   subjectId: string;
@@ -113,9 +114,9 @@ export function generateDocumentQuizFallback(
       subjectId: 'document',
       topicId: input.topicId,
       question: LABELS[input.language] + '\n' + questionSentence,
-      options: orderedOptions,
+      options: orderedOptions.map(normalize),
       correctAnswer,
-      explanation: input.language === 'ru'
+      explanation: normalize(input.language === 'ru'
         ? 'Ответ взят из исходного предложения документа: ' + sentence
         : input.language === 'en'
           ? 'The answer is taken directly from this source sentence: ' + sentence
