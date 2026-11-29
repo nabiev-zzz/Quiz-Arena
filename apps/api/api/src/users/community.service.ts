@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, IsNull, Repository } from 'typeorm';
 import { User } from './entities/user.entity';
@@ -10,6 +10,7 @@ import { CommunityStory } from './entities/community-story.entity';
 import { CommunityStoryView } from './entities/community-story-view.entity';
 import { CommunityStorageService } from './community-storage.service';
 import { ZcWalletService } from './zc-wallet.service';
+import { NotificationsService } from './notifications.service';
 
 @Injectable()
 export class CommunityService {
@@ -24,6 +25,7 @@ export class CommunityService {
     private readonly storage: CommunityStorageService,
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly wallet: ZcWalletService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private safePerson(user: User) {
@@ -177,6 +179,9 @@ export class CommunityService {
     const post = await this.posts.save(this.posts.create({
       authorId, content, mediaKey: mediaKey || null, mediaType: mediaKey ? mediaType : null,
     }));
+    if (this.notifications) {
+      void this.notifications.notifyFollowers(authorId, { title: 'Yangi post', body: 'Siz kuzatayotgan foydalanuvchi yangi post joyladi.', data: { screen: 'community', postId: post.id } }).catch(() => undefined);
+    }
     return {
       id: post.id, content: post.content, createdAt: post.createdAt,
       mediaUrl: await this.mediaUrl(post.mediaKey), mediaType: post.mediaType,
@@ -298,7 +303,11 @@ export class CommunityService {
     const post = await this.posts.findOne({ where: { id: postId, status: 'active' } });
     if (!post) throw new NotFoundException('Post topilmadi');
     if (liked) {
+      const existed = await this.likes.exists({ where: { postId, userId } });
       await this.likes.createQueryBuilder().insert().values({ postId, userId }).orIgnore().execute();
+      if (!existed && post.authorId !== userId && this.notifications) {
+        void this.notifications.sendToUser(post.authorId, 'social', { title: 'Yangi layk', body: 'Postlaringizdan biriga yangi layk bosildi.', data: { screen: 'community', postId } }, `like:${postId}:${userId}`).catch(() => undefined);
+      }
     } else {
       await this.likes.delete({ postId, userId });
     }
@@ -335,6 +344,9 @@ export class CommunityService {
     const author = await this.users.findOne({ where: { id: authorId, status: 'active' } });
     if (!author) throw new NotFoundException('Foydalanuvchi topilmadi');
     const comment = await this.comments.save(this.comments.create({ postId, authorId, content, parentId: parentId || null }));
+    if (post.authorId !== authorId && this.notifications) {
+      void this.notifications.sendToUser(post.authorId, 'social', { title: 'Yangi izoh', body: 'Postlaringizga yangi izoh qoldirildi.', data: { screen: 'community', postId } }, `comment:${comment.id}`).catch(() => undefined);
+    }
     return { id: comment.id, content: comment.content, createdAt: comment.createdAt, parentId: comment.parentId, author: this.safePerson(author) };
   }
 

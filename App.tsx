@@ -278,7 +278,7 @@ function AppContent() {
       if (!active) return;
       Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true }) });
       subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as { screen?: string; senderId?: string };
+      const data = response.notification.request.content.data as { screen?: string; senderId?: string; conversationId?: string; matchId?: string; attemptId?: string };
       if (data.screen === 'battle') {
         setSelectedPublicUsername(null);
         setTab('battle');
@@ -293,6 +293,11 @@ function AppContent() {
       } else if (data.screen === 'community') {
         setSelectedPublicUsername('__community__');
         setTab('profile');
+      } else if (data.screen === 'profile' || data.screen === 'wallet') {
+        setSelectedPublicUsername(null);
+        setTab('profile');
+      } else if (data.screen === 'learning-stats' || data.screen === 'learning-plan') {
+        setTab('learn');
       }
       });
     }).catch(() => undefined);

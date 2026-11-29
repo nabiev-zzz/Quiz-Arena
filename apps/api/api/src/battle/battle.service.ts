@@ -7,6 +7,7 @@ import {
   ServiceUnavailableException,
   NotFoundException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -20,6 +21,7 @@ import { User } from '../users/entities/user.entity';
 import { ZcTransaction } from '../users/entities/zc-transaction.entity';
 import { DailyTasksService } from '../users/daily-tasks.service';
 import { AiService } from '../ai/ai.service';
+import { NotificationsService } from '../users/notifications.service';
 
 interface AiGeneratedBattleQuestion {
   question: string;
@@ -101,6 +103,7 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
 
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {
     const redisUrl =
       this.configService.get<string>('REDIS_URL') ||
@@ -430,7 +433,8 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
     scores: Record<string, number>,
     results?: BattleQuestionResult[],
   ): Promise<FinishedBattleResult> {
-    return this.matchRepository.manager.transaction(
+    let completedNow = false;
+    const finished = await this.matchRepository.manager.transaction(
       async (manager): Promise<FinishedBattleResult> => {
         const matchRepo = manager.getRepository(BattleMatch);
         const userRepo = manager.getRepository(User);
@@ -705,6 +709,7 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
         match.rankChanges = rankChanges as unknown as Record<string, unknown>;
 
         const saved = await matchRepo.save(match);
+        completedNow = true;
 
         this.logger.log(
           `Battle ${match.roomCode} yakunlandi. G'olib: ${winnerId || 'Durang'}. Rank: ${Object.keys(rankChanges).length} ishtirokchi.`,
@@ -713,6 +718,17 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
         return Object.assign(saved, { rankChanges, zcChanges });
       },
     );
+    if (completedNow && this.notifications) {
+      const participantIds = [finished.playerOneId, finished.playerTwoId].filter((id): id is string => Boolean(id));
+      for (const userId of participantIds) {
+        const outcome = finished.winnerId === null ? 'Battle durang bilan yakunlandi.' : finished.winnerId === userId ? 'Tabriklaymiz! Battle’da g‘alaba qozondingiz.' : 'Battle yakunlandi. Keyingi jangda omad!';
+        const rank = finished.rankChanges?.[userId];
+        const zc = finished.zcChanges?.[userId];
+        const details = [rank ? `${rank.delta >= 0 ? '+' : ''}${rank.delta} RP` : '', zc ? `+${zc.amount} ZC` : ''].filter(Boolean).join(' · ');
+        void this.notifications.sendToUser(userId, 'battle', { title: 'Battle natijasi', body: details ? `${outcome} ${details}` : outcome, data: { screen: 'battle', matchId } }, `battle:${matchId}`).catch(() => undefined);
+      }
+    }
+    return finished;
   }
   async cancelMatch(matchId: string): Promise<void> {
     const match = await this.getMatch(matchId);

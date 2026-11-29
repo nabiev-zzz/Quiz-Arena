@@ -179,6 +179,25 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  async publishAnnouncementOnce(eventId: string, title: string, body: string): Promise<boolean> {
+    const normalizedId = eventId.trim().replace(/[^a-zA-Z0-9:_-]/g, '').slice(0, 120);
+    if (!normalizedId) return false;
+    if (this.enabled && this.redis.status === 'ready') {
+      const key = `${this.prefix}:announcement:${normalizedId}`;
+      try {
+        const claimed = await this.redis.set(key, 'sending', 'EX', 30 * 24 * 60 * 60, 'NX');
+        if (claimed !== 'OK') return true;
+        const sent = await this.publishAnnouncement(title, body);
+        if (!sent) await this.redis.del(key);
+        return sent;
+      } catch (error) {
+        this.logger.warn(`Telegram e’lonini takrorlanishdan himoyalashda xatolik: ${error instanceof Error ? error.message : 'noma’lum xato'}`);
+        return false;
+      }
+    }
+    return this.publishAnnouncement(title, body);
+  }
+
   async publishAnnouncement(title: string, body: string): Promise<boolean> {
     if (!this.token) return false;
     const safeTitle = title.trim().slice(0, 120);

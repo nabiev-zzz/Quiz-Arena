@@ -16,10 +16,12 @@ import { TelegramBotService } from './telegram-bot.service';
 import { AuthOtpService } from './auth-otp.service';
 import { EmailAuthService } from './email-auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { NotificationsModule } from '../users/notifications.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, ZcStoreItem, AuthOtp, AuthOAuthCode, AuthEmailCode, TelegramBotAuthSession]),
+    NotificationsModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       inject: [ConfigService],

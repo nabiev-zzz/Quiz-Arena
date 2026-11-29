@@ -6,7 +6,7 @@ import { PushDevice } from './entities/push-device.entity';
 import { UserFollow } from './entities/user-follow.entity';
 import { User } from './entities/user.entity';
 
-type PushCategory = 'directMessages' | 'tasks' | 'content' | 'battle';
+type PushCategory = 'directMessages' | 'tasks' | 'content' | 'battle' | 'profile' | 'social' | 'wallet' | 'learning' | 'subscription' | 'system';
 type PushPayload = { title: string; body: string; data?: Record<string, unknown> };
 
 function tashkentDate(): string {
@@ -90,11 +90,28 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     return { removed: true };
   }
 
-  async sendToUser(userId: string, category: PushCategory, payload: PushPayload) {
-    const preference = category === 'directMessages' ? 'directMessagesEnabled' : category === 'tasks' ? 'tasksEnabled' : category === 'content' ? 'contentEnabled' : 'battleEnabled';
+  private preferenceField(category: PushCategory): 'directMessagesEnabled' | 'tasksEnabled' | 'contentEnabled' | 'battleEnabled' {
+    return category === 'directMessages' ? 'directMessagesEnabled' : category === 'tasks' ? 'tasksEnabled' : category === 'battle' ? 'battleEnabled' : 'contentEnabled';
+  }
+
+  async sendPushToUser(userId: string, category: PushCategory, payload: PushPayload) {
+    const preference = this.preferenceField(category);
     const devices = await this.devices.find({ where: { userId, enabled: true, [preference]: true } });
-    await this.notifications.save(this.notifications.create({ userId, type: category, title: payload.title, body: payload.body }));
-    await this.sendToDevices(devices, payload);
+    if (devices.length) await this.sendToDevices(devices, payload);
+    return { devices: devices.length };
+  }
+
+  async sendToUser(userId: string, category: PushCategory, payload: PushPayload, eventId?: string) {
+    if (eventId) {
+      const inserted = await this.notifications.createQueryBuilder().insert().into(UserNotification)
+        .values({ userId, type: category, title: payload.title, body: payload.body, eventId, isRead: false })
+        .orIgnore().returning(['id']).execute();
+      if (!(inserted.raw as Array<{ id: string }>).length) return { sent: false, duplicate: true };
+    } else {
+      await this.notifications.save(this.notifications.create({ userId, type: category, title: payload.title, body: payload.body }));
+    }
+    await this.sendPushToUser(userId, category, payload);
+    return { sent: true, duplicate: false };
   }
 
   async notifyFollowers(authorId: string, payload: PushPayload) {
@@ -103,14 +120,29 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     await this.sendToUsers(userIds, 'content', payload);
   }
 
-  async broadcastContent(payload: PushPayload) {
-    const devices = await this.devices.find({ where: { enabled: true, contentEnabled: true } });
-    const userIds = [...new Set(devices.map((device) => device.userId))];
-    if (userIds.length) {
-      await this.notifications.insert(userIds.map((userId) => ({ userId, type: 'content', title: payload.title, body: payload.body, isRead: false })));
+  async broadcastContent(payload: PushPayload, eventId?: string) {
+    // In-app notifications reach every active account, including users who have
+    // not granted OS push permission or have not registered a device yet.
+    const users = await this.users.find({ where: { status: 'active' }, select: { id: true } });
+    const values = users.map((user) => ({
+      userId: user.id,
+      type: 'content',
+      title: payload.title,
+      body: payload.body,
+      eventId: eventId ?? null,
+      isRead: false,
+    }));
+    let createdUserIds = users.map((user) => user.id);
+    if (values.length) {
+      const query = this.notifications.createQueryBuilder().insert().into(UserNotification).values(values).returning(['userId']);
+      const inserted = eventId ? await query.orIgnore().execute() : await query.execute();
+      createdUserIds = [...new Set((inserted.raw as Array<{ userId: string }>).map((row) => row.userId))];
     }
-    await this.sendToDevices(devices, payload);
-    return { recipients: userIds.length, devices: devices.length };
+    const devices = createdUserIds.length
+      ? await this.devices.find({ where: { userId: In(createdUserIds), enabled: true, contentEnabled: true } })
+      : [];
+    if (devices.length) await this.sendToDevices(devices, payload);
+    return { recipients: createdUserIds.length, devices: devices.length, duplicate: Boolean(eventId && createdUserIds.length === 0) };
   }
 
   private async sendToUsers(userIds: string[], category: PushCategory, payload: PushPayload) {

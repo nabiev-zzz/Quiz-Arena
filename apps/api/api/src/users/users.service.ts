@@ -1,14 +1,16 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { UserFollow } from './entities/user-follow.entity';
+import { NotificationsService } from './notifications.service';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(UserFollow) private readonly follows: Repository<UserFollow>,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private safeUser(user: User) {
@@ -94,6 +96,9 @@ export class UsersService {
     const existing = await this.follows.findOne({ where: { followerId: viewerId, followedId: targetId } });
     if (existing) throw new ConflictException('Siz bu foydalanuvchini allaqachon kuzatyapsiz');
     await this.follows.save(this.follows.create({ followerId: viewerId, followedId: targetId }));
+    if (this.notifications) {
+      void this.notifications.sendToUser(targetId, 'social', { title: 'Yangi kuzatuvchi', body: 'Sizni yangi foydalanuvchi kuzata boshladi.', data: { screen: 'profile' } }).catch(() => undefined);
+    }
     return { following: true, followersCount: await this.follows.count({ where: { followedId: targetId } }) };
   }
 

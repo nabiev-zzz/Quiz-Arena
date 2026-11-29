@@ -6,6 +6,8 @@ import { SubscriptionPayment, PaymentProvider } from './entities/subscription-pa
 import { UserSubscription } from './entities/subscription.entity';
 import { User } from '../users/entities/user.entity';
 import { SubscriptionsService } from './subscriptions.service';
+import { Optional } from '@nestjs/common';
+import { NotificationsService } from '../users/notifications.service';
 
 type ClickPayload = Record<string, string | number | undefined>;
 type PaymeParams = Record<string, any>;
@@ -17,6 +19,7 @@ export class SubscriptionPaymentsService {
     @InjectRepository(UserSubscription) private readonly subscriptions: Repository<UserSubscription>,
     private readonly dataSource: DataSource,
     private readonly plansService: SubscriptionsService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async createCheckout(userId: string, provider: PaymentProvider, planKey: string) {
@@ -371,6 +374,9 @@ export class SubscriptionPaymentsService {
   }
 
   private async activatePayment(paymentId: string, provider: PaymentProvider, reference: string, exactExpiry?: Date, autoRenew = false, exactStart?: Date) {
+    let activatedNow = false;
+    let recipientId = '';
+    let planKey = '';
     await this.dataSource.transaction(async (manager) => {
       const payment = await manager.findOne(SubscriptionPayment, { where: { id: paymentId }, lock: { mode: 'pessimistic_write' } });
       if (!payment) throw new BadRequestException('Payment not found');
@@ -380,6 +386,8 @@ export class SubscriptionPaymentsService {
       const user = await manager.findOne(User, { where: { id: payment.userId }, lock: { mode: 'pessimistic_write' } });
       if (!user) throw new BadRequestException('Subscription owner not found');
       const now = new Date();
+      recipientId = user.id;
+      planKey = payment.planKey;
       const existing = await manager.findOne(UserSubscription, { where: { provider, providerReference: reference } });
       if (payment.status === 'paid') {
         if (provider === 'google_play' && existing && exactExpiry && exactExpiry > now) {
@@ -405,6 +413,7 @@ export class SubscriptionPaymentsService {
       }
       payment.status = 'paid';
       payment.paidAt = now;
+      activatedNow = true;
       payment.providerState = 2;
       payment.providerPerformedAt = now;
       await manager.save(payment);
@@ -419,6 +428,9 @@ export class SubscriptionPaymentsService {
         }));
       }
     });
+    if (activatedNow && recipientId && this.notifications) {
+      void this.notifications.sendToUser(recipientId, 'subscription', { title: 'Premium obunasi faollashtirildi', body: `${planKey.toUpperCase()} obunangiz muvaffaqiyatli faollashtirildi.`, data: { screen: 'profile' } }, `subscription:${paymentId}`).catch(() => undefined);
+    }
   }
 
   private async findPaymePayment(id: unknown) {

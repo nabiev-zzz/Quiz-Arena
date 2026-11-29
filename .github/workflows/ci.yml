@@ -71,3 +71,45 @@ jobs:
         run: npm run lint
       - name: API unit tests
         run: npm test -- --runInBand
+
+
+  notify-release:
+    name: Notify ZELQEN CORE users about the verified update
+    needs: [mobile, api]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish update to Telegram and user notifications
+        env:
+          RELEASE_TOKEN: ${{ secrets.ZELQEN_RELEASE_WEBHOOK_SECRET }}
+          API_URL: ${{ vars.ZELQEN_API_URL }}
+          RELEASE_SHA: ${{ github.sha }}
+          RELEASE_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::warning::ZELQEN_RELEASE_WEBHOOK_SECRET GitHub Actions secret is missing; release notifications were skipped."
+            exit 0
+          fi
+          node <<'NODE'
+          const apiUrl = (process.env.API_URL || 'https://humorous-imagination-production.up.railway.app').replace(/\/$/, '');
+          const sha = process.env.RELEASE_SHA;
+          const message = (process.env.RELEASE_MESSAGE || 'Yangi versiya').split('\n')[0].trim().slice(0, 100);
+          const payload = {
+            eventId: sha,
+            title: 'ZELQEN CORE yangilandi',
+            body: `Yangi yangilanish tayyor!\n\n${message}\nVersiya: ${sha.slice(0, 7)}\n\nIlovani ochib yangi imkoniyatlarni sinab ko‘ring.`,
+          };
+          async function main() {
+            const response = await fetch(`${apiUrl}/api/internal/notifications/release`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'x-release-token': process.env.RELEASE_TOKEN },
+              body: JSON.stringify(payload),
+            });
+            const result = await response.text();
+            if (!response.ok) throw new Error(`Release notification failed (${response.status}): ${result.slice(0, 500)}`);
+            const parsed = JSON.parse(result);
+            if (parsed.telegramPublished !== true) throw new Error('Telegram channel did not confirm the release announcement.');
+            console.log(result);
+          }
+          main().catch((error) => { console.error(error); process.exitCode = 1; });
+          NODE
