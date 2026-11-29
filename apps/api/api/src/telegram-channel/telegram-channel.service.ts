@@ -167,7 +167,7 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
         '',
         recommendation.feature,
         `<a href="${this.appUrl}">${recommendation.action}</a>`,
-      ].join('\\n');
+      ].join('\n');
       if (await this.sendMessage(text)) {
         const sentAt = Date.now();
         await this.redis.set(sentKey, String(sentAt), 'EX', SENT_TTL_SECONDS);
