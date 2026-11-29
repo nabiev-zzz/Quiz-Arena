@@ -9,7 +9,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
-import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
@@ -74,7 +73,6 @@ import AnimatedSplash from './src/components/AnimatedSplash';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true }) });
 
 import type { Subject, Topic } from './src/types';
 
@@ -228,7 +226,12 @@ function AppContent() {
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+    let active = true;
+    let subscription: { remove: () => void } | undefined;
+    void import('expo-notifications').then((Notifications) => {
+      if (!active) return;
+      Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true }) });
+      subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data as { screen?: string; senderId?: string };
       if (data.screen === 'battle') {
         setSelectedPublicUsername(null);
@@ -245,8 +248,9 @@ function AppContent() {
         setSelectedPublicUsername('__community__');
         setTab('profile');
       }
-    });
-    return () => subscription.remove();
+      });
+    }).catch(() => undefined);
+    return () => { active = false; subscription?.remove(); };
   }, []);
 
   useEffect(() => {

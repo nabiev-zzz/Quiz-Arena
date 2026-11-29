@@ -1,10 +1,11 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
-import * as Notifications from 'expo-notifications';
 import { API_BASE_URL, apiFetch, getToken } from './authService';
 
 export async function syncPushNotifications(enabled: boolean): Promise<void> {
   if (Platform.OS === 'web') return;
+  let Notifications: typeof import('expo-notifications');
+  try { Notifications = await import('expo-notifications'); } catch { return; }
   const accessToken = await getToken();
   if (!accessToken) return;
   const headers = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
@@ -44,6 +45,7 @@ export async function removePushDevice(): Promise<void> {
   const accessToken = await getToken();
   if (!accessToken) return;
   try {
+    const Notifications = await import('expo-notifications');
     const result = await Notifications.getExpoPushTokenAsync({
       projectId: Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId,
     });
