@@ -146,7 +146,7 @@ export default function LiquidDock({
           },
         ]}
       >
-        {isLiquidGlass ? <BlurView pointerEvents="none" intensity={48} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+        {isLiquidGlass ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
         {itemWidth > 0 && (
           <Animated.View
             pointerEvents="none"

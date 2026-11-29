@@ -346,7 +346,7 @@ function AppContent() {
           </Pressable>
         </View>
 
-        <View style={[styles.homeSearch, { borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor, backgroundColor: isLiquidGlass ? (isDark ? 'rgba(18,31,49,0.72)' : 'rgba(255,255,255,0.66)') : tokens.colors.surface }]}>
+        <View style={[styles.homeSearch, { borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor, backgroundColor: isLiquidGlass ? (isDark ? 'rgba(18,31,49,0.54)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}>
           <Ionicons name="search-outline" size={19} color={mutedColor} />
           <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Funksiya, fan yoki mavzuni qidiring" placeholderTextColor={mutedColor} style={[styles.homeSearchInput, { color: textColor }]} returnKeyType="search" autoCorrect={false} accessibilityLabel="Ilova bo‘ylab qidirish" />
           {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={mutedColor} /></Pressable>}
@@ -354,7 +354,7 @@ function AppContent() {
 
         {normalizedQuery.length === 0 && (
           <Pressable
-            style={[styles.dailyHomeCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : isDark ? tokens.colors.surface : '#F0E9FF', borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : isDark ? borderColor : 'rgba(148,99,213,0.16)' }]}
+            style={[styles.dailyHomeCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.56)' : 'rgba(255,255,255,0.52)') : isDark ? tokens.colors.surface : '#F0E9FF', borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : isDark ? borderColor : 'rgba(148,99,213,0.16)' }]}
             onPress={() => setShowDailyTasks(true)}
             accessibilityRole="button"
             accessibilityLabel="Barcha kunlik vazifalarni ochish"
@@ -404,7 +404,7 @@ function AppContent() {
 
         {normalizedQuery.length === 0 && (
           <View style={styles.homeStatsRow}>
-            <View style={[styles.homeStatCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.74)' : 'rgba(255,255,255,0.72)') : isDark ? tokens.colors.surface : '#E9E4FA' }]}>
+            <View style={[styles.homeStatCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.52)' : 'rgba(255,255,255,0.48)') : isDark ? tokens.colors.surface : '#E9E4FA' }]}>
               <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(148,99,213,0.14)' }]}><Ionicons name="school-outline" size={17} color="#9463D5" /></View>
               <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>LVL {user?.level ?? 1}</LocalizedText>
               <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>Daraja</LocalizedText>
@@ -464,7 +464,7 @@ function AppContent() {
                 const pastel = ['#F0E8FF', '#E5F5F0', '#FFF3D6', '#FCE9F0'][index % 4];
                 const accent = ['#9363D5', '#329C83', '#C08A24', '#C66B91'][index % 4];
                 return (
-                <Pressable key={item.key} style={({ pressed }) => [styles.homeFeatureCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.80)' : 'rgba(255,255,255,0.78)') : isDark ? tokens.colors.surface : pastel, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.96)') : isDark ? borderColor : 'transparent', ...(isLiquidGlass ? { shadowColor: '#7895AE', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 3 } : {}) }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)}>{isLiquidGlass ? <BlurView pointerEvents="none" intensity={36} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+                <Pressable key={item.key} style={({ pressed }) => [styles.homeFeatureCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.58)' : 'rgba(255,255,255,0.54)') : isDark ? tokens.colors.surface : pastel, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.96)') : isDark ? borderColor : 'transparent', ...(isLiquidGlass ? { shadowColor: '#7895AE', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 3 } : {}) }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)}>{isLiquidGlass ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
                   <View style={[styles.homeFeatureIcon, { backgroundColor: isDark ? 'rgba(88,101,242,0.14)' : 'rgba(255,255,255,0.78)' }]}>
                     <Ionicons name={item.icon} size={21} color={isDark ? tokens.colors.primaryLight : accent} />
                   </View>
@@ -699,9 +699,9 @@ function AppContent() {
           />
           <SafeAreaView
             edges={['top', 'bottom']}
-            style={[styles.drawerPanel, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(9,17,31,0.90)' : 'rgba(235,244,252,0.84)') : tokens.colors.background, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor }]}
+            style={[styles.drawerPanel, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(9,17,31,0.78)' : 'rgba(235,244,252,0.68)') : tokens.colors.background, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor }]}
           >
-            {isLiquidGlass ? <BlurView pointerEvents="none" intensity={46} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+            {isLiquidGlass ? <BlurView pointerEvents="none" intensity={60} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
             <View style={styles.drawerTopRow}>
               <LocalizedText style={[styles.drawerBrand, { color: textColor }]}>ZELQEN CORE</LocalizedText>
               <Pressable onPress={() => setShowNavigationDrawer(false)} style={styles.drawerClose} accessibilityRole="button" accessibilityLabel="Yopish">
@@ -738,7 +738,7 @@ function AppContent() {
             <Animated.ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerScrollContent} showsVerticalScrollIndicator={false}>
               <LocalizedText style={[styles.drawerSectionLabel, { color: mutedColor }]}>BUGUNGI FAOLLIK</LocalizedText>
               <Pressable
-                style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]}
+                style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.56)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}
                 onPress={() => { setShowNavigationDrawer(false); setShowDailyTasks(true); }}
                 accessibilityRole="button"
                 accessibilityLabel="Kunlik vazifalarni ochish"

@@ -11,7 +11,7 @@ import CommunityDashboardScreen, { CommunityBottomNavigation, CommunityCompetiti
 import * as ImagePicker from 'expo-image-picker';
 import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
 import { useTheme } from '../theme/ThemeContext';
-import { communityTokens, type CommunityColors } from '../theme/communityTokens';
+import { getCommunityTokens, type CommunityColors } from '../theme/communityTokens';
 import Snowfall from '../components/Snowfall';
 import {
   addCommunityComment, createCommunityPost, createCommunityStory, getCommunityComments,
@@ -47,8 +47,8 @@ function imageMime(asset: ImagePicker.ImagePickerAsset) {
 }
 
 export default function CommunityScreen({ onBack, onDiscoverUsers, onMessages, onDailyTasks, onTutor, onUserPress }: Props) {
-  const { mode, isDark } = useTheme();
-  const c = communityTokens[mode].colors;
+  const { mode, isDark, isLiquidGlass } = useTheme();
+  const c = getCommunityTokens(mode, isLiquidGlass).colors;
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [clips, setClips] = useState<CommunityPost[]>([]);
   const [clipsHasMore, setClipsHasMore] = useState(false);

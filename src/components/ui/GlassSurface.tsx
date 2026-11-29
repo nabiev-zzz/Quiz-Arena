@@ -29,16 +29,29 @@ export default function GlassSurface({
         styles.container,
         {
           backgroundColor: tokens.colors.surfaceGlass,
-          borderColor: bordered
-            ? tokens.colors.glassBorder
-            : 'transparent',
+          ...(isLiquidGlass ? {
+            shadowColor: isDark ? '#000000' : '#6B8AA5',
+            shadowOpacity: isDark ? 0.28 : 0.12,
+            shadowRadius: 22,
+            shadowOffset: { width: 0, height: 10 },
+            elevation: 5,
+          } : {}),
+          borderColor: bordered ? tokens.colors.glassBorder : 'transparent',
           borderWidth: bordered ? 1 : 0,
         },
         style,
       ]}
     >
       {isLiquidGlass ? (
-        <BlurView pointerEvents="none" intensity={intensity ?? 42} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <BlurView
+          pointerEvents="none"
+          intensity={intensity ?? 58}
+          tint={isDark ? 'dark' : 'light'}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      {isLiquidGlass ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.highlight]} />
       ) : null}
       <View style={styles.content}>{children}</View>
     </View>
@@ -49,6 +62,12 @@ const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
     borderRadius: 22,
+  },
+  highlight: {
+    height: '52%',
+    backgroundColor: 'rgba(255,255,255,0.045)',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255,255,255,0.10)',
   },
   content: {
     zIndex: 1,
