@@ -10,7 +10,8 @@ describe('DirectMessagesController idempotent sends', () => {
     const result = { created: false, recipientId: 'recipient-1', message: { id: 'message-1' } };
     const direct = { sendMessage: jest.fn().mockResolvedValue(result) };
     const gateway = { notifyMessage: jest.fn() };
-    const controller = new DirectMessagesController(direct as never, gateway as never);
+    const notifications = { sendToUser: jest.fn().mockResolvedValue(undefined) };
+    const controller = new DirectMessagesController(direct as never, gateway as never, notifications as never);
 
     await expect(controller.send({ user: { id: 'sender-1' } }, 'conversation-1', { content: 'hello', clientMessageId: 'dm-test-key-123' }))
       .resolves.toBe(result.message);
@@ -23,11 +24,13 @@ describe('DirectMessagesController idempotent sends', () => {
     const result = { created: true, recipientId: 'recipient-1', message };
     const direct = { sendMessage: jest.fn().mockResolvedValue(result) };
     const gateway = { notifyMessage: jest.fn() };
-    const controller = new DirectMessagesController(direct as never, gateway as never);
+    const notifications = { sendToUser: jest.fn().mockResolvedValue(undefined) };
+    const controller = new DirectMessagesController(direct as never, gateway as never, notifications as never);
 
     await expect(controller.send({ user: { id: 'sender-1' } }, 'conversation-1', { content: 'hello', clientMessageId: 'dm-test-key-456' }))
       .resolves.toBe(message);
     expect(gateway.notifyMessage).toHaveBeenCalledWith('sender-1', 'recipient-1', message);
+    expect(notifications.sendToUser).toHaveBeenCalledWith('recipient-1', 'directMessages', expect.objectContaining({ data: { screen: 'chat', conversationId: 'conversation-1', senderId: 'sender-1' } }));
   });
 
   it('broadcasts edited messages to both participants after the service authorizes the edit', async () => {

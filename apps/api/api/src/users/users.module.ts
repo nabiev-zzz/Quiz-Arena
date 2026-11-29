@@ -27,6 +27,7 @@ import { DailyTaskProgress } from './entities/daily-task-progress.entity';
 import { DailyTasksController } from './daily-tasks.controller';
 import { DailyTasksService } from './daily-tasks.service';
 import { UserNotification } from './entities/user-notification.entity';
+import { PushDevice } from './entities/push-device.entity';
 import { NotificationsController } from './notifications.controller';
 import { NotificationsService } from './notifications.service';
 import { DirectConversation } from './entities/direct-conversation.entity';
@@ -36,7 +37,7 @@ import { DirectMessagesService } from './direct-messages.service';
 import { DirectMessagesGateway } from './direct-messages.gateway';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, UserFollow, ZcTransaction, ZcStoreItem, DailyTaskProgress, UserNotification, CommunityPost, CommunityPostLike, CommunityPostComment, CommunityPostSave, CommunityStory, CommunityStoryView, DirectConversation, DirectMessage]), AuthModule],
+  imports: [TypeOrmModule.forFeature([User, UserFollow, ZcTransaction, ZcStoreItem, DailyTaskProgress, UserNotification, PushDevice, CommunityPost, CommunityPostLike, CommunityPostComment, CommunityPostSave, CommunityStory, CommunityStoryView, DirectConversation, DirectMessage]), AuthModule],
   controllers: [DirectMessagesController, CommunityLearningController, CommunityController, CommunityPlaybackController, UsersController, ZcWalletController, ZcStoreController, DailyTasksController, NotificationsController],
   providers: [CommunityStorageService, CommunityLearningService, CommunityService, UsersService, ZcWalletService, ZcStoreService, DailyTasksService, NotificationsService, DirectMessagesService, DirectMessagesGateway],
   exports: [UsersService, ZcWalletService, ZcStoreService, DailyTasksService],

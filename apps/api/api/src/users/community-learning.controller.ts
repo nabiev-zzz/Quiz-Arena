@@ -1,11 +1,12 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CommunityLearningService } from './community-learning.service';
+import { NotificationsService } from './notifications.service';
 interface AuthRequest { user: { id: string } }
 @Controller('api/community/learning')
 @UseGuards(JwtAuthGuard)
 export class CommunityLearningController {
-  constructor(private readonly learning: CommunityLearningService) {}
+  constructor(private readonly learning: CommunityLearningService, private readonly notifications: NotificationsService) {}
   @Get('groups') groups(@Request() r:AuthRequest,@Query('subject') s?:string){return this.learning.groups(r.user.id,s)}
   @Post('groups') createGroup(@Request() r:AuthRequest,@Body() b:{name?:string;description?:string;subject?:string;visibility?:string}){return this.learning.createGroup(r.user.id,b)}
   @Post('groups/:id/join') joinGroup(@Request() r:AuthRequest,@Param('id') id:string){return this.learning.joinGroup(r.user.id,id)}
@@ -33,7 +34,7 @@ export class CommunityLearningController {
   @Get('mentors/requests') mentorRequests(@Request() r:AuthRequest){return this.learning.mentorRequests(r.user.id)}
   @Patch('mentors/requests/:id') respondMentorRequest(@Request() r:AuthRequest,@Param('id') id:string,@Body() b:{status?:string}){return this.learning.respondMentorRequest(r.user.id,id,b?.status)}
   @Get('marathons') marathons(@Request() r:AuthRequest){return this.learning.marathons(r.user.id)}
-  @Post('marathons') createMarathon(@Request() r:AuthRequest,@Body() b:{title?:string;description?:string;subject?:string;durationDays?:number}){return this.learning.createMarathon(r.user.id,b)}
+  @Post('marathons') async createMarathon(@Request() r:AuthRequest,@Body() b:{title?:string;description?:string;subject?:string;durationDays?:number}){const marathon=await this.learning.createMarathon(r.user.id,b);void this.notifications.notifyFollowers(r.user.id,{title:'Yangi bilim marafoni 🏁',body:`${marathon.title} — ${marathon.duration_days} kunlik ${marathon.subject} marafoni boshlandi`,data:{screen:'community',section:'marathons',marathonId:marathon.id}}).catch(()=>undefined);return marathon}
   @Post('marathons/:id/join') joinMarathon(@Request() r:AuthRequest,@Param('id') id:string){return this.learning.joinMarathon(r.user.id,id)}
   @Patch('marathons/:id/progress') updateMarathonProgress(@Request() r:AuthRequest,@Param('id') id:string,@Body() b:{progress?:number}){return this.learning.updateMarathonProgress(r.user.id,id,b?.progress)}
 
