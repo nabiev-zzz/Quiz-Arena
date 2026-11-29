@@ -1,4 +1,4 @@
-import { LocalizedText, LocalizedTextInput } from '../i18n/LocalizedText';
+import { LocalizedText, LocalizedTextInput, LocalizedText as NativeText } from '../i18n/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -15,7 +15,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text as NativeText,
   TextInput as NativeTextInput,
   View,
   Share,
