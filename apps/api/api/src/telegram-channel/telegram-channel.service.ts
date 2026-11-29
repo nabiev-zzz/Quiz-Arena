@@ -9,25 +9,25 @@ const SENT_TTL_SECONDS = 4 * 60 * 60;
 const NEXT_DUE_TTL_SECONDS = 30 * 24 * 60 * 60;
 const LOCK_TTL_SECONDS = 45;
 
-const MOTIVATIONAL_MESSAGES = [
-  'Katta natijalar bir kunda emas, har kuni qilingan kichik qadamlardan boshlanadi. Bugun kechagidan bir qadam oldinga yuring. 💪',
-  'Bilim — o‘zingizga qiladigan eng foydali sarmoya. Bugun 10 daqiqa o‘rganing, ertaga natijasini ko‘rasiz. 📚',
-  'G‘alaba avval o‘z ustingizdan qozoniladi: bahona o‘rniga harakatni tanlang. Siz uddalaysiz! ⚡',
-  'Mukammal vaqtni kutmang. Boshlash uchun eng yaxshi vaqt — hozir. Bitta mavzu, bitta test, bitta yangi yutuq. 🚀',
-  'Har bir xato — nimani yaxshilash kerakligini ko‘rsatadigan tajriba. Xatodan qo‘rqmang, undan o‘rganing. 🌱',
-  'Bugungi intizom ertangi erkinlikdir. Rejangizdagi kichik vazifani hoziroq bajaring. 🎯',
-  'Boshqalar bilan emas, kechagi o‘zingiz bilan bellashing. Har kuni ozgina o‘sish ham katta yutuq. 🏆',
-  'Orzular reja bilan, rejalar esa amaliyot bilan ro‘yobga chiqadi. Bugun bilim uchun vaqt ajrating. ✨',
-  'Qiyin savol oldingizmi? Demak, o‘sish imkoniyati keldi. Shoshilmang, fikrlang va yana urinib ko‘ring. 🧠',
-  'Bir soatlik diqqat ko‘pincha bir kunlik xavotirdan kuchliroq. Chalg‘ituvchilarni chetga suring va maqsadga yaqinlashing. 🔥',
-  'O‘zingizga ishoning, lekin faqat ishonch bilan cheklanib qolmang — uni harakat bilan isbotlang. 💜',
-  'Bugun o‘rgangan bitta yangi narsangiz ertaga katta imkoniyat eshigini ochishi mumkin. O‘rganishda davom eting. 🌟',
-  'Kuchli raqib sizni to‘xtatmaydi — yanada kuchli bo‘lishga undaydi. Bilimingizni sinab ko‘ring! ⚔️',
-  'Natija darhol ko‘rinmasa ham, mehnat bekor ketmaydi. Sabr, takror va qat’iyat — muvaffaqiyat kaliti. 🌿',
-  'Maqsadingizni eslang. Nima uchun boshlaganingizni unutmang. Bugun ham bir qadam tashlang. 🧭',
-  'Telefoningizdagi vaqtni foydali bilimga aylantiring. ZELQEN CORE’da o‘rganing, mashq qiling va o‘zingizni sinang. 📲',
-  'Har bir chempion bir paytlar boshlovchi bo‘lgan. Sizning navbatingiz — bugun boshlash! 🥇',
-  'Bilim ulashilgan sari ko‘payadi. Do‘stingizni ham chaqiring — birga o‘rganish yanada maroqli! 🤝',
+const SCHEDULED_RECOMMENDATIONS = [
+  { message: 'Katta natijalar bir kunda emas, har kuni qilingan kichik qadamlardan boshlanadi. Bugun kechagidan bir qadam oldinga yuring. 💪', feature: '🧠 Biror mavzu tushunarsiz bo‘lsa, AI Ustozdan sodda izoh so‘rang.', action: 'AI Ustoz bilan o‘rganishni boshlash' },
+  { message: 'Bilim — o‘zingizga qiladigan eng foydali sarmoya. Bugun 10 daqiqa o‘rganing, ertaga natijasini ko‘rasiz. 📚', feature: '📖 Fanlar va mavzular bo‘yicha darslardan birini davom ettiring.', action: 'Darslarni ko‘rish' },
+  { message: 'G‘alaba avval o‘z ustingizdan qozoniladi: bahona o‘rniga harakatni tanlang. Siz uddalaysiz! ⚡', feature: '📝 Qisqa test yechib, bugungi bilimingizni tekshirib ko‘ring.', action: 'Testni boshlash' },
+  { message: 'Mukammal vaqtni kutmang. Boshlash uchun eng yaxshi vaqt — hozir. Bitta mavzu, bitta test, bitta yangi yutuq. 🚀', feature: '🎯 Smart Practice xatolaringiz ustida qayta ishlab, bilimni mustahkamlashga yordam beradi.', action: 'Smart Practice’ni sinash' },
+  { message: 'Har bir xato — nimani yaxshilash kerakligini ko‘rsatadigan tajriba. Xatodan qo‘rqmang, undan o‘rganing. 🌱', feature: '📄 O‘quv hujjatingizni yuklab, uning asosida test savollari tayyorlang.', action: 'Hujjatdan test yaratish' },
+  { message: 'Bugungi intizom ertangi erkinlikdir. Rejangizdagi kichik vazifani hoziroq bajaring. 🎯', feature: '⚡ Battle’da bilimlaringizni boshqa ishtirokchilar bilan sinang.', action: 'Battle’ga kirish' },
+  { message: 'Boshqalar bilan emas, kechagi o‘zingiz bilan bellashing. Har kuni ozgina o‘sish ham katta yutuq. 🏆', feature: '🏆 Reyting va natijalaringiz orqali o‘sishingizni kuzatib boring.', action: 'Reytingni ko‘rish' },
+  { message: 'Orzular reja bilan, rejalar esa amaliyot bilan ro‘yobga chiqadi. Bugun bilim uchun vaqt ajrating. ✨', feature: '📅 Kunlik vazifalardan bittasini bajaring — muntazamlik katta natija beradi.', action: 'Bugungi vazifalarni ko‘rish' },
+  { message: 'Qiyin savol oldingizmi? Demak, o‘sish imkoniyati keldi. Shoshilmang, fikrlang va yana urinib ko‘ring. 🧠', feature: '🤝 Hamjamiyatda boshqa bilimga qiziquvchilar bilan fikr almashing.', action: 'Hamjamiyatga qo‘shilish' },
+  { message: 'Bir soatlik diqqat ko‘pincha bir kunlik xavotirdan kuchliroq. Chalg‘ituvchilarni chetga suring va maqsadga yaqinlashing. 🔥', feature: '👤 Profilingizdagi yutuqlar va o‘quv natijalarini ko‘rib, keyingi maqsadni belgilang.', action: 'Profilimni ochish' },
+  { message: 'O‘zingizga ishoning, lekin faqat ishonch bilan cheklanib qolmang — uni harakat bilan isbotlang. 💜', feature: '🧠 AI Ustozga bugun o‘rganmoqchi bo‘lgan mavzuingizni yozing.', action: 'Savol berish' },
+  { message: 'Bugun o‘rgangan bitta yangi narsangiz ertaga katta imkoniyat eshigini ochishi mumkin. O‘rganishda davom eting. 🌟', feature: '📚 O‘quv rejangizdan keyingi mavzuni tanlang va bosqichma-bosqich davom eting.', action: 'O‘quv bo‘limini ochish' },
+  { message: 'Kuchli raqib sizni to‘xtatmaydi — yanada kuchli bo‘lishga undaydi. Bilimingizni sinab ko‘ring! ⚔️', feature: '⚔️ Do‘stingizni Battle’ga taklif qiling va bilimda kim kuchli ekanini aniqlang.', action: 'Bellashuvni boshlash' },
+  { message: 'Natija darhol ko‘rinmasa ham, mehnat bekor ketmaydi. Sabr, takror va qat’iyat — muvaffaqiyat kaliti. 🌿', feature: '🔁 Smart Practice’da avval xato qilgan savollaringizni yana mashq qiling.', action: 'Qayta mashq qilish' },
+  { message: 'Maqsadingizni eslang. Nima uchun boshlaganingizni unutmang. Bugun ham bir qadam tashlang. 🧭', feature: '📈 O‘z natijalaringizni tekshirib, keyingi kichik maqsadingizni belgilang.', action: 'Natijalarni ko‘rish' },
+  { message: 'Har bir chempion bir paytlar boshlovchi bo‘lgan. Sizning navbatingiz — bugun boshlash! 🥇', feature: '📝 O‘zingizga mos mavzudan test tanlang va bilim darajangizni aniqlang.', action: 'Testlarni ko‘rish' },
+  { message: 'Bilim ulashilgan sari ko‘payadi. Do‘stingizni ham chaqiring — birga o‘rganish yanada maroqli! 🤝', feature: '👥 ZELQEN CORE hamjamiyatida do‘stlaringiz bilan birga o‘rganing.', action: 'Hamjamiyatni ochish' },
+  { message: 'Kichik qadamni bugun tashlang. Ertangi ishonchingiz bugungi harakatingizdan boshlanadi. 🌱', feature: '🎨 Profilingizni sozlang, yutuqlaringizni jamlang va o‘z uslubingizni yarating.', action: 'Profilni sozlash' },
 ];
 
 const RELEASE_LOCK_SCRIPT = `
@@ -41,9 +41,13 @@ export function getTashkentThreeHourSlot(now = Date.now()): number {
   return Math.floor((now + TASHKENT_OFFSET_MS) / THREE_HOURS_MS);
 }
 
+export function getScheduledRecommendation(slot: number): { message: string; feature: string; action: string } {
+  const index = ((slot % SCHEDULED_RECOMMENDATIONS.length) + SCHEDULED_RECOMMENDATIONS.length) % SCHEDULED_RECOMMENDATIONS.length;
+  return SCHEDULED_RECOMMENDATIONS[index];
+}
+
 export function getMotivationalMessage(slot: number): string {
-  const index = ((slot % MOTIVATIONAL_MESSAGES.length) + MOTIVATIONAL_MESSAGES.length) % MOTIVATIONAL_MESSAGES.length;
-  return MOTIVATIONAL_MESSAGES[index];
+  return getScheduledRecommendation(slot).message;
 }
 
 @Injectable()
@@ -155,16 +159,15 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
         return;
       }
 
+      const recommendation = getScheduledRecommendation(slot);
       const text = [
-        '🌱 <b>ZELQEN CORE’dan motivatsiya</b>',
+        '💜 <b>ZELQEN CORE</b>',
         '',
-        getMotivationalMessage(slot),
+        recommendation.message,
         '',
-        '📲 <b>Bilimingizni bugun sinab ko‘ring:</b>',
-        `<a href="${this.appUrl}">ZELQEN CORE ilovasini ochish</a>`,
-        '',
-        'Do‘stlaringizga ham ulashing — birga o‘rganamiz! 💜',
-      ].join('\n');
+        recommendation.feature,
+        `<a href="${this.appUrl}">${recommendation.action}</a>`,
+      ].join('\\n');
       if (await this.sendMessage(text)) {
         const sentAt = Date.now();
         await this.redis.set(sentKey, String(sentAt), 'EX', SENT_TTL_SECONDS);
