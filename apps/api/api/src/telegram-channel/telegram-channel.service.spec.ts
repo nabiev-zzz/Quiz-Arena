@@ -97,6 +97,13 @@ describe('TelegramChannelService', () => {
 
     await publish.call(service);
     expect(send).toHaveBeenCalledTimes(1);
+    const firstPost = (send.mock.calls[0] as [string])[0];
+    expect(firstPost).toContain('ZELQEN CORE');
+    expect(firstPost).toContain('AI Ustoz');
+    expect(firstPost).toContain('AI Ustoz bilan o‘rganishni boshlash');
+    expect(firstPost).not.toMatch(/motivatsiya/i);
+    expect(firstPost).toContain('\n');
+    expect(firstPost).not.toContain('\\n');
 
     jest.setSystemTime(startedAt + 2 * 60 * 60 * 1000 + 59 * 60 * 1000);
     await publish.call(service);
