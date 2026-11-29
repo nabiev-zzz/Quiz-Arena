@@ -116,6 +116,8 @@ th, td { padding: 8px 7px; border-bottom: 1px solid #E9E3F5; vertical-align: top
       <div class="metric"><strong>${formatNumber(learning?.totalQuestions)}</strong><span>Jami savollar</span></div>
       <div class="metric"><strong>${formatNumber(learning?.correctAnswers)}</strong><span>To‘g‘ri javoblar</span></div>
       <div class="metric"><strong>${number(learning?.accuracy).toFixed(1)}%</strong><span>Aniqlik</span></div>
+    </div>
+    <div class="grid">
       <div class="metric"><strong>${formatNumber(learning?.completedLessons ?? 0)}</strong><span>AI darslar</span></div>
       <div class="metric"><strong>${formatNumber(learning?.totalLearningMinutes ?? 0)} daq</strong><span>O‘rganish vaqti</span></div>
     </div>
