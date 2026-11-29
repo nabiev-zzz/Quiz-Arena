@@ -97,10 +97,9 @@ export default function ProfileEditScreen({ onBack, onCollectionPress }: { onBac
         <View style={[s.inputWrap, s.bioWrap]}><Ionicons name="document-text-outline" size={18} color={c.textMuted} style={{ marginTop: 3 }} /><LocalizedTextInput style={[s.input, s.bioInput]} value={bio} onChangeText={setBio} placeholder="Qiziqishlaringiz va maqsadlaringiz..." placeholderTextColor={c.textMuted} multiline maxLength={500} /></View>
         <LocalizedText style={s.counter}>{bio.length}/500</LocalizedText>
       </View>
-      <View style={s.sectionHeading}><LocalizedText style={s.sectionTitle}>Profil bezaklari</LocalizedText><LocalizedText style={s.caption}>Sotib olgan buyumlaringizni boshqaring</LocalizedText></View>
       <Pressable onPress={onCollectionPress} style={({ pressed }) => [s.collection, pressed && s.pressed]}>
         <View style={s.collectionIcon}><Ionicons name="albums-outline" size={23} color="#FFFFFF" /></View>
-        <View style={{ flex: 1 }}><LocalizedText style={s.collectionTitle}>Mening kolleksiyam</LocalizedText><LocalizedText style={s.collectionDescription}>Ramkalar, nishonlar va avatar bezaklarini ko‘rish hamda jihozlash</LocalizedText></View>
+        <View style={{ flex: 1 }}><LocalizedText style={s.collectionTitle}>Mening kolleksiyam</LocalizedText><LocalizedText style={s.collectionDescription}>Tanlangan buyumlarni ko‘rish va almashtirish</LocalizedText></View>
         <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
       </Pressable>
       {avatar ? <Pressable onPress={() => setAvatar(null)} style={({ pressed }) => [s.removeAvatar, pressed && s.pressed]}><Ionicons name="person-remove-outline" size={16} color={c.textMuted} /><LocalizedText style={s.removeAvatarText}>Avatarni olib tashlash</LocalizedText></Pressable> : null}
