@@ -7,12 +7,15 @@ import { subjects } from '../data/subjects';
 import type { Subject, Topic } from '../types';
 import { useTheme } from '../theme/ThemeContext';
 import { getLearningHistory, getLearningHistoryItem, type LearningHistorySummary } from '../services/learningService';
-import { exportLearningAttempt, TEST_EXPORT_FORMATS, type TestExportFormat } from '../services/testExportService';
+import { exportLearningAttempt, exportLearningNotePdf, TEST_EXPORT_FORMATS, type TestExportFormat } from '../services/testExportService';
 import { useAuth } from '../context/AuthContext';
 import { getLearningStats } from '../services/learningService';
 import { getBattleStats } from '../services/battleService';
 import { getPremiumStatus } from '../services/subscriptionService';
 import { shareStatisticsPdf } from '../services/statisticsReportService';
+import { Share } from 'react-native';
+import { getLearningNotes, type LearningNoteRecord } from '../services/learningService';
+import { generatePersonalLearningPlan, getLearningPlans, getDueLearningReviews, completeLearningPlanTask, type LearningPlan, type LearningReview } from '../services/learningService';
 
 interface LearnScreenProps {
   initialSubject?: Subject | null;
@@ -36,6 +39,11 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
   const [historyExportError, setHistoryExportError] = useState('');
   const [statsExporting, setStatsExporting] = useState(false);
   const [statsExportError, setStatsExportError] = useState('');
+  const [plans, setPlans] = useState<LearningPlan[]>([]);
+  const [dueReviews, setDueReviews] = useState<LearningReview[]>([]);
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planError, setPlanError] = useState('');
+  const [savedNotes, setSavedNotes] = useState<LearningNoteRecord[]>([]);
 
   const dockScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -51,11 +59,30 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
 
   useEffect(() => {
     let active = true;
-    getLearningHistory().then((items) => {
-      if (active) setHistory(items);
-    }).catch(() => undefined);
+    Promise.allSettled([getLearningHistory(), getLearningPlans(), getDueLearningReviews(), getLearningNotes()]).then((results) => {
+      if (!active) return;
+      if (results[0].status === 'fulfilled') setHistory(results[0].value);
+      if (results[1].status === 'fulfilled') setPlans(results[1].value);
+      if (results[2].status === 'fulfilled') setDueReviews(results[2].value);
+      if (results[3].status === 'fulfilled') setSavedNotes(results[3].value);
+    });
     return () => { active = false; };
   }, []);
+
+  const buildPersonalPlan = async () => {
+    if (planBusy) return;
+    setPlanBusy(true); setPlanError('');
+    try {
+      const plan = await generatePersonalLearningPlan(30);
+      setPlans((previous) => [plan, ...previous]);
+    } catch (failure) { setPlanError(failure instanceof Error ? failure.message : 'Reja tuzilmadi.'); }
+    finally { setPlanBusy(false); }
+  };
+
+  const finishPlanTask = async (planId: string, taskId: string) => {
+    try { const updated = await completeLearningPlanTask(planId, taskId); setPlans((previous) => previous.map((item) => item.id === updated.id ? updated : item)); }
+    catch (failure) { setPlanError(failure instanceof Error ? failure.message : 'Vazifa saqlanmadi.'); }
+  };
 
   const exportHistoryItem = async (attemptId: string, format: TestExportFormat) => {
     const key = `${attemptId}:${format}`;
@@ -167,6 +194,52 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
             <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  TA'LIM</LocalizedText>
             <LocalizedText style={styles.title}>Fanlar</LocalizedText>
             <LocalizedText style={styles.subtitle}>O‘zingizga kerakli fanni tanlang va bilim sari yo‘l oling.</LocalizedText>
+          </View>
+          <View style={styles.historyPanel}>
+            <View style={styles.historyHeader}>
+              <View style={{ flex: 1 }}>
+                <LocalizedText style={styles.sectionTitle}>UNUTILAYOTGAN MAVZULAR</LocalizedText>
+                <LocalizedText style={styles.historySubtitle}>{dueReviews.length} ta mavzuni takrorlash vaqti keldi</LocalizedText>
+              </View>
+              <Ionicons name="time-outline" size={19} color={colors.primary} />
+            </View>
+            {dueReviews.slice(0, 5).map((review) => {
+              const subject = subjects.find((item) => item.id === review.subjectId);
+              const topic = subject?.topics.find((item) => item.id === review.topicId);
+              return <Pressable key={review.id} style={styles.historyItem} onPress={() => { if (subject && topic) onTopicSelect?.(subject, topic); }}>
+                <View style={{ flex: 1 }}><LocalizedText style={styles.historyTitle}>{review.topicName}</LocalizedText><LocalizedText style={styles.historySubtitle}>{review.subjectName} · {review.intervalDays} kunlik oraliq</LocalizedText></View>
+                <Ionicons name="arrow-forward" size={16} color={colors.primary} />
+              </Pressable>;
+            })}
+            <View style={[styles.historyHeader, { marginTop: 14 }]}>
+              <View style={{ flex: 1 }}><LocalizedText style={styles.sectionTitle}>SHAXSIY TA’LIM REJASI</LocalizedText><LocalizedText style={styles.historySubtitle}>Bilim darajangizga qarab 7 kunlik reja</LocalizedText></View>
+              <Pressable onPress={() => void buildPersonalPlan()} disabled={planBusy} style={styles.historyFormatChip}><LocalizedText style={styles.historyFormatText}>{planBusy ? '...' : '+ Reja'}</LocalizedText></Pressable>
+            </View>
+            {plans.slice(0, 1).map((plan) => <View key={plan.id}>
+              <LocalizedText style={styles.historyTitle}>{plan.title} · {plan.tasks.filter((task) => task.completedAt).length}/{plan.tasks.length}</LocalizedText>
+              <LocalizedText style={styles.historySubtitle}>{plan.goal} · kuniga {plan.dailyMinutes} daqiqa</LocalizedText>
+              {plan.tasks.slice(0, 7).map((task) => {
+                const subject = subjects.find((item) => item.id === task.subjectId);
+                const topic = subject?.topics.find((item) => item.id === task.topicId);
+                return <View key={task.id} style={styles.historyItem}>
+                  <Pressable style={{ flex: 1 }} disabled={!!task.completedAt || !subject || !topic} onPress={() => { if (subject && topic) onTopicSelect?.(subject, topic); }}>
+                    <LocalizedText style={[styles.historyTitle, task.completedAt ? { textDecorationLine: 'line-through', opacity: 0.55 } : null]}>{task.topicName}</LocalizedText><LocalizedText style={styles.historySubtitle}>{task.subjectName} · {task.day} · {task.completedAt ? 'Bajarildi' : 'Darsni boshlash'}</LocalizedText>
+                  </Pressable>
+                  <Pressable style={styles.historyFormatChip} disabled={!!task.completedAt} onPress={() => void finishPlanTask(plan.id, task.id)}><Ionicons name={task.completedAt ? 'checkmark-circle' : 'checkmark-outline'} size={16} color={task.completedAt ? '#16A36A' : colors.primary} /></Pressable>
+                </View>;
+              })}
+            </View>)}
+            {!!planError && <LocalizedText style={styles.historyError}>{planError}</LocalizedText>}
+            <View style={[styles.historyHeader, { marginTop: 14 }]}>
+              <View style={{ flex: 1 }}><LocalizedText style={styles.sectionTitle}>SAQLANGAN KONSPEKTLAR</LocalizedText><LocalizedText style={styles.historySubtitle}>{savedNotes.length} ta dars materiali</LocalizedText></View>
+              <Ionicons name="documents-outline" size={18} color={colors.primary} />
+            </View>
+            {savedNotes.slice(0, 5).map((note) => <View key={note.id} style={styles.historyItem}>
+              <Pressable style={{ flex: 1 }} onPress={() => void Share.share({ title: note.topicName, message: note.content })}>
+                <LocalizedText style={styles.historyTitle}>{note.topicName}</LocalizedText><LocalizedText style={styles.historySubtitle}>{note.subjectName} · konspektni ulashish</LocalizedText>
+              </Pressable>
+              <Pressable style={styles.historyFormatChip} onPress={() => void exportLearningNotePdf(note)}><LocalizedText style={styles.historyFormatText}>PDF</LocalizedText></Pressable>
+            </View>)}
           </View>
           <View style={styles.historyPanel}>
             <View style={styles.historyHeader}>

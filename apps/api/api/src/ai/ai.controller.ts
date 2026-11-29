@@ -2,6 +2,7 @@
 import {
   Body,
   Controller,
+  BadRequestException,
   Get,
   HttpCode,
   HttpStatus,
@@ -9,7 +10,10 @@ import {
   Param,
   Request,
   UseGuards,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 import { AiTutorService } from './ai-tutor.service';
 import { SupportAiService } from './support-ai.service';
@@ -76,6 +80,31 @@ export class AiController {
       body.message,
       body.language ?? 'uz',
     );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('tutor/transcribe')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 12 * 1024 * 1024 } }))
+  transcribeTutorAudio(@UploadedFile() file: { buffer: Buffer; originalname: string; mimetype: string }, @Body() body: { language?: string }) {
+    if (!file?.buffer) throw new BadRequestException('Ovoz fayli yuborilmadi.');
+    const language = ['uz','ru','en'].includes(String(body.language)) ? String(body.language) : 'uz';
+    return this.aiTutorService.transcribeAudio(file.buffer, file.originalname, file.mimetype, language);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('tutor/speech')
+  async tutorSpeech(@Body() body: { text?: string; voice?: string }) {
+    const audioBase64 = await this.aiTutorService.synthesizeSpeech(String(body.text ?? ''), String(body.voice ?? 'alloy'));
+    return { audioBase64, mimeType: 'audio/mpeg' };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('tutor/lesson-notes')
+  async generateLessonNotes(@Body() body: { subjectName: string; topicName: string; topicDescription?: string; conversation: string; language?: 'uz' | 'ru' | 'en' }) {
+    return { content: await this.aiTutorService.generateLessonNotes(body) };
   }
 
   @UseGuards(JwtAuthGuard)

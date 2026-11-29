@@ -29,6 +29,6 @@ import { AiJobsModule } from './queue/ai-jobs.module';
   controllers: [
     AiController,
   ],
-  exports: [AiService],
+  exports: [AiService, AiTutorService],
 })
 export class AiModule {}

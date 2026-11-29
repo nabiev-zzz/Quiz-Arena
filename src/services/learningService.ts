@@ -342,3 +342,17 @@ export const createSmartPractice = async (count: number, language: 'uz' | 'ru' |
   if (result.status === 'completed' && result.result) return result.result as SmartPracticeResult;
   return result;
 };
+
+
+export interface LearningPlanTask { id: string; subjectId: string; subjectName: string; topicId: string; topicName: string; day: string; completedAt?: string }
+export interface LearningPlan { id: string; title: string; goal: string; dailyMinutes: number; tasks: LearningPlanTask[]; updatedAt: string }
+export interface LearningReview { id: string; subjectId: string; subjectName: string; topicId: string; topicName: string; dueAt: string; intervalDays: number; lastAccuracy: number; repetitions: number }
+export interface LearningNoteRecord { id: string; subjectId: string; subjectName: string; topicId: string; topicName: string; content: string; updatedAt: string }
+export const getLearningPlans = () => learningRequest<LearningPlan[]>('/api/learning/plans');
+export const generatePersonalLearningPlan = (dailyMinutes = 30) => learningRequest<LearningPlan>('/api/learning/plans/generate', { method: 'POST', body: JSON.stringify({ dailyMinutes }) });
+export const createLearningPlan = (input: { title: string; goal: string; dailyMinutes: number; tasks: LearningPlanTask[] }) => learningRequest<LearningPlan>('/api/learning/plans', { method: 'POST', body: JSON.stringify(input) });
+export const completeLearningPlanTask = (planId: string, taskId: string) => learningRequest<LearningPlan>(`/api/learning/plans/${encodeURIComponent(planId)}/tasks/${encodeURIComponent(taskId)}/complete`, { method: 'POST' });
+export const getDueLearningReviews = () => learningRequest<LearningReview[]>('/api/learning/reviews/due');
+export const completeLearningReview = (topicId: string, accuracy: number) => learningRequest<LearningReview>(`/api/learning/reviews/${encodeURIComponent(topicId)}/complete`, { method: 'POST', body: JSON.stringify({ accuracy }) });
+export const saveLearningNote = (input: { subjectId: string; subjectName: string; topicId: string; topicName: string; content: string }) => learningRequest<LearningNoteRecord>('/api/learning/notes', { method: 'POST', body: JSON.stringify(input) });
+export const getLearningNotes = () => learningRequest<LearningNoteRecord[]>('/api/learning/notes');

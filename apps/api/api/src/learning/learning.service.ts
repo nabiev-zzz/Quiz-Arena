@@ -8,6 +8,9 @@ import { In, IsNull, Repository } from 'typeorm';
 import { LearningAttempt } from './entities/learning-attempt.entity';
 import { learningCatalog } from './learning-catalog';
 import { LearningWebSession } from './entities/learning-web-session.entity';
+import { LearningPlan } from './entities/learning-plan.entity';
+import { LearningReviewSchedule } from './entities/learning-review.entity';
+import { LearningNote } from './entities/learning-note.entity';
 import { FeatureUsageService } from '../subscriptions/feature-usage.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { createHash } from 'node:crypto';
@@ -46,6 +49,9 @@ export class LearningService {
     private readonly questionsRepository?: Repository<LearningQuestion>,
     @Optional() private readonly aiQueue?: AiGenerationQueueService,
     @Optional() private readonly documentExtraction?: DocumentExtractionService,
+    @InjectRepository(LearningPlan) private readonly plans?: Repository<LearningPlan>,
+    @InjectRepository(LearningReviewSchedule) private readonly reviews?: Repository<LearningReviewSchedule>,
+    @InjectRepository(LearningNote) private readonly notes?: Repository<LearningNote>,
   ) {}
 
   getCatalog() {
@@ -711,7 +717,82 @@ export class LearningService {
       review: this.validateReview(input.review ?? [], totalQuestions),
     });
 
-    return this.attempts.save(attempt);
+    const saved = await this.attempts.save(attempt);
+    if (this.reviews) {
+      const accuracy = Number(saved.accuracy);
+      const existing = await this.reviews.findOne({ where: { userId, topicId } });
+      const intervalDays = accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : 1;
+      const schedule = existing ?? this.reviews.create({ userId, subjectId, subjectName, topicId, topicName });
+      Object.assign(schedule, {
+        userId, subjectId, subjectName, topicId, topicName,
+        dueAt: new Date(Date.now() + intervalDays * 86400000),
+        repetitions: existing?.repetitions ?? 0, intervalDays, lastAccuracy: accuracy,
+        lastReviewedAt: existing?.lastReviewedAt ?? null,
+      });
+      await this.reviews.save(schedule);
+    }
+    return saved;
+  }
+
+  async getDueReviews(userId: string) {
+    if (!this.reviews) return [];
+    return this.reviews.createQueryBuilder('review').where('review.userId = :userId', { userId })
+      .andWhere('review.dueAt <= :now', { now: new Date() }).orderBy('review.dueAt', 'ASC').take(50).getMany();
+  }
+
+  async markReviewCompleted(userId: string, topicId: string, accuracyInput: number) {
+    if (!this.reviews) throw new HttpException('Takrorlash moduli hozircha mavjud emas.', HttpStatus.SERVICE_UNAVAILABLE);
+    const accuracy = Number(accuracyInput);
+    if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) throw new BadRequestException('Natija 0–100 oralig‘ida bo‘lishi kerak.');
+    const item = await this.reviews.findOne({ where: { userId, topicId } });
+    if (!item) throw new NotFoundException('Takrorlash mavzusi topilmadi.');
+    const nextInterval = accuracy < 60 ? 1 : accuracy < 80 ? Math.max(2, item.intervalDays) : Math.min(30, Math.max(3, item.intervalDays * 2));
+    item.lastAccuracy = accuracy; item.intervalDays = nextInterval; item.repetitions += 1;
+    item.lastReviewedAt = new Date(); item.dueAt = new Date(Date.now() + nextInterval * 86400000);
+    return this.reviews.save(item);
+  }
+
+  async getLearningPlans(userId: string) {
+    return this.plans?.find({ where: { userId, isActive: true }, order: { updatedAt: 'DESC' } }) ?? [];
+  }
+
+  async createLearningPlan(userId: string, input: { title?: string; goal?: string; dailyMinutes?: number; tasks?: unknown[] }) {
+    if (!this.plans) throw new HttpException('Reja moduli hozircha mavjud emas.', HttpStatus.SERVICE_UNAVAILABLE);
+    const title = String(input?.title ?? '').trim(); const goal = String(input?.goal ?? '').trim();
+    const dailyMinutes = Number(input?.dailyMinutes ?? 30);
+    if (title.length < 2 || title.length > 160 || goal.length > 500 || !Number.isInteger(dailyMinutes) || dailyMinutes < 5 || dailyMinutes > 480) throw new BadRequestException('O‘quv reja ma’lumotlari noto‘g‘ri.');
+    const tasks = Array.isArray(input.tasks) ? input.tasks.slice(0, 60).map((raw, index) => {
+      const row = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+      const titleValue = row.topicName ?? row.title;
+      const taskTitle = typeof titleValue === 'string' ? titleValue.trim() : '';
+      if (!taskTitle || taskTitle.length > 160) throw new BadRequestException('Reja vazifasi nomi noto‘g‘ri.');
+      const safeString = (value: unknown) => typeof value === 'string' ? value.slice(0, 160) : '';
+      return { id: safeString(row.id) || `task-${index}-${Date.now()}`, subjectId: safeString(row.subjectId), subjectName: safeString(row.subjectName), topicId: safeString(row.topicId), topicName: taskTitle, day: safeString(row.day) || new Date().toISOString().slice(0,10), completedAt: undefined };
+    }) : [];
+    return this.plans.save(this.plans.create({ userId, title, goal, dailyMinutes, tasks, isActive: true }));
+  }
+
+  async completeLearningPlanTask(userId: string, planId: string, taskId: string) {
+    const plan = await this.plans?.findOne({ where: { id: planId, userId, isActive: true } });
+    if (!plan) throw new NotFoundException('O‘quv reja topilmadi.');
+    const task = plan.tasks.find((item) => item.id === taskId);
+    if (!task) throw new NotFoundException('Reja vazifasi topilmadi.');
+    task.completedAt = new Date().toISOString();
+    return this.plans!.save(plan);
+  }
+
+  async getLearningNotes(userId: string) {
+    return this.notes?.find({ where: { userId }, order: { updatedAt: 'DESC' }, take: 100 }) ?? [];
+  }
+
+  async saveLearningNote(userId: string, input: { subjectId: string; subjectName: string; topicId: string; topicName: string; content: string }) {
+    if (!this.notes) throw new HttpException('Konspekt moduli hozircha mavjud emas.', HttpStatus.SERVICE_UNAVAILABLE);
+    const { subjectId, subjectName, topicId, topicName, content } = input ?? ({} as typeof input);
+    if (![subjectId, subjectName, topicId, topicName, content].every((value) => typeof value === 'string' && value.trim()) || content.length > 30000) throw new BadRequestException('Konspekt ma’lumotlari noto‘g‘ri.');
+    const existing = await this.notes.findOne({ where: { userId, topicId } });
+    const note = existing ?? this.notes.create({ userId, subjectId, subjectName, topicId, topicName, content });
+    Object.assign(note, { userId, subjectId, subjectName, topicId, topicName, content: content.slice(0,30000) });
+    return this.notes.save(note);
   }
 
   private validateReview(value: unknown[], totalQuestions: number) {

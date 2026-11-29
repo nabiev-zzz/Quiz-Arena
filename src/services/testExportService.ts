@@ -359,3 +359,11 @@ export async function exportLearningAttempt(attempt: ExportAttempt, format: Test
     'base64',
   );
 }
+
+export async function exportLearningNotePdf(note: { subjectName: string; topicName: string; content: string }): Promise<void> {
+  const html = `<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@page{size:A4;margin:18mm}body{font-family:Arial,"DejaVu Sans",sans-serif;color:#241b39;line-height:1.65;font-size:12pt}header{background:#21133f;color:#fff;padding:22px;border-radius:12px;margin-bottom:20px}header small{letter-spacing:2px;color:#ddd2ff;font-weight:bold}h1{font-size:22pt;margin:8px 0}h2{margin-top:18px;color:#4c3290}p,li{line-height:1.65}strong{color:#3e2c79}pre{white-space:pre-wrap}</style></head><body><header><small>ZELQEN CORE · AI KONSPEKT</small><h1>${escapeHtml(note.topicName)}</h1><p>${escapeHtml(note.subjectName)}</p></header><main>${escapeHtml(note.content).replace(/\n/g, '<br>')}</main></body></html>`;
+  const file = await Print.printToFileAsync({ html, base64: false });
+  if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', dialogTitle: `${note.topicName} — konspekt` });
+  else if (Platform.OS === 'web') await Print.printAsync({ html });
+  else throw new Error('Bu qurilmada PDF ulashish mavjud emas.');
+}
