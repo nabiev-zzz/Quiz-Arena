@@ -1138,17 +1138,17 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  glassAlertOverlay: { flex: 1, backgroundColor: 'rgba(3,7,16,0.68)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
-  glassAlertCard: { width: '100%', maxWidth: 420, borderRadius: 28, borderWidth: 1, padding: 22, overflow: 'hidden', shadowColor: '#000000', shadowOpacity: 0.28, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 18 },
-  glassAlertIcon: { width: 54, height: 54, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 15 },
-  glassAlertTitle: { fontSize: 21, lineHeight: 27, fontWeight: '800' },
-  glassAlertMessage: { fontSize: 14, lineHeight: 21, marginTop: 9 },
-  glassAlertActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 9, marginTop: 22 },
-  glassAlertButton: { minHeight: 44, borderRadius: 14, paddingHorizontal: 15, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(145,116,255,0.13)', borderWidth: 1, borderColor: 'rgba(169,143,255,0.2)' },
+  glassAlertOverlay: { flex: 1, backgroundColor: 'rgba(3,7,16,0.68)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 },
+  glassAlertCard: { width: '88%', maxWidth: 360, borderRadius: 22, borderWidth: 1, padding: 18, overflow: 'hidden', shadowColor: '#000000', shadowOpacity: 0.24, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 14 },
+  glassAlertIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  glassAlertTitle: { fontSize: 18, lineHeight: 23, fontWeight: '800' },
+  glassAlertMessage: { fontSize: 13, lineHeight: 19, marginTop: 7 },
+  glassAlertActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 7, marginTop: 16 },
+  glassAlertButton: { minHeight: 38, borderRadius: 12, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(145,116,255,0.13)', borderWidth: 1, borderColor: 'rgba(169,143,255,0.2)' },
   glassAlertPrimary: { backgroundColor: '#8B68F5', borderColor: '#8B68F5' },
   glassAlertDestructive: { backgroundColor: 'rgba(255,91,112,0.13)', borderColor: 'rgba(255,91,112,0.28)' },
   glassAlertCancel: { backgroundColor: 'transparent', borderColor: 'transparent' },
-  glassAlertButtonText: { color: '#C9BAFF', fontSize: 13, fontWeight: '800' },
+  glassAlertButtonText: { color: '#C9BAFF', fontSize: 12, fontWeight: '800' },
   glassAlertPrimaryText: { color: '#FFFFFF' },
   glassAlertDestructiveText: { color: '#FF8191' },
 
