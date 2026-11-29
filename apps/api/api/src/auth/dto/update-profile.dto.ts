@@ -48,6 +48,11 @@ export class UpdateProfileDto {
 
   @IsOptional()
   @IsString()
+  @IsIn(['midnight', 'aurora', 'ocean', 'sunset', 'forest', 'cosmic'])
+  profileBackground?: string | null;
+
+  @IsOptional()
+  @IsString()
   @IsIn(['legend', 'champion', 'scholar', 'streak', 'mythic', 'phoenix', 'cyber', 'celestial'])
   profileBadge?: string | null;
 }
