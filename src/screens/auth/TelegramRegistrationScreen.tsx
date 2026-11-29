@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { LocalizedText, showLocalizedAlert } from '../../i18n/LocalizedText';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { LocalizedText, LocalizedTextInput as TextInput, showLocalizedAlert } from '../../i18n/LocalizedText';
 import { useTheme } from '../../theme/ThemeContext';
 import type { AuthResponse } from '../../services/authService';
 
