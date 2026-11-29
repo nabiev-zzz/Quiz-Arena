@@ -1,5 +1,20 @@
 import { API_BASE_URL, apiFetch, getToken } from './authService';
-export interface AppNotification { id: string; type: string; title: string; body: string; isRead: boolean; createdAt: string }
+
+export interface NotificationData {
+  screen?: string;
+  senderId?: string;
+  conversationId?: string;
+  [key: string]: unknown;
+}
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data?: NotificationData | null;
+  isRead: boolean;
+  createdAt: string;
+}
 export interface NotificationsResponse { items: AppNotification[]; unread: number }
 async function request<T>(path: string, method = 'GET'): Promise<T> {
   const token = await getToken();

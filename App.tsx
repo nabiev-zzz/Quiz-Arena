@@ -34,6 +34,7 @@ import { BlurView } from 'expo-blur';
 import { subjects as learningSubjects } from './src/data/subjects';
 import { getDailyTasks, claimDailyTask, type DailyTask } from './src/services/dailyTasksService';
 import { syncPushNotifications } from './src/services/pushNotificationsService';
+import { getNotifications } from './src/services/notificationsService';
 
 import LearnScreen from './src/screens/LearnScreen';
 import DailyTasksScreen from './src/screens/DailyTasksScreen';
@@ -52,6 +53,7 @@ import PublicProfileScreen from './src/screens/PublicProfileScreen';
 import DiscoverUsersScreen from './src/screens/DiscoverUsersScreen';
 import CommunityScreen from './src/screens/CommunityScreen';
 import DirectMessagesScreen from './src/screens/DirectMessagesScreen';
+import NotificationCenterScreen from './src/screens/NotificationCenterScreen';
 import BattleScreen from './src/screens/BattleScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import PremiumScreen from './src/screens/PremiumScreen';
@@ -216,6 +218,8 @@ function AppContent() {
   };
 
   const [tab, setTab] = useState<Tab>('home');
+  const [showNotificationCenter, setShowNotificationCenter] = useState(false);
+  const [notificationUnread, setNotificationUnread] = useState(0);
   const [authScreen, setAuthScreen] = useState<'login' | 'register' | 'telegram'>('login');
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
@@ -307,6 +311,17 @@ function AppContent() {
     }).catch(() => undefined);
     return () => { active = false; subscription?.remove(); };
   }, []);
+
+  useEffect(() => {
+    if (!user || loading) { setNotificationUnread(0); return; }
+    let active = true;
+    const refreshUnread = async () => {
+      try { const result = await getNotifications(); if (active) setNotificationUnread(result.unread); } catch { /* Notification badge is non-blocking. */ }
+    };
+    void refreshUnread();
+    const timer = setInterval(() => void refreshUnread(), 30_000);
+    return () => { active = false; clearInterval(timer); };
+  }, [user?.id, loading]);
 
   useEffect(() => {
     if (tab !== 'home' || !user) return;
@@ -418,8 +433,9 @@ function AppContent() {
               <LocalizedText style={[styles.homeGreeting, { color: textColor }]}>Salom, {user?.displayName || 'Bilimdon'}!</LocalizedText>
             </View>
           </View>
-          <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor }]} onPress={() => openTab('profile')} accessibilityRole="button" accessibilityLabel="Profil">
-            <Ionicons name="person-outline" size={19} color={textColor} />
+          <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor, position: 'relative' }]} onPress={() => setShowNotificationCenter(true)} accessibilityRole="button" accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button">
+            <Ionicons name="notifications-outline" size={21} color={textColor} />
+            {notificationUnread > 0 ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 19, height: 19, paddingHorizontal: 4, borderRadius: 10, backgroundColor: '#E54868', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.colors.background }}><LocalizedText style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{notificationUnread > 99 ? '99+' : notificationUnread}</LocalizedText></View> : null}
           </Pressable>
         </View>
 
@@ -595,7 +611,13 @@ function AppContent() {
           <DirectMessagesScreen
             initialUserId={directMessageTargetId}
             onBack={() => {
-              setSelectedPublicUsername(directMessageReturnTo);
+              if (directMessageReturnTo === '__notification_center__') {
+                setSelectedPublicUsername(null);
+                setTab('home');
+                setShowNotificationCenter(true);
+              } else {
+                setSelectedPublicUsername(directMessageReturnTo);
+              }
               setDirectMessageTargetId(null);
               setDirectMessageReturnTo(null);
             }}
@@ -981,7 +1003,18 @@ function AppContent() {
         />
       </View>
 
-      {showQaAdmin && user.role === 'admin' ? (
+      {showNotificationCenter ? (
+        <NotificationCenterScreen
+          onBack={() => { setShowNotificationCenter(false); void getNotifications().then((result) => setNotificationUnread(result.unread)).catch(() => undefined); }}
+          onOpenChat={(senderId) => {
+            setShowNotificationCenter(false);
+            setDirectMessageTargetId(senderId);
+            setDirectMessageReturnTo('__notification_center__');
+            setSelectedPublicUsername('__community_messages__');
+            setTab('profile');
+          }}
+        />
+      ) : showQaAdmin && user.role === 'admin' ? (
         <QaAdminScreen onBack={() => setShowQaAdmin(false)} />
       ) : showDailyTasks ? (
         <DailyTasksScreen onBack={() => setShowDailyTasks(false)} />
@@ -1082,7 +1115,7 @@ function AppContent() {
         )}
       </Animated.ScrollView>
       )}
-      {!(tab === 'profile' && selectedPublicUsername !== null) && (
+      {!showNotificationCenter && !(tab === 'profile' && selectedPublicUsername !== null) && (
         <LiquidDock
           items={navigation}
           activeKey={tab === 'tutor' ? 'home' : tab}
