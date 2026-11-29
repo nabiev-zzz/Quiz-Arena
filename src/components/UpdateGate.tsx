@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { LocalizedText as Text } from '../i18n/LocalizedText';
 import Constants from 'expo-constants';
 import { API_BASE_URL, apiFetch } from '../config/api';
 
