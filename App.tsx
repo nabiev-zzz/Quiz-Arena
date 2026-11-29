@@ -80,6 +80,9 @@ import type { Subject, Topic } from './src/types';
 
 type Tab = 'home' | 'learn' | 'battle' | 'ranking' | 'profile' | 'tutor';
 
+type GlassAlertButton = { text?: string; style?: 'default' | 'cancel' | 'destructive'; onPress?: () => void };
+type GlassAlertState = { title: string; message?: string; buttons: GlassAlertButton[] };
+
 const navigation: LiquidDockItem[] = [
   { id: 'home', icon: 'home-outline', activeIcon: 'home', label: 'Bosh' },
   { id: 'learn', icon: 'book-outline', activeIcon: 'book', label: 'Darslar' },
@@ -108,6 +111,15 @@ function AppContent() {
   const insets = useSafeAreaInsets();
   const { tokens, isLiquidGlass } = useTheme();
   const otaCheckStarted = useRef(false);
+  const [glassAlert, setGlassAlert] = useState<GlassAlertState | null>(null);
+
+  useEffect(() => {
+    const nativeAlert = Alert.alert.bind(Alert);
+    Alert.alert = ((title: string, message?: string, buttons?: GlassAlertButton[]) => {
+      setGlassAlert({ title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] });
+    }) as typeof Alert.alert;
+    return () => { Alert.alert = nativeAlert; };
+  }, []);
 
   useEffect(() => {
     if (loading || !user) return;
@@ -776,6 +788,30 @@ function AppContent() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       {!(tab === 'profile' && selectedPublicUsername === '__community__') && <Snowfall />}
 
+      <Modal visible={!!glassAlert} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setGlassAlert(null)}>
+        <View style={styles.glassAlertOverlay}>
+          <View pointerEvents="none" style={StyleSheet.absoluteFill} />
+          <View style={[styles.glassAlertCard, { backgroundColor: isDark ? 'rgba(17,25,42,0.96)' : 'rgba(247,250,255,0.97)', borderColor: isDark ? 'rgba(190,210,245,0.24)' : 'rgba(115,139,180,0.22)' }]}>
+            {isLiquidGlass && Platform.OS !== 'android' ? <BlurView pointerEvents="none" intensity={48} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+            <View style={[styles.glassAlertIcon, { backgroundColor: glassAlert?.buttons.some(button => button.style === 'destructive') ? 'rgba(255,91,112,0.15)' : 'rgba(145,116,255,0.17)' }]}>
+              <Ionicons name={glassAlert?.buttons.some(button => button.style === 'destructive') ? 'alert-circle-outline' : 'sparkles-outline'} size={27} color={glassAlert?.buttons.some(button => button.style === 'destructive') ? '#FF7185' : '#B9A4FF'} />
+            </View>
+            <NativeText style={[styles.glassAlertTitle, { color: textColor }]}>{glassAlert?.title}</NativeText>
+            {glassAlert?.message ? <NativeText style={[styles.glassAlertMessage, { color: mutedColor }]}>{glassAlert.message}</NativeText> : null}
+            <View style={styles.glassAlertActions}>
+              {(glassAlert?.buttons || []).map((button, index) => {
+                const destructive = button.style === 'destructive';
+                const cancel = button.style === 'cancel';
+                const primary = !cancel && !destructive && index === (glassAlert?.buttons.length || 1) - 1;
+                return <Pressable key={index} style={[styles.glassAlertButton, primary && styles.glassAlertPrimary, destructive && styles.glassAlertDestructive, cancel && styles.glassAlertCancel]} onPress={() => { setGlassAlert(null); requestAnimationFrame(() => button.onPress?.()); }} accessibilityRole="button">
+                  <NativeText style={[styles.glassAlertButtonText, primary && styles.glassAlertPrimaryText, destructive && styles.glassAlertDestructiveText, cancel && { color: mutedColor }]}>{button.text || 'OK'}</NativeText>
+                </Pressable>;
+              })}
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <Modal
         visible={showTelegramWelcome}
         transparent
@@ -1102,6 +1138,19 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  glassAlertOverlay: { flex: 1, backgroundColor: 'rgba(3,7,16,0.68)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
+  glassAlertCard: { width: '100%', maxWidth: 420, borderRadius: 28, borderWidth: 1, padding: 22, overflow: 'hidden', shadowColor: '#000000', shadowOpacity: 0.28, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 18 },
+  glassAlertIcon: { width: 54, height: 54, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 15 },
+  glassAlertTitle: { fontSize: 21, lineHeight: 27, fontWeight: '800' },
+  glassAlertMessage: { fontSize: 14, lineHeight: 21, marginTop: 9 },
+  glassAlertActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 9, marginTop: 22 },
+  glassAlertButton: { minHeight: 44, borderRadius: 14, paddingHorizontal: 15, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(145,116,255,0.13)', borderWidth: 1, borderColor: 'rgba(169,143,255,0.2)' },
+  glassAlertPrimary: { backgroundColor: '#8B68F5', borderColor: '#8B68F5' },
+  glassAlertDestructive: { backgroundColor: 'rgba(255,91,112,0.13)', borderColor: 'rgba(255,91,112,0.28)' },
+  glassAlertCancel: { backgroundColor: 'transparent', borderColor: 'transparent' },
+  glassAlertButtonText: { color: '#C9BAFF', fontSize: 13, fontWeight: '800' },
+  glassAlertPrimaryText: { color: '#FFFFFF' },
+  glassAlertDestructiveText: { color: '#FF8191' },
 
 
 
