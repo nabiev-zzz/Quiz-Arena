@@ -84,7 +84,8 @@ jobs:
           RELEASE_TOKEN: ${{ secrets.ZELQEN_RELEASE_WEBHOOK_SECRET }}
           API_URL: ${{ vars.ZELQEN_API_URL }}
           RELEASE_SHA: ${{ github.sha }}
-          RELEASE_MESSAGE: ${{ github.event.head_commit.message }}
+          RELEASE_BEFORE: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$RELEASE_TOKEN" ]; then
             echo "::warning::ZELQEN_RELEASE_WEBHOOK_SECRET GitHub Actions secret is missing; release notifications were skipped."
@@ -93,13 +94,66 @@ jobs:
           node <<'NODE'
           const apiUrl = (process.env.API_URL || 'https://humorous-imagination-production.up.railway.app').replace(/\/$/, '');
           const sha = process.env.RELEASE_SHA;
-          const message = (process.env.RELEASE_MESSAGE || 'Yangi versiya').split('\n')[0].trim().slice(0, 100);
-          const payload = {
-            eventId: sha,
-            title: 'ZELQEN CORE yangilandi',
-            body: `Yangi yangilanish tayyor!\n\n${message}\nVersiya: ${sha.slice(0, 7)}\n\nIlovani ochib yangi imkoniyatlarni sinab ko‘ring.`,
-          };
+          const before = process.env.RELEASE_BEFORE;
+          const githubToken = process.env.GITHUB_TOKEN;
+
+          const featureLabels = [
+            [/apps\/api\/api\/src\/battle\//i, '🏆 Bellashuvlar va reyting tizimi yaxshilandi'],
+            [/apps\/api\/api\/src\/learning\//i, '📚 Ta’lim, darslar va testlar bo‘limi takomillashtirildi'],
+            [/apps\/api\/api\/src\/(users|auth)\//i, '👤 Profil, hisob va foydalanuvchi imkoniyatlari yaxshilandi'],
+            [/(notification|telegram)/i, '🔔 Bildirishnomalar yanada qulay va tushunarli qilindi'],
+            [/(community|post|comment|follow)/i, '🤝 Hamjamiyatdagi muloqot imkoniyatlari yaxshilandi'],
+            [/(App\.tsx|apps\/mobile\/|src\/screens\/|src\/components\/)/i, '✨ Ilova ko‘rinishi va foydalanish qulayligi takomillashtirildi'],
+            [/(\.github\/workflows\/|deploy|release)/i, '⚙️ Yangilanishlarni yetkazish va tizim barqarorligi yaxshilandi'],
+            [/(subscription|payment|billing)/i, '💎 Obuna va to‘lov imkoniyatlari yaxshilandi'],
+          ];
+
+          async function getChangeSummary() {
+            if (!before || /^0+$/.test(before) || !githubToken) {
+              return ['⚙️ Ilovaning ichki ishlashi va barqarorligi yaxshilandi'];
+            }
+            try {
+              const compare = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/compare/${before}...${sha}`, {
+                headers: { authorization: `Bearer ${githubToken}`, accept: 'application/vnd.github+json' },
+              });
+              if (!compare.ok) throw new Error(`GitHub compare returned ${compare.status}`);
+              const data = await compare.json();
+              const files = Array.isArray(data.files) ? data.files : [];
+              const labels = [];
+              for (const file of files) {
+                const match = featureLabels.find(([pattern]) => pattern.test(file.filename));
+                if (match && !labels.includes(match[1])) labels.push(match[1]);
+              }
+              return labels.length
+                ? labels.slice(0, 6)
+                : ['🛠 Ichki yaxshilanishlar va texnik barqarorlik ustida ishladik'];
+            } catch (error) {
+              console.warn('Change summary could not be loaded; using a safe Uzbek fallback.', error.message);
+              return ['🛠 Ilovaning ishlashi, qulayligi va barqarorligi ustida ishladik'];
+            }
+          }
+
           async function main() {
+            const changes = await getChangeSummary();
+            const body = [
+              'Assalomu alaykum, ZELQEN CORE foydalanuvchilari! 💜',
+              '',
+              'Siz uchun ilovamizni yanada qulay, tezkor va foydali qilishda davom etyapmiz. Ushbu yangilanishda quyidagi ishlar amalga oshirildi:',
+              '',
+              '🧩 𝗡𝗜𝗠𝗔𝗟𝗔𝗥 𝗬𝗔𝗡𝗚𝗜𝗟𝗔𝗡𝗗𝗜?',
+              ...changes.map((item) => `• ${item}`),
+              '',
+              '🌟 Maqsadimiz — o‘rganish, bellashish va rivojlanishni siz uchun yanada maroqli qilish. Fikr va takliflaringiz biz uchun juda muhim!',
+              '',
+              '🚀 Ilovani oching, yangi imkoniyatlarni sinab ko‘ring va o‘z maqsadingiz sari yana bir qadam tashlang.',
+              '',
+              '💪 Unutmang: katta yutuqlar har kuni tashlangan kichik, ammo qat’iy qadamlardan boshlanadi. Bugun o‘zingiz uchun bir qadam oldinga yuring!',
+            ].join('\n');
+            const payload = {
+              eventId: sha,
+              title: '✨ ZELQEN CORE’da yangiliklar!',
+              body,
+            };
             const response = await fetch(`${apiUrl}/api/internal/notifications/release`, {
               method: 'POST',
               headers: { 'content-type': 'application/json', 'x-release-token': process.env.RELEASE_TOKEN },
