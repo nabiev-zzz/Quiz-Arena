@@ -136,7 +136,7 @@ jobs:
             '💪 Unutmang: bugun o‘rgangan bitta yangi bilimingiz ertangi katta muvaffaqiyatingizning boshlanishi bo‘lishi mumkin. O‘z ustingizda ishlashni bugundan boshlang — sizning imkoniyatingiz o‘zingiz o‘ylagandan ham keng!',
             '',
             '💜 ZELQEN CORE — bilim sari har bir qadamingizda!'
-          ].join('\\n');
+          ].join('\n');
 
           const featureLabels = [
             [/apps\/api\/api\/src\/battle\//i, '🏆 Bellashuvlar va reyting tizimi yaxshilandi'],
