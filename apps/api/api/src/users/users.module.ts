@@ -35,9 +35,10 @@ import { DirectMessage } from './entities/direct-message.entity';
 import { DirectMessagesController } from './direct-messages.controller';
 import { DirectMessagesService } from './direct-messages.service';
 import { DirectMessagesGateway } from './direct-messages.gateway';
+import { TelegramChannelModule } from '../telegram-channel/telegram-channel.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, UserFollow, ZcTransaction, ZcStoreItem, DailyTaskProgress, UserNotification, PushDevice, CommunityPost, CommunityPostLike, CommunityPostComment, CommunityPostSave, CommunityStory, CommunityStoryView, DirectConversation, DirectMessage]), AuthModule],
+  imports: [TypeOrmModule.forFeature([User, UserFollow, ZcTransaction, ZcStoreItem, DailyTaskProgress, UserNotification, PushDevice, CommunityPost, CommunityPostLike, CommunityPostComment, CommunityPostSave, CommunityStory, CommunityStoryView, DirectConversation, DirectMessage]), AuthModule, TelegramChannelModule],
   controllers: [DirectMessagesController, CommunityLearningController, CommunityController, CommunityPlaybackController, UsersController, ZcWalletController, ZcStoreController, DailyTasksController, NotificationsController],
   providers: [CommunityStorageService, CommunityLearningService, CommunityService, UsersService, ZcWalletService, ZcStoreService, DailyTasksService, NotificationsService, DirectMessagesService, DirectMessagesGateway],
   exports: [UsersService, ZcWalletService, ZcStoreService, DailyTasksService],

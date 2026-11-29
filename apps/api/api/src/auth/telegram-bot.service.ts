@@ -140,7 +140,7 @@ export class TelegramBotService implements OnModuleInit {
       }
       await this.sendMessage(
         message.chat.id,
-        'QUIZ ARENA ro‘yxatdan o‘tish. Davom etish uchun o‘z telefon raqamingizni ulashing. Keyin shu chatga 6 xonali tasdiqlash kodi yuboramiz.',
+        'ZELQEN CORE ro‘yxatdan o‘tish. Davom etish uchun o‘z telefon raqamingizni ulashing. Keyin shu chatga 6 xonali tasdiqlash kodi yuboramiz.',
         {
           keyboard: [[{ text: '📱 Telefon raqamimni ulashish', request_contact: true }]],
           resize_keyboard: true,
@@ -170,7 +170,7 @@ export class TelegramBotService implements OnModuleInit {
       });
       await this.sendMessage(
         message.chat.id,
-        `QUIZ ARENA tasdiqlash kodingiz: ${code}\n\nBu kod 5 daqiqa amal qiladi. Kodni ilovadagi oynaga kiriting. Uni hech kimga bermang.`,
+        `ZELQEN CORE tasdiqlash kodingiz: ${code}\n\nBu kod 5 daqiqa amal qiladi. Kodni ilovadagi oynaga kiriting. Uni hech kimga bermang.`,
         { remove_keyboard: true },
       );
     } catch (error) {

@@ -70,7 +70,7 @@ export class AiTutorService {
     }));
 
     return `
-You are QUIZ ARENA's personal AI Tutor.
+You are ZELQEN CORE's personal AI Tutor.
 
 Your task:
 - Teach the student clearly and patiently.

@@ -27,7 +27,7 @@ export class DirectMessagesController {
     const result = await this.direct.sendMessage(req.user.id, id, body?.content ?? '', body);
     if (result.created) {
       this.gateway.notifyMessage(req.user.id, result.recipientId, result.message);
-      void this.notifications.sendToUser(result.recipientId, 'directMessages', { title: `Yangi xabar: ${(result.message as { sender?: { displayName?: string } }).sender?.displayName ?? 'QUIZ ARENA'}`, body: (result.message as { content?: string }).content || 'Sizga yangi media xabar yuborildi', data: { screen: 'chat', conversationId: id, senderId: req.user.id } }).catch(() => undefined);
+      void this.notifications.sendToUser(result.recipientId, 'directMessages', { title: `Yangi xabar: ${(result.message as { sender?: { displayName?: string } }).sender?.displayName ?? 'ZELQEN CORE'}`, body: (result.message as { content?: string }).content || 'Sizga yangi media xabar yuborildi', data: { screen: 'chat', conversationId: id, senderId: req.user.id } }).catch(() => undefined);
     }
     return result.message;
   }

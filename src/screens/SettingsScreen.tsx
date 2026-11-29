@@ -514,7 +514,7 @@ export default function SettingsScreen({
       </Pressable>
 
       <LocalizedText style={[styles.version, { color: colors.muted }]}>
-        QUIZ ARENA • Sozlamalar
+        ZELQEN CORE • Sozlamalar
       </LocalizedText>
     </Animated.ScrollView>
   );
