@@ -201,15 +201,16 @@ export class CommunityService {
       .take(Math.min(Math.max(Math.floor(limit), 1), 50))
       .getMany();
     return Promise.all(posts.map(async (post) => {
-      const [likesCount, commentsCount, liked, saved, mediaUrl] = await Promise.all([
+      const [likesCount, commentsCount, liked, saved, mediaUrl, thumbnailUrl] = await Promise.all([
         this.likes.count({ where: { postId: post.id } }),
         this.comments.count({ where: { postId: post.id } }),
         this.likes.exists({ where: { postId: post.id, userId: viewerId } }),
         this.saves.exists({ where: { postId: post.id, userId: viewerId } }),
         this.mediaUrl(post.mediaKey),
+        this.mediaUrl(post.mediaKey ? post.mediaKey.replace(/\.[^.]+$/, '.poster.jpg') : null),
       ]);
       return {
-        id: post.id, content: post.content, createdAt: post.createdAt, mediaUrl, mediaType: post.mediaType, subject: post.subject,
+        id: post.id, content: post.content, createdAt: post.createdAt, mediaUrl, thumbnailUrl, mediaType: post.mediaType, subject: post.subject,
         author: this.safePerson(post.author), likesCount, commentsCount, isLiked: liked, isSaved: saved, isOwn: post.authorId === viewerId,
       };
     }));
@@ -226,7 +227,8 @@ export class CommunityService {
     const subject = typeof rawSubject === 'string' ? rawSubject.trim().slice(0,60) : '';
     const post = await this.posts.save(this.posts.create({ authorId, content, mediaKey, mediaType, subject: subject || null }));
     return {
-      id: post.id, content, createdAt: post.createdAt, mediaUrl: await this.mediaUrl(mediaKey), mediaType, subject: post.subject,
+      id: post.id, content, createdAt: post.createdAt, mediaUrl: await this.mediaUrl(mediaKey),
+      thumbnailUrl: await this.mediaUrl(mediaKey.replace(/\.[^.]+$/, '.poster.jpg')), mediaType, subject: post.subject,
       author: this.safePerson(author), likesCount: 0, commentsCount: 0, isLiked: false, isSaved: false, isOwn: true,
     };
   }
