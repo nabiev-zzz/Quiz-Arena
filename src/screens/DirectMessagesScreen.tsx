@@ -8,7 +8,7 @@ import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAu
 import { uploadCommunityMedia } from '../services/communityService';
 import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
 import { useTheme } from '../theme/ThemeContext';
-import { communityTokens, type CommunityColors } from '../theme/communityTokens';
+import { getCommunityTokens, type CommunityColors } from '../theme/communityTokens';
 import {
   createDirectSocket, getDirectConversations, getDirectMessages, markDirectRead, editDirectMessage, deleteDirectMessage, getDirectMessageHistory,
   sendDirectMessage, sendDirectVoiceMessage, getDirectAttachmentUrl, sendDirectAttachmentMessage, startDirectConversation,
@@ -101,8 +101,8 @@ function AttachmentBubble({ message, conversationId, isMine, colors, styles }: {
 }
 
 export default function DirectMessagesScreen({ onBack, initialUserId }: Props) {
-  const { mode, isDark } = useTheme();
-  const c = communityTokens[mode].colors;
+  const { mode, isDark, isLiquidGlass } = useTheme();
+  const c = getCommunityTokens(mode, isLiquidGlass).colors;
   const styles = makeStyles(c, isDark);
   const [conversations, setConversations] = useState<DirectConversation[]>([]);
   const [active, setActive] = useState<DirectConversation | null>(null);
