@@ -2,10 +2,11 @@ import React,{useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
+import {BlurView} from 'expo-blur';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {LocalizedText} from '../i18n/LocalizedText';
 import {useTheme} from '../theme/ThemeContext';
-import {communityTokens} from '../theme/communityTokens';
+import {getCommunityTokens} from '../theme/communityTokens';
 import {CommunityAvatar,CommunityBadge,CommunityCard,CommunityInput,CommunityTag} from '../components/community';
 import Snowfall from '../components/Snowfall';
 export type CommunitySectionKey='feed'|'clips'|'groups'|'questions'|'library'|'competitions'|'messages'|'mentors'|'marathons'|'portfolio';
@@ -24,8 +25,8 @@ const sections:{key:CommunitySectionKey;label:string;icon:keyof typeof Ionicons.
 ];
 
 export function CommunityBottomNavigation({active,onNavigate}:{active:CommunitySectionKey|'home';onNavigate:(section:CommunitySectionKey|'home')=>void}){
- const {mode}=useTheme();const c=communityTokens[mode].colors;const insets=useSafeAreaInsets();const tabs:[string,keyof typeof Ionicons.glyphMap,CommunitySectionKey|'home'][]=[['Bosh','home-outline','home'],['Lenta','newspaper-outline','feed'],['Lavhalar','play-circle-outline','clips'],['Xabarlar','chatbubble-ellipses-outline','messages'],['Portfolio','briefcase-outline','portfolio']];
- return <View style={[s.bottomBar,{backgroundColor:c.glassFill,borderColor:c.glassBorder,bottom:Math.max(insets.bottom,8)}]}>{tabs.map(([label,icon,key])=><Pressable key={label} onPress={()=>onNavigate(key)} accessibilityRole="tab" accessibilityState={{selected:active===key}} style={s.navItem}><View style={[s.navIcon,active===key&&{backgroundColor:c.primarySoft}]}><Ionicons name={icon} size={19} color={active===key?c.primary:c.textMuted}/></View><Text style={[s.navLabel,{color:active===key?c.primary:c.textMuted,fontWeight:active===key?'800':'600'}]}>{label}</Text></Pressable>)}</View>;
+ const {mode,isLiquidGlass}=useTheme();const c=getCommunityTokens(mode, isLiquidGlass).colors;const insets=useSafeAreaInsets();const tabs:[string,keyof typeof Ionicons.glyphMap,CommunitySectionKey|'home'][]=[['Bosh','home-outline','home'],['Lenta','newspaper-outline','feed'],['Lavhalar','play-circle-outline','clips'],['Xabarlar','chatbubble-ellipses-outline','messages'],['Portfolio','briefcase-outline','portfolio']];
+ return <View style={[s.bottomBar,{backgroundColor:c.glassFill,borderColor:c.glassBorder,bottom:Math.max(insets.bottom,8),overflow:'hidden'}]}>{isLiquidGlass?<BlurView pointerEvents="none" intensity={60} tint={mode} style={StyleSheet.absoluteFill}/>:null}{tabs.map(([label,icon,key])=><Pressable key={label} onPress={()=>onNavigate(key)} accessibilityRole="tab" accessibilityState={{selected:active===key}} style={s.navItem}><View style={[s.navIcon,active===key&&{backgroundColor:c.primarySoft}]}><Ionicons name={icon} size={19} color={active===key?c.primary:c.textMuted}/></View><Text style={[s.navLabel,{color:active===key?c.primary:c.textMuted,fontWeight:active===key?'800':'600'}]}>{label}</Text></Pressable>)}</View>;
 }
 
 export default function CommunityDashboardScreen({onBack,onNavigate,onDailyTasks,onTutor,onDiscoverUsers}:Props){
