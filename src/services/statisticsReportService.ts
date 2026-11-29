@@ -116,6 +116,8 @@ th, td { padding: 8px 7px; border-bottom: 1px solid #E9E3F5; vertical-align: top
       <div class="metric"><strong>${formatNumber(learning?.totalQuestions)}</strong><span>Jami savollar</span></div>
       <div class="metric"><strong>${formatNumber(learning?.correctAnswers)}</strong><span>To‘g‘ri javoblar</span></div>
       <div class="metric"><strong>${number(learning?.accuracy).toFixed(1)}%</strong><span>Aniqlik</span></div>
+      <div class="metric"><strong>${formatNumber(learning?.completedLessons ?? 0)}</strong><span>AI darslar</span></div>
+      <div class="metric"><strong>${formatNumber(learning?.totalLearningMinutes ?? 0)} daq</strong><span>O‘rganish vaqti</span></div>
     </div>
     <table><thead><tr><th>Fan</th><th>Testlar</th><th>To‘g‘ri</th><th>Aniqlik</th></tr></thead><tbody>${includeDetails ? (subjects || '<tr><td colspan="4">Fan statistikasi hozircha yo‘q.</td></tr>') : '<tr><td colspan="4">Batafsil fan tahlili PREMIUM tarifida mavjud.</td></tr>'}</tbody></table>
     <h2>So‘nggi testlar</h2>

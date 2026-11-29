@@ -35,6 +35,7 @@ import { AddBattleMatchRankChanges20261124040000 } from './database/migrations/A
 import { CreateUserFollows20261124070000 } from './database/migrations/CreateUserFollows';
 import { CreateLearningAttempts20261124090000 } from './database/migrations/CreateLearningAttempts';
 import { AddLearningAttemptReview20261124235000 } from './database/migrations/AddLearningAttemptReview';
+import { AddLearningLessonDuration20261129100000 } from './database/migrations/AddLearningLessonDuration20261129100000';
 import { CreateLearningQuestionBank20261124200000 } from './database/migrations/CreateLearningQuestionBank';
 import { CreateLearningWebSessions20261124210000 } from './database/migrations/CreateLearningWebSessions';
 import { CreateUserSubscriptions20261124120000 } from './database/migrations/CreateUserSubscriptions';
@@ -93,6 +94,7 @@ import { CreateBattleQuestions20261122220000 } from './battle/database/CreateBat
         CreateUserFollows20261124070000,
         CreateLearningAttempts20261124090000,
         AddLearningAttemptReview20261124235000,
+        AddLearningLessonDuration20261129100000,
         CreateLearningQuestionBank20261124200000,
         CreateLearningWebSessions20261124210000,
         CreateUserSubscriptions20261124120000,

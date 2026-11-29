@@ -1580,6 +1580,20 @@ export default function BattleScreen({
             <LocalizedText style={styles.learningMetricValue}>{subjects.length}</LocalizedText>
             <LocalizedText style={styles.learningMetricLabel}>Fanlar</LocalizedText>
           </View>
+          <View style={styles.learningMetricCard}>
+            <View style={[styles.learningMetricIcon, { backgroundColor: dark ? 'rgba(54,214,160,0.14)' : '#E7F7F0' }]}>
+              <Ionicons name="school-outline" size={18} color={colors.success} />
+            </View>
+            <LocalizedText style={styles.learningMetricValue}>{learningStats?.completedLessons ?? 0}</LocalizedText>
+            <LocalizedText style={styles.learningMetricLabel}>O‘tilgan AI darslar</LocalizedText>
+          </View>
+          <View style={styles.learningMetricCard}>
+            <View style={[styles.learningMetricIcon, { backgroundColor: dark ? 'rgba(85,184,255,0.14)' : '#EAF4FF' }]}>
+              <Ionicons name="time-outline" size={18} color={dark ? '#55B8FF' : '#247CC5'} />
+            </View>
+            <LocalizedText style={styles.learningMetricValue}>{learningStats?.totalLearningMinutes ?? 0} daq</LocalizedText>
+            <LocalizedText style={styles.learningMetricLabel}>AI bilan o‘rganish vaqti</LocalizedText>
+          </View>
         </View>
 
         <View style={styles.learningPanel}>

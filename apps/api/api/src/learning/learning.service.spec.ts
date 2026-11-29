@@ -35,7 +35,11 @@ function makePdf(text = ''): Buffer {
 }
 
 describe('LearningService document quiz generation', () => {
-  const attemptsRepository = { find: jest.fn() };
+  const attemptsRepository = {
+    find: jest.fn(),
+    create: jest.fn((input: Record<string, unknown>) => input),
+    save: jest.fn(async (input: Record<string, unknown>) => ({ id: 'attempt-1', ...input })),
+  };
   const aiService = {
     extractDocumentTextWithVision: jest.fn(),
     generateDocumentQuestions: jest.fn(),
@@ -72,6 +76,23 @@ describe('LearningService document quiz generation', () => {
     featureUsageService.consume.mockResolvedValue({ allowed: true, featureKey: 'documentQuiz', tier: 'premium_pro', period: 'monthly', limit: 30, used: 1, remaining: 29 });
     aiService.extractDocumentTextWithVision.mockResolvedValue(sourceText);
     aiService.generateDocumentQuestions.mockImplementation(async (input: { count: number; language: string }) => ({ title: 'Ta’lim', language: input.language, questions: makeQuestions(input.count, `Savol-${aiService.generateDocumentQuestions.mock.calls.length}`) }));
+  });
+
+  it('stores completed AI lesson duration with the topic test attempt', async () => {
+    const result = await service.createAttempt('user-1', {
+      subjectId: 'algebra', subjectName: 'Algebra', topicId: 'equations', topicName: 'Tenglamalar',
+      totalQuestions: 5, correctAnswers: 4, lessonDurationSeconds: 245,
+    });
+    expect(result).toEqual(expect.objectContaining({ lessonDurationSeconds: 245 }));
+    expect(attemptsRepository.save).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-1', lessonDurationSeconds: 245 }));
+  });
+
+  it('clamps invalid or excessive lesson duration to a safe non-negative value', async () => {
+    await service.createAttempt('user-1', {
+      subjectId: 'algebra', subjectName: 'Algebra', topicId: 'equations', topicName: 'Tenglamalar',
+      totalQuestions: 5, correctAnswers: 4, lessonDurationSeconds: -50,
+    });
+    expect(attemptsRepository.save).toHaveBeenCalledWith(expect.objectContaining({ lessonDurationSeconds: 0 }));
   });
 
   it('extracts text, chunks it and generates the exact requested structured question count', async () => {
