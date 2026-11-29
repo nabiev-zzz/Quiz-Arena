@@ -19,6 +19,7 @@ import {
   Text as NativeText,
   View,
   Pressable,
+  Platform,
   TextInput as NativeTextInput,
 } from 'react-native';
 import {
@@ -464,7 +465,7 @@ function AppContent() {
                 const pastel = ['#F0E8FF', '#E5F5F0', '#FFF3D6', '#FCE9F0'][index % 4];
                 const accent = ['#9363D5', '#329C83', '#C08A24', '#C66B91'][index % 4];
                 return (
-                <Pressable key={item.key} style={({ pressed }) => [styles.homeFeatureCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.58)' : 'rgba(255,255,255,0.54)') : isDark ? tokens.colors.surface : pastel, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.96)') : isDark ? borderColor : 'transparent', ...(isLiquidGlass ? { shadowColor: '#7895AE', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 3 } : {}) }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)}>{isLiquidGlass ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+                <Pressable key={item.key} style={({ pressed }) => [styles.homeFeatureCard, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.58)' : 'rgba(255,255,255,0.54)') : isDark ? tokens.colors.surface : pastel, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.96)') : isDark ? borderColor : 'transparent', ...(isLiquidGlass ? { shadowColor: '#7895AE', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 3 } : {}) }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)}>{isLiquidGlass && Platform.OS !== 'android' ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
                   <View style={[styles.homeFeatureIcon, { backgroundColor: isDark ? 'rgba(88,101,242,0.14)' : 'rgba(255,255,255,0.78)' }]}>
                     <Ionicons name={item.icon} size={21} color={isDark ? tokens.colors.primaryLight : accent} />
                   </View>
@@ -701,7 +702,7 @@ function AppContent() {
             edges={['top', 'bottom']}
             style={[styles.drawerPanel, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(9,17,31,0.78)' : 'rgba(235,244,252,0.68)') : tokens.colors.background, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor }]}
           >
-            {isLiquidGlass ? <BlurView pointerEvents="none" intensity={60} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+            {isLiquidGlass && Platform.OS !== 'android' ? <BlurView pointerEvents="none" intensity={60} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
             <View style={styles.drawerTopRow}>
               <LocalizedText style={[styles.drawerBrand, { color: textColor }]}>ZELQEN CORE</LocalizedText>
               <Pressable onPress={() => setShowNavigationDrawer(false)} style={styles.drawerClose} accessibilityRole="button" accessibilityLabel="Yopish">
