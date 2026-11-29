@@ -1,8 +1,8 @@
 import React,{useCallback,useEffect,useState} from 'react';
-import {ActivityIndicator,KeyboardAvoidingView,Linking,Platform,Pressable,ScrollView,StyleSheet,TextInput,View} from 'react-native';
+import {ActivityIndicator,KeyboardAvoidingView,Linking,Platform,Pressable,ScrollView,StyleSheet,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
-import {LocalizedText,showLocalizedAlert} from '../i18n/LocalizedText';
+import {LocalizedText,LocalizedTextInput as TextInput,showLocalizedAlert} from '../i18n/LocalizedText';
 import {useTheme} from '../theme/ThemeContext';
 import {getCommunityTokens,type CommunityColors} from '../theme/communityTokens';
 import {CommunityBottomNavigation,type CommunitySectionKey} from './CommunityDashboardScreen';
