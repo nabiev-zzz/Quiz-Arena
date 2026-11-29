@@ -25,6 +25,7 @@ export class UsersService {
       rankPoints: user.rankPoints,
       rankTier: this.rankTier(user.rankPoints),
       profileFrame: user.profileFrame,
+      profileBackground: user.profileBackground,
       avatarDecoration: user.avatarDecoration,
       profileBadge: user.profileBadge,
       createdAt: user.createdAt,
