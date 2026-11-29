@@ -6,6 +6,7 @@ import AnimatedBadge from '../components/AnimatedBadge';
 import ProfileEffect from '../components/ProfileEffect';
 import { RankBadge3D } from '../components/RankBadge3D';
 import ProfileAtmosphere from '../components/ProfileAtmosphere';
+import ProfileBanner from '../components/ProfileBanner';
 import { useTheme } from '../theme/ThemeContext';
 import { GlassSurface } from '../components/ui';
 import {
@@ -91,6 +92,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
       <ProfileAtmosphere value={profile.profileFrame} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Pressable onPress={onBack} style={styles.back}><Ionicons name="arrow-back" size={21} color={colors.text} /><LocalizedText style={styles.backText}>Orqaga</LocalizedText></Pressable>
+        <ProfileBanner value={profile.profileBackground} style={{ height: 126, borderRadius: 24, marginBottom: 12 }} />
         <GlassSurface intensity={isDark ? 34 : 42} style={styles.hero}>
           <View style={styles.identityRow}>
             <ProfileEffect value={profile.profileFrame} variant="hero" style={styles.avatarEffectStage}>
