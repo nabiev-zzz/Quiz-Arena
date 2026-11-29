@@ -490,7 +490,7 @@ export default function DirectMessagesScreen({ onBack, initialUserId }: Props) {
   );
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}>
       <View style={styles.header}>
         <Pressable onPress={active ? () => setActive(null) : onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={active ? 'Suhbatlar ro‘yxatiga qaytish' : 'Orqaga'}>
           <Ionicons name={active ? 'chevron-back' : 'close'} size={22} color={c.text} />
