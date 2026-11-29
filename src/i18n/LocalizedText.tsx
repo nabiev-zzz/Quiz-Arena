@@ -1,4 +1,5 @@
 import React from 'react';
+import { normalizeUzbekLatin } from './uzbekLatin';
 import {
   Alert as NativeAlert,
   Text as NativeText,
@@ -321,7 +322,7 @@ const phraseLookup = new Map<string, readonly [string, string]>(
 );
 
 export function translateText(value: string, language: AppLanguage = activeLanguage) {
-  if (language === 'uz') return value;
+  if (language === 'uz') return normalizeUzbekLatin(value);
   const key = normalizeKey(value);
   const exact = phraseLookup.get(key);
   const leading = value.match(/^\s*/)?.[0] ?? '';
