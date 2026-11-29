@@ -1000,7 +1000,8 @@ function AppContent() {
       ) : selectedTopic && selectedSubject && learningLessonMode ? (
         <AiTutorScreen
           key={`lesson-${selectedSubject.id}-${selectedTopic.id}`}
-          lessonContext={{ subjectName: selectedSubject.name, topicName: selectedTopic.name, topicDescription: selectedTopic.description }}
+          lessonContext={{ subjectId: selectedSubject.id, subjectName: selectedSubject.name, topicId: selectedTopic.id, topicName: selectedTopic.name, topicDescription: selectedTopic.description }}
+          language={language}
           onBack={() => { setLearningLessonMode(false); setSelectedTopic(null); setCompletedLessonDurationSeconds(0); lessonStartedAt.current = null; }}
           onLessonComplete={() => {
             const elapsed = lessonStartedAt.current ? Math.max(60, Math.round((Date.now() - lessonStartedAt.current) / 1000)) : 0;
