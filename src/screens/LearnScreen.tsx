@@ -32,6 +32,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
   const styles = makeStyles(colors);
   const lastDockScrollY = useSharedValue(0);
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(initialSubject ?? null);
+  const [activeSection, setActiveSection] = useState<'subjects' | 'my-learning'>('subjects');
   const [searchQuery, setSearchQuery] = useState('');
   const [history, setHistory] = useState<LearningHistorySummary[]>([]);
   const [historyExpanded, setHistoryExpanded] = useState(false);
@@ -190,11 +191,24 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
         </>
       ) : (
         <>
-          <View style={styles.header}>
-            <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  TA'LIM</LocalizedText>
-            <LocalizedText style={styles.title}>Fanlar</LocalizedText>
-            <LocalizedText style={styles.subtitle}>O‘zingizga kerakli fanni tanlang va bilim sari yo‘l oling.</LocalizedText>
-          </View>
+          {activeSection === 'subjects' ? (
+            <View style={styles.header}>
+              <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  TA'LIM</LocalizedText>
+              <LocalizedText style={styles.title}>Fanlar</LocalizedText>
+              <LocalizedText style={styles.subtitle}>O‘zingizga kerakli fanni tanlang va bilim sari yo‘l oling.</LocalizedText>
+            </View>
+          ) : null}
+          {activeSection === 'my-learning' ? (
+            <>
+              <Pressable style={styles.backButton} onPress={() => setActiveSection('subjects')}>
+                <Ionicons name="chevron-back" size={17} color={colors.primary} />
+                <LocalizedText style={styles.backText}>Barcha fanlar</LocalizedText>
+              </Pressable>
+              <View style={styles.header}>
+                <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  TA'LIM</LocalizedText>
+                <LocalizedText style={styles.title}>Mening ta’limim</LocalizedText>
+                <LocalizedText style={styles.subtitle}>Rejangiz, takrorlash va saqlangan o‘quv materiallaringiz bir joyda.</LocalizedText>
+              </View>
           <View style={styles.historyPanel}>
             <View style={styles.historyHeader}>
               <View style={{ flex: 1 }}>
@@ -279,6 +293,19 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
             ) : null}
             {!!historyExportError && <LocalizedText style={styles.historyError}>{historyExportError}</LocalizedText>}
           </View>
+          </>
+          ) : (
+            <>
+              <Pressable style={styles.learningHubCard} onPress={() => setActiveSection('my-learning')}>
+                <View style={styles.learningHubIcon}>
+                  <Ionicons name="school-outline" size={23} color={colors.primary} />
+                </View>
+                <View style={styles.learningHubCopy}>
+                  <LocalizedText style={styles.learningHubTitle}>Mening ta’limim</LocalizedText>
+                  <LocalizedText style={styles.learningHubSubtitle}>Shaxsiy reja, takrorlash, konspektlar va testlar tarixi</LocalizedText>
+                </View>
+                <Ionicons name="chevron-forward" size={19} color={colors.primary} />
+              </Pressable>
           <View style={styles.searchBox}>
             <Ionicons name="search-outline" size={19} color={colors.textMuted} />
             <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Fanlarni qidiring..." placeholderTextColor={colors.textMuted} style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
@@ -305,6 +332,8 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
           </View>
           {filteredSubjects.length === 0 && <LocalizedText style={styles.emptyText}>Bu qidiruv bo‘yicha fan topilmadi.</LocalizedText>}
           <LocalizedText style={styles.footerHint}>Fanni tanlang va o‘rganishni boshlang.</LocalizedText>
+            </>
+          )}
         </>
       )}
     </Animated.ScrollView>
@@ -332,6 +361,11 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     subjectName: { color: colors.text, fontSize: 13, fontWeight: '800', marginBottom: 4 },
     subjectDescription: { color: colors.textMuted, fontSize: 10, lineHeight: 14, minHeight: 28 },
     subjectCount: { color: colors.primary, fontSize: 10, fontWeight: '800', marginTop: 9 },
+    learningHubCard: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 15, marginBottom: 20, borderRadius: 18, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.surface },
+    learningHubIcon: { width: 44, height: 44, borderRadius: 13, backgroundColor: colors.surfaceElevated, alignItems: 'center', justifyContent: 'center' },
+    learningHubCopy: { flex: 1, minWidth: 0 },
+    learningHubTitle: { color: colors.text, fontSize: 14, fontWeight: '900', marginBottom: 4 },
+    learningHubSubtitle: { color: colors.textMuted, fontSize: 10, lineHeight: 15 },
     historyPanel: { marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.surface, gap: 11 },
     statsExportButton: { minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#6653D8' },
     statsExportButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
