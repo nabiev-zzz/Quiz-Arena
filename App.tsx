@@ -33,7 +33,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { subjects as learningSubjects } from './src/data/subjects';
 import { getDailyTasks, claimDailyTask, type DailyTask } from './src/services/dailyTasksService';
-import { getNotifications, markNotificationRead } from './src/services/notificationsService';
 import { syncPushNotifications } from './src/services/pushNotificationsService';
 
 import LearnScreen from './src/screens/LearnScreen';
@@ -179,7 +178,6 @@ function AppContent() {
 
   const dockStretch = useSharedValue(0);
   const lastDockScrollY = useSharedValue(0);
-  const seenAdminNoticeIds = useRef<Set<string>>(new Set());
   const dockScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
       const nextY = event.contentOffset.y;
@@ -274,32 +272,38 @@ function AppContent() {
   useEffect(() => {
     let active = true;
     let subscription: { remove: () => void } | undefined;
-    void import('expo-notifications').then((Notifications) => {
+    void import('expo-notifications').then(async (Notifications) => {
       if (!active) return;
       Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true }) });
-      subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as { screen?: string; senderId?: string; conversationId?: string; matchId?: string; attemptId?: string };
-      if (data.screen === 'battle') {
-        setSelectedPublicUsername(null);
-        setTab('battle');
-      } else if (data.screen === 'daily-tasks') {
-        setTab('home');
-        setShowDailyTasks(true);
-      } else if (data.screen === 'chat') {
-        setDirectMessageTargetId(typeof data.senderId === 'string' ? data.senderId : null);
-        setDirectMessageReturnTo('__community__');
-        setSelectedPublicUsername('__community_messages__');
-        setTab('profile');
-      } else if (data.screen === 'community') {
-        setSelectedPublicUsername('__community__');
-        setTab('profile');
-      } else if (data.screen === 'profile' || data.screen === 'wallet') {
-        setSelectedPublicUsername(null);
-        setTab('profile');
-      } else if (data.screen === 'learning-stats' || data.screen === 'learning-plan') {
-        setTab('learn');
+      const openFromNotification = (response: Notifications.NotificationResponse) => {
+        const data = response.notification.request.content.data as { screen?: string; senderId?: string; conversationId?: string; matchId?: string; attemptId?: string };
+        if (data.screen === 'battle') {
+          setSelectedPublicUsername(null);
+          setTab('battle');
+        } else if (data.screen === 'daily-tasks') {
+          setTab('home');
+          setShowDailyTasks(true);
+        } else if (data.screen === 'chat') {
+          setDirectMessageTargetId(typeof data.senderId === 'string' ? data.senderId : null);
+          setDirectMessageReturnTo('__community__');
+          setSelectedPublicUsername('__community_messages__');
+          setTab('profile');
+        } else if (data.screen === 'community') {
+          setSelectedPublicUsername('__community__');
+          setTab('profile');
+        } else if (data.screen === 'profile' || data.screen === 'wallet') {
+          setSelectedPublicUsername(null);
+          setTab('profile');
+        } else if (data.screen === 'learning-stats' || data.screen === 'learning-plan') {
+          setTab('learn');
+        }
+      };
+      subscription = Notifications.addNotificationResponseReceivedListener(openFromNotification);
+      const initialResponse = await Notifications.getLastNotificationResponseAsync();
+      if (active && initialResponse) {
+        openFromNotification(initialResponse);
+        await Notifications.clearLastNotificationResponseAsync();
       }
-      });
     }).catch(() => undefined);
     return () => { active = false; subscription?.remove(); };
   }, []);
@@ -316,27 +320,6 @@ function AppContent() {
     return () => clearInterval(refreshAtDayChange);
   }, [tab, user?.id]);
 
-
-  useEffect(() => {
-    if (!user) { seenAdminNoticeIds.current.clear(); return; }
-    let active = true;
-    const pollNotifications = async () => {
-      try {
-        const result = await getNotifications();
-        if (!active) return;
-        const fresh = result.items.filter(item => !item.isRead && !seenAdminNoticeIds.current.has(item.id));
-        fresh.forEach(item => seenAdminNoticeIds.current.add(item.id));
-        if (fresh.length) {
-          const latest = fresh.slice(0, 3);
-          Alert.alert(latest.length === 1 ? latest[0].title : 'Yangi bildirishnomalar', latest.map(item => `${item.title}\n${item.body}`).join('\n\n'));
-          await Promise.all(latest.map(item => markNotificationRead(item.id).catch(() => undefined)));
-        }
-      } catch { /* Notification polling must never block normal app use. */ }
-    };
-    void pollNotifications();
-    const timer = setInterval(() => { void pollNotifications(); }, 25000);
-    return () => { active = false; clearInterval(timer); };
-  }, [user?.id]);
 
   const backgroundColor = tokens.colors.background;
   const textColor = tokens.colors.text;
