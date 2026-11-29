@@ -19,8 +19,6 @@ import {
 } from 'react-native';
 
 import { useAuth } from '../context/AuthContext';
-import { subjects } from '../data/subjects';
-import { getLearningStats, type LearningStats } from '../services/learningService';
 import { consumePremiumFeature } from '../services/subscriptionService';
 import { shareStatisticsPdf } from '../services/statisticsReportService';
 import LeaderboardScreen from './leaderboard/LeaderboardScreen';
@@ -46,7 +44,6 @@ import {
 } from '../services/battleService';
 
 type Section = 'battle' | 'history' | 'stats' | 'leaderboard';
-type StatsView = 'overview' | 'battle' | 'education';
 
 interface BattleScreenProps {
   isDark?: boolean;
@@ -106,8 +103,6 @@ export default function BattleScreen({
   const [historyDetail, setHistoryDetail] = useState<BattleHistoryDetail | null>(null);
   const [historyDetailLoading, setHistoryDetailLoading] = useState<string | null>(null);
   const [stats, setStats] = useState<BattleStats | null>(null);
-  const [learningStats, setLearningStats] = useState<LearningStats | null>(null);
-  const [statsView, setStatsView] = useState<StatsView>('overview');
   const [leaderboard, setLeaderboard] = useState<BattleLeaderboardEntry[]>([]);
   const [loadingData, setLoadingData] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -172,7 +167,7 @@ export default function BattleScreen({
   }, []);
 
   const exportStatisticsPdf = async () => {
-    if (!stats && !learningStats) {
+    if (!stats) {
       showLocalizedAlert('Statistika mavjud emas', 'Avval statistika ma’lumotlarini yuklang.');
       return;
     }
@@ -196,7 +191,7 @@ export default function BattleScreen({
           xp: user?.xp,
           rankPoints: user?.rankPoints,
         },
-        learning: learningStats,
+        learning: null,
         battle: stats,
         tier: usage.tier,
       });
@@ -221,23 +216,8 @@ export default function BattleScreen({
         const data = await getBattleHistory(50);
         setHistory(Array.isArray(data.matches) ? data.matches : []);
       } else if (target === 'stats') {
-        const [battleResult, learningResult] = await Promise.allSettled([
-          getBattleStats(),
-          getLearningStats(),
-        ]);
-
-        if (battleResult.status === 'fulfilled') {
-          setStats(battleResult.value);
-        }
-        if (learningResult.status === 'fulfilled') {
-          setLearningStats(learningResult.value);
-        }
-        if (
-          battleResult.status === 'rejected' &&
-          learningResult.status === 'rejected'
-        ) {
-          throw new Error('Statistikani yuklab bo‘lmadi. Internet aloqasini tekshiring.');
-        }
+        const battleStats = await getBattleStats();
+        setStats(battleStats);
       } else if (target === 'leaderboard') {
         const data = await getBattleLeaderboard(50);
         setLeaderboard(Array.isArray(data) ? data : []);
@@ -1503,287 +1483,12 @@ export default function BattleScreen({
     );
   }
 
-  function renderEducationStats() {
-    const totalAttempts = learningStats?.totalAttempts ?? 0;
-    const totalQuestions = learningStats?.totalQuestions ?? 0;
-    const correctAnswers = learningStats?.correctAnswers ?? 0;
-    const accuracy = learningStats?.accuracy ?? 0;
-    const level = Math.max(1, Number(user?.level) || 1);
-    const xp = Math.max(0, Number(user?.xp) || 0);
-    const rankPoints = Math.max(0, Number(user?.rankPoints) || 0);
-    const totalTopics = subjects.reduce((sum, subject) => sum + subject.topics.length, 0);
-    const activity = learningStats?.weeklyActivity ?? [];
-    const maxActivity = Math.max(1, ...activity.map((item) => item.attempts));
-    const subjectRows = learningStats?.subjectBreakdown ?? [];
-    const recentAttempts = learningStats?.recentAttempts ?? [];
-
-    return (
-      <View style={styles.statsContent}>
-        <View style={styles.learningHero}>
-          <View style={styles.learningHeroGlow} />
-          <View style={styles.learningHeroTop}>
-            <View>
-              <LocalizedText style={styles.learningEyebrow}>LEARNING JOURNEY</LocalizedText>
-              <LocalizedText style={styles.learningHeroTitle}>Bilim sari o‘sish</LocalizedText>
-            </View>
-            <View style={styles.learningHeroIcon}>
-              <Ionicons name="school-outline" size={23} color="#FFFFFF" />
-            </View>
-          </View>
-
-          <View style={styles.learningLevelRow}>
-            <View style={styles.learningLevelBadge}>
-              <LocalizedText style={styles.learningLevelCaption}>DARAJA</LocalizedText>
-              <LocalizedText style={styles.learningLevelValue}>{level}</LocalizedText>
-            </View>
-            <View style={styles.learningXpCopy}>
-              <LocalizedText style={styles.learningXpValue}>{xp.toLocaleString('uz-UZ')} XP</LocalizedText>
-              <LocalizedText style={styles.learningXpLabel}>To‘plangan tajriba</LocalizedText>
-              <LocalizedText style={styles.learningXpLabel}>Battle reytingi: {rankPoints.toLocaleString('uz-UZ')} RP</LocalizedText>
-            </View>
-          </View>
-
-          <View style={styles.learningHeroFooter}>
-            <LocalizedText style={styles.learningHeroFooterText}>
-              Har bir yakunlangan test bilimlaringiz tarixiga qo‘shiladi
-            </LocalizedText>
-            <Ionicons name="sparkles" size={16} color="#E0D9FF" />
-          </View>
-        </View>
-
-        <View style={styles.learningMetricGrid}>
-          <View style={styles.learningMetricCard}>
-            <View style={[styles.learningMetricIcon, { backgroundColor: dark ? 'rgba(117,104,245,0.18)' : '#EEEAFE' }]}>
-              <Ionicons name="document-text-outline" size={18} color={colors.primary} />
-            </View>
-            <LocalizedText style={styles.learningMetricValue}>{totalAttempts}</LocalizedText>
-            <LocalizedText style={styles.learningMetricLabel}>Yakunlangan test</LocalizedText>
-          </View>
-          <View style={styles.learningMetricCard}>
-            <View style={[styles.learningMetricIcon, { backgroundColor: dark ? 'rgba(54,214,160,0.14)' : '#E7F7F0' }]}>
-              <Ionicons name="checkmark-done-outline" size={18} color={colors.success} />
-            </View>
-            <LocalizedText style={styles.learningMetricValue}>{accuracy.toFixed(1)}%</LocalizedText>
-            <LocalizedText style={styles.learningMetricLabel}>Umumiy aniqlik</LocalizedText>
-          </View>
-          <View style={styles.learningMetricCard}>
-            <View style={[styles.learningMetricIcon, { backgroundColor: dark ? 'rgba(85,184,255,0.14)' : '#EAF4FF' }]}>
-              <Ionicons name="help-circle-outline" size={18} color={dark ? '#55B8FF' : '#247CC5'} />
-            </View>
-            <LocalizedText style={styles.learningMetricValue}>{totalQuestions}</LocalizedText>
-            <LocalizedText style={styles.learningMetricLabel}>Jami savollar</LocalizedText>
-          </View>
-          <View style={styles.learningMetricCard}>
-            <View style={[styles.learningMetricIcon, { backgroundColor: dark ? 'rgba(255,196,107,0.14)' : '#FFF4E2' }]}>
-              <Ionicons name="book-outline" size={18} color={dark ? '#FFC46B' : '#B7791F'} />
-            </View>
-            <LocalizedText style={styles.learningMetricValue}>{subjects.length}</LocalizedText>
-            <LocalizedText style={styles.learningMetricLabel}>Fanlar</LocalizedText>
-          </View>
-          <View style={styles.learningMetricCard}>
-            <View style={[styles.learningMetricIcon, { backgroundColor: dark ? 'rgba(54,214,160,0.14)' : '#E7F7F0' }]}>
-              <Ionicons name="school-outline" size={18} color={colors.success} />
-            </View>
-            <LocalizedText style={styles.learningMetricValue}>{learningStats?.completedLessons ?? 0}</LocalizedText>
-            <LocalizedText style={styles.learningMetricLabel}>O‘tilgan AI darslar</LocalizedText>
-          </View>
-          <View style={styles.learningMetricCard}>
-            <View style={[styles.learningMetricIcon, { backgroundColor: dark ? 'rgba(85,184,255,0.14)' : '#EAF4FF' }]}>
-              <Ionicons name="time-outline" size={18} color={dark ? '#55B8FF' : '#247CC5'} />
-            </View>
-            <LocalizedText style={styles.learningMetricValue}>{learningStats?.totalLearningMinutes ?? 0} daq</LocalizedText>
-            <LocalizedText style={styles.learningMetricLabel}>AI bilan o‘rganish vaqti</LocalizedText>
-          </View>
-        </View>
-
-        <View style={styles.learningPanel}>
-          <View style={styles.statsPanelHeading}>
-            <View>
-              <LocalizedText style={styles.statsSectionTitle}>Haftalik o‘qish faolligi</LocalizedText>
-              <LocalizedText style={styles.statsSectionHint}>Oxirgi 7 kun ichida yakunlangan testlar</LocalizedText>
-            </View>
-            <Ionicons name="calendar-outline" size={20} color={colors.primary} />
-          </View>
-          {activity.length ? (
-            <View style={styles.learningWeekRow}>
-              {activity.map((item) => {
-                const date = new Date(`${item.day}T12:00:00`);
-                const dayLabel = date.toLocaleDateString('uz-UZ', { weekday: 'short' }).replace('.', '');
-                const height = item.attempts > 0
-                  ? Math.max(7, (item.attempts / maxActivity) * 58)
-                  : 4;
-                return (
-                  <View key={item.day} style={styles.learningDayColumn}>
-                    <LocalizedText style={styles.learningDayCount}>{item.attempts || ''}</LocalizedText>
-                    <View style={styles.learningBarTrack}>
-                      <View style={[
-                        styles.learningBarFill,
-                        {
-                          height,
-                          backgroundColor: item.attempts > 0 ? colors.primary : colors.border,
-                        },
-                      ]} />
-                    </View>
-                    <LocalizedText style={styles.learningDayLabel}>{dayLabel}</LocalizedText>
-                  </View>
-                );
-              })}
-            </View>
-          ) : (
-            <LocalizedText style={styles.muted}>Haftalik faollik hali mavjud emas.</LocalizedText>
-          )}
-        </View>
-
-        <View style={styles.learningPanel}>
-          <View style={styles.statsPanelHeading}>
-            <View>
-              <LocalizedText style={styles.statsSectionTitle}>Fanlar bo‘yicha natija</LocalizedText>
-              <LocalizedText style={styles.statsSectionHint}>{totalTopics} ta mavzu mavjud</LocalizedText>
-            </View>
-            <Ionicons name="library-outline" size={20} color={colors.primary} />
-          </View>
-          {subjectRows.length ? subjectRows.slice(0, 6).map((item) => (
-            <View key={item.subjectId} style={styles.learningSubjectRow}>
-              <View style={styles.learningSubjectTop}>
-                <LocalizedText style={styles.learningSubjectName}>{item.subjectName}</LocalizedText>
-                <LocalizedText style={styles.learningSubjectValue}>{item.accuracy.toFixed(0)}% · {item.attempts} test</LocalizedText>
-              </View>
-              <View style={styles.learningSubjectTrack}>
-                <View style={[
-                  styles.learningSubjectFill,
-                  { width: `${Math.max(0, Math.min(100, item.accuracy))}%` },
-                ]} />
-              </View>
-            </View>
-          )) : (
-            <View style={styles.learningEmpty}>
-              <Ionicons name="book-outline" size={24} color={colors.muted} />
-              <LocalizedText style={styles.muted}>Birinchi testingizni yakunlang — fanlar kesimidagi natijalar shu yerda paydo bo‘ladi.</LocalizedText>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.learningPanel}>
-          <View style={styles.statsPanelHeading}>
-            <View>
-              <LocalizedText style={styles.statsSectionTitle}>So‘nggi testlar</LocalizedText>
-              <LocalizedText style={styles.statsSectionHint}>Oxirgi 8 ta yakunlangan urinish</LocalizedText>
-            </View>
-            <Ionicons name="time-outline" size={20} color={colors.primary} />
-          </View>
-          {recentAttempts.length ? recentAttempts.map((item) => (
-            <View key={item.id} style={styles.learningRecentRow}>
-              <View style={styles.learningRecentIcon}>
-                <Ionicons name="school-outline" size={17} color={colors.primary} />
-              </View>
-              <View style={styles.learningRecentCopy}>
-                <LocalizedText style={styles.learningRecentTitle}>{item.topicName}</LocalizedText>
-                <LocalizedText style={styles.learningRecentMeta}>{item.subjectName} · {new Date(item.completedAt).toLocaleDateString('uz-UZ')}</LocalizedText>
-              </View>
-              <View style={styles.learningRecentScore}>
-                <LocalizedText style={styles.learningRecentScoreValue}>{item.correctAnswers}/{item.totalQuestions}</LocalizedText>
-                <LocalizedText style={styles.learningRecentScoreMeta}>{Number(item.accuracy).toFixed(0)}%</LocalizedText>
-              </View>
-            </View>
-          )) : (
-            <LocalizedText style={styles.muted}>Hozircha saqlangan test natijalari yo‘q.</LocalizedText>
-          )}
-        </View>
-
-        <View style={styles.learningNote}>
-          <Ionicons name="information-circle-outline" size={17} color={colors.primary} />
-          <LocalizedText style={styles.learningNoteText}>
-            Test natijalari hisobingizga saqlanadi. XP va daraja profil tizimidan olinadi; statistika ularni o‘zgartirmaydi.
-          </LocalizedText>
-        </View>
-      </View>
-    );
-  }
-
-  function renderOverviewStats() {
-    const battleTotal = Math.max(0, Number(stats?.totalMatches) || 0);
-    const testsTotal = learningStats?.totalAttempts ?? 0;
-    const learningAccuracy = learningStats?.accuracy ?? 0;
-    const xp = Math.max(0, Number(user?.xp) || 0);
-    const level = Math.max(1, Number(user?.level) || 1);
-
-    return (
-      <View style={styles.statsContent}>
-        <View style={styles.learningHero}>
-          <View style={styles.learningHeroGlow} />
-          <View style={styles.learningHeroTop}>
-            <View>
-              <LocalizedText style={styles.learningEyebrow}>YOUR PERFORMANCE</LocalizedText>
-              <LocalizedText style={styles.learningHeroTitle}>Shaxsiy natijalar</LocalizedText>
-            </View>
-            <View style={styles.learningHeroIcon}>
-              <Ionicons name="analytics-outline" size={23} color="#FFFFFF" />
-            </View>
-          </View>
-          <View style={styles.learningLevelRow}>
-            <View style={styles.learningLevelBadge}>
-              <LocalizedText style={styles.learningLevelCaption}>LEVEL</LocalizedText>
-              <LocalizedText style={styles.learningLevelValue}>{level}</LocalizedText>
-            </View>
-            <View style={styles.learningXpCopy}>
-              <LocalizedText style={styles.learningXpValue}>{xp.toLocaleString('uz-UZ')} XP</LocalizedText>
-              <LocalizedText style={styles.learningXpLabel}>Umumiy tajriba</LocalizedText>
-              <LocalizedText style={styles.learningXpLabel}>Ta’lim va Battle natijalari bir joyda</LocalizedText>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.learningMetricGrid}>
-          <View style={styles.learningMetricCard}>
-            <Ionicons name="school-outline" size={19} color={colors.primary} />
-            <LocalizedText style={styles.learningMetricValue}>{testsTotal}</LocalizedText>
-            <LocalizedText style={styles.learningMetricLabel}>Testlar</LocalizedText>
-          </View>
-          <View style={styles.learningMetricCard}>
-            <Ionicons name="game-controller-outline" size={19} color={colors.success} />
-            <LocalizedText style={styles.learningMetricValue}>{battleTotal}</LocalizedText>
-            <LocalizedText style={styles.learningMetricLabel}>Battle o‘yinlari</LocalizedText>
-          </View>
-          <View style={styles.learningMetricCard}>
-            <Ionicons name="checkmark-circle-outline" size={19} color={colors.primary} />
-            <LocalizedText style={styles.learningMetricValue}>{learningAccuracy.toFixed(1)}%</LocalizedText>
-            <LocalizedText style={styles.learningMetricLabel}>Test aniqligi</LocalizedText>
-          </View>
-          <View style={styles.learningMetricCard}>
-            <Ionicons name="trophy-outline" size={19} color={dark ? '#FFC46B' : '#B7791F'} />
-            <LocalizedText style={styles.learningMetricValue}>{Math.max(0, Number(stats?.wins) || 0)}</LocalizedText>
-            <LocalizedText style={styles.learningMetricLabel}>Battle g‘alabalari</LocalizedText>
-          </View>
-        </View>
-
-        <View style={styles.learningPanel}>
-          <LocalizedText style={styles.statsSectionTitle}>Qisqa xulosa</LocalizedText>
-          <LocalizedText style={styles.learningSummaryText}>
-            {testsTotal + battleTotal > 0
-              ? `Siz ${testsTotal} ta test va ${battleTotal} ta Battle o‘yinini yakunlagansiz. Keyingi maqsad — natijangizni muntazam yaxshilash.`
-              : 'Birinchi testingiz yoki Battle o‘yiningizni yakunlang. Natijalaringiz shu yerda jamlanadi.'}
-          </LocalizedText>
-          <View style={styles.learningQuickLinks}>
-            <Pressable onPress={() => setStatsView('education')} style={styles.learningQuickLink}>
-              <Ionicons name="book-outline" size={16} color={colors.primary} />
-              <LocalizedText style={styles.learningQuickLinkText}>Ta’lim natijalari</LocalizedText>
-            </Pressable>
-            <Pressable onPress={() => setStatsView('battle')} style={styles.learningQuickLink}>
-              <Ionicons name="game-controller-outline" size={16} color={colors.primary} />
-              <LocalizedText style={styles.learningQuickLinkText}>Battle natijalari</LocalizedText>
-            </Pressable>
-          </View>
-        </View>
-      </View>
-    );
-  }
-
   function renderStats() {
-    if (loadingData && !stats && !learningStats) {
+    if (loadingData && !stats) {
       return (
         <View style={styles.statsLoading}>
           <ActivityIndicator color={colors.primary} size="large" />
-          <LocalizedText style={styles.muted}>Ta’lim va Battle statistikasi yuklanmoqda...</LocalizedText>
+          <LocalizedText style={styles.muted}>Battle natijalaringiz yuklanmoqda...</LocalizedText>
         </View>
       );
     }
@@ -1791,54 +1496,21 @@ export default function BattleScreen({
     return (
       <View style={styles.statsContent}>
         <View style={styles.statsIntro}>
-          <LocalizedText style={styles.statsIntroTitle}>Statistika markazi</LocalizedText>
-          <LocalizedText style={styles.statsIntroSubtitle}>Ta’limdagi o‘sish va Battle natijalaringiz</LocalizedText>
+          <LocalizedText style={styles.statsIntroTitle}>Battle statistikasi</LocalizedText>
+          <LocalizedText style={styles.statsIntroSubtitle}>Faqat janglar, g‘alabalar va Battle reytingingiz</LocalizedText>
         </View>
         <Pressable
           onPress={() => void exportStatisticsPdf()}
-          disabled={exportingPdf || loadingData || (!stats && !learningStats)}
-          style={[styles.statsRefresh, (exportingPdf || loadingData || (!stats && !learningStats)) && { opacity: 0.55 }]}
+          disabled={exportingPdf || loadingData || !stats}
+          style={[styles.statsRefresh, (exportingPdf || loadingData || !stats) && { opacity: 0.55 }]}
         >
           {exportingPdf ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="document-text-outline" size={16} color={colors.primary} />}
-          <LocalizedText style={styles.statsRefreshText}>
-            {exportingPdf ? 'PDF tayyorlanmoqda...' : 'PDF hisobotni ulashish'}
-          </LocalizedText>
+          <LocalizedText style={styles.statsRefreshText}>{exportingPdf ? 'PDF tayyorlanmoqda...' : 'Battle hisobotini PDF eksport qilish'}</LocalizedText>
         </Pressable>
-        <View style={styles.statsViewSwitch}>
-          {([
-            ['overview', 'Umumiy'],
-            ['education', 'Ta’lim'],
-            ['battle', 'Battle'],
-          ] as [StatsView, string][]).map(([value, label]) => (
-            <Pressable
-              key={value}
-              onPress={() => setStatsView(value)}
-              style={[
-                styles.statsViewButton,
-                statsView === value && styles.statsViewButtonActive,
-              ]}
-            >
-              <LocalizedText style={[
-                styles.statsViewButtonText,
-                statsView === value && styles.statsViewButtonTextActive,
-              ]}>{label}</LocalizedText>
-            </Pressable>
-          ))}
-        </View>
-        {statsView === 'overview'
-          ? renderOverviewStats()
-          : statsView === 'education'
-            ? renderEducationStats()
-            : renderBattleStats()}
-        <Pressable
-          onPress={() => loadSectionData('stats')}
-          disabled={loadingData}
-          style={styles.statsRefresh}
-        >
+        {renderBattleStats()}
+        <Pressable onPress={() => loadSectionData('stats')} disabled={loadingData} style={styles.statsRefresh}>
           <Ionicons name="refresh-outline" size={16} color={colors.primary} />
-          <LocalizedText style={styles.statsRefreshText}>
-            {loadingData ? 'Yangilanmoqda...' : 'Barcha statistikani yangilash'}
-          </LocalizedText>
+          <LocalizedText style={styles.statsRefreshText}>{loadingData ? 'Yangilanmoqda...' : 'Battle statistikasini yangilash'}</LocalizedText>
         </Pressable>
       </View>
     );

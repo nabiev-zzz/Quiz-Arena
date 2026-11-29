@@ -192,11 +192,32 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
       ) : (
         <>
           {activeSection === 'subjects' ? (
-            <View style={styles.header}>
-              <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  TA'LIM</LocalizedText>
-              <LocalizedText style={styles.title}>Fanlar</LocalizedText>
-              <LocalizedText style={styles.subtitle}>O‘zingizga kerakli fanni tanlang va bilim sari yo‘l oling.</LocalizedText>
-            </View>
+            <>
+              <View style={styles.header}>
+                <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  TA'LIM</LocalizedText>
+                <LocalizedText style={styles.title}>Fanlar</LocalizedText>
+                <LocalizedText style={styles.subtitle}>Bilimingizni sinang, yangi mavzularni o‘rganing va rivojlaning.</LocalizedText>
+              </View>
+              <View style={styles.learningHeroCard}>
+                <View pointerEvents="none" style={styles.learningHeroGlowTop} />
+                <View pointerEvents="none" style={styles.learningHeroGlowBottom} />
+                <View style={styles.learningHeroTopRow}>
+                  <View style={styles.learningHeroBadge}><Ionicons name="school" size={14} color="#FFFFFF" /><LocalizedText style={styles.learningHeroBadgeText}>LEARNING ARENA</LocalizedText></View>
+                  <Ionicons name="sparkles" size={20} color="#D8CCFF" />
+                </View>
+                <View style={styles.learningHeroIcon}><Ionicons name="book" size={34} color="#FFD16B" /></View>
+                <LocalizedText style={styles.learningHeroTitle}>Bilim sari olg‘a!</LocalizedText>
+                <LocalizedText style={styles.learningHeroSubtitle}>Fanni tanlang, AI ustoz bilan o‘rganing va bilimingizni test orqali mustahkamlang.</LocalizedText>
+                <Pressable style={styles.learningHubCard} onPress={() => setActiveSection('my-learning')}>
+                  <View style={styles.learningHubIcon}><Ionicons name="school-outline" size={22} color="#FFFFFF" /></View>
+                  <View style={styles.learningHubCopy}>
+                    <LocalizedText style={styles.learningHubTitle}>Mening ta’limim</LocalizedText>
+                    <LocalizedText style={styles.learningHubSubtitle}>Shaxsiy reja, takrorlash, konspektlar va testlar tarixi</LocalizedText>
+                  </View>
+                  <Ionicons name="arrow-forward-circle" size={25} color="#FFFFFF" />
+                </Pressable>
+              </View>
+            </>
           ) : null}
           {activeSection === 'my-learning' ? (
             <>
@@ -296,16 +317,6 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
           </>
           ) : (
             <>
-              <Pressable style={styles.learningHubCard} onPress={() => setActiveSection('my-learning')}>
-                <View style={styles.learningHubIcon}>
-                  <Ionicons name="school-outline" size={23} color={colors.primary} />
-                </View>
-                <View style={styles.learningHubCopy}>
-                  <LocalizedText style={styles.learningHubTitle}>Mening ta’limim</LocalizedText>
-                  <LocalizedText style={styles.learningHubSubtitle}>Shaxsiy reja, takrorlash, konspektlar va testlar tarixi</LocalizedText>
-                </View>
-                <Ionicons name="chevron-forward" size={19} color={colors.primary} />
-              </Pressable>
           <View style={styles.searchBox}>
             <Ionicons name="search-outline" size={19} color={colors.textMuted} />
             <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Fanlarni qidiring..." placeholderTextColor={colors.textMuted} style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
@@ -344,7 +355,16 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: 'transparent' },
     content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 136 },
-    header: { marginTop: 8, marginBottom: 19 },
+    header: { marginTop: 8, marginBottom: 17 },
+    learningHeroCard: { position: 'relative', overflow: 'hidden', minHeight: 260, padding: 17, marginBottom: 23, borderRadius: 28, backgroundColor: '#241052', borderWidth: 1, borderColor: 'rgba(190,157,255,0.55)', shadowColor: '#873DFF', shadowOpacity: 0.28, shadowRadius: 20, shadowOffset: { width: 0, height: 9 }, elevation: 7 },
+    learningHeroGlowTop: { position: 'absolute', width: 210, height: 210, borderRadius: 105, top: -110, right: -55, backgroundColor: 'rgba(148,72,255,0.34)' },
+    learningHeroGlowBottom: { position: 'absolute', width: 170, height: 170, borderRadius: 85, bottom: -105, left: -65, backgroundColor: 'rgba(42,122,255,0.22)' },
+    learningHeroTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    learningHeroBadge: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)' },
+    learningHeroBadgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+    learningHeroIcon: { width: 76, height: 76, alignSelf: 'center', marginTop: 13, marginBottom: 8, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,203,91,0.14)', borderWidth: 1, borderColor: 'rgba(255,211,111,0.36)' },
+    learningHeroTitle: { color: '#FFFFFF', fontSize: 23, fontWeight: '900', textAlign: 'center' },
+    learningHeroSubtitle: { color: '#E2D9FF', fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 6, marginBottom: 14 },
     eyebrow: { color: colors.primary, fontSize: 10, fontWeight: '900', letterSpacing: 1.8, marginBottom: 10 },
     title: { color: colors.text, fontSize: 27, lineHeight: 34, fontWeight: '900', letterSpacing: -0.7 },
     subtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 20, marginTop: 7 },
@@ -354,19 +374,19 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     sectionTitle: { color: colors.textMuted, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
     sectionCount: { color: colors.textMuted, fontSize: 10, fontWeight: '700' },
     subjectGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 13 },
-    subjectCard: { width: '48.5%', minHeight: 158, borderRadius: 22, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.surface, padding: 14 },
+    subjectCard: { width: '48.5%', minHeight: 166, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(164,174,224,0.25)', backgroundColor: 'rgba(22,31,55,0.88)', padding: 15, shadowColor: '#6E43D8', shadowOpacity: 0.13, shadowRadius: 13, elevation: 3 },
     cardTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
     subjectIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     subjectGlyph: { fontSize: 22, fontWeight: '800' },
     subjectName: { color: colors.text, fontSize: 13, fontWeight: '800', marginBottom: 4 },
     subjectDescription: { color: colors.textMuted, fontSize: 10, lineHeight: 14, minHeight: 28 },
     subjectCount: { color: colors.primary, fontSize: 10, fontWeight: '800', marginTop: 9 },
-    learningHubCard: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 15, marginBottom: 20, borderRadius: 18, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.surface },
-    learningHubIcon: { width: 44, height: 44, borderRadius: 13, backgroundColor: colors.surfaceElevated, alignItems: 'center', justifyContent: 'center' },
+    learningHubCard: { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 11, borderRadius: 17, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(133,58,255,0.82)' },
+    learningHubIcon: { width: 41, height: 41, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.17)', alignItems: 'center', justifyContent: 'center' },
     learningHubCopy: { flex: 1, minWidth: 0 },
-    learningHubTitle: { color: colors.text, fontSize: 14, fontWeight: '900', marginBottom: 4 },
-    learningHubSubtitle: { color: colors.textMuted, fontSize: 10, lineHeight: 15 },
-    historyPanel: { marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.surface, gap: 11 },
+    learningHubTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', marginBottom: 4 },
+    learningHubSubtitle: { color: '#E8DFFF', fontSize: 10, lineHeight: 15 },
+    historyPanel: { marginBottom: 18, padding: 16, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(164,174,224,0.28)', backgroundColor: 'rgba(19,29,49,0.88)', gap: 12 },
     statsExportButton: { minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#6653D8' },
     statsExportButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
     historyHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
