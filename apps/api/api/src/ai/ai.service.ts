@@ -1,3 +1,4 @@
+import { normalizeUzbekLatin } from './uzbek-latin';
 
 import {
   Injectable,
@@ -132,14 +133,15 @@ Before returning, verify that the questions array contains exactly ${data.count}
         throw new Error(`${index + 1}-savol formati noto'g'ri`);
       }
 
+      const normalize = (value: string) => data.language === 'uz' ? normalizeUzbekLatin(value) : value;
       return {
         id: `${data.topicId}-${Date.now()}-${index}`,
         subjectId: data.subjectId,
         topicId: data.topicId,
-        question: q.question.trim(),
-        options: q.options.map((option: string) => option.trim()),
+        question: normalize(q.question.trim()),
+        options: q.options.map((option: string) => normalize(option.trim())),
         correctAnswer: q.correctAnswer,
-        explanation: q.explanation.trim(),
+        explanation: normalize(q.explanation.trim()),
         difficulty: data.difficulty,
       };
     });
@@ -446,6 +448,18 @@ Before returning, verify that the questions array contains exactly ${data.count}
             const evidenceWords = question.explanation.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 3);
             const evidenceMatches = new Set(evidenceWords.filter((word) => sourceWords.has(word)));
             if (evidenceMatches.size < 2) throw new Error('DOCUMENT_EXPLANATION_NOT_GROUNDED');
+          }
+          if (input.language === 'uz') {
+            return {
+              ...result,
+              title: normalizeUzbekLatin(result.title),
+              questions: result.questions.map((question) => ({
+                ...question,
+                question: normalizeUzbekLatin(question.question),
+                options: question.options.map(normalizeUzbekLatin),
+                explanation: normalizeUzbekLatin(question.explanation),
+              })),
+            };
           }
           return result;
         } catch (error) {
