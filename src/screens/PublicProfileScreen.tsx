@@ -168,19 +168,6 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
           <Ionicons name="medal-outline" size={22} color="#EFCB78" />
           <View style={styles.rankText}><LocalizedText style={styles.rankName}>{profile.rankTier || 'Bronze'} ligasi</LocalizedText><LocalizedText style={styles.rankHint}>ZELQEN CORE rank</LocalizedText></View>
         </GlassSurface>
-        <LocalizedText style={styles.sectionTitle}>Profil bezaklari</LocalizedText>
-        <GlassSurface intensity={isDark ? 30 : 38} style={styles.cosmeticRow}>
-          <Ionicons name="color-palette-outline" size={21} color="#BBA8FF" />
-          <View style={styles.rankText}><LocalizedText style={styles.rankName}>Avatar bezagi</LocalizedText><LocalizedText style={styles.rankHint}>{profile.avatarDecoration || 'Standart'}</LocalizedText></View>
-        </GlassSurface>
-        <GlassSurface intensity={isDark ? 30 : 38} style={styles.cosmeticRow}>
-          {profile.profileBadge ? <AnimatedBadge value={profile.profileBadge} size={38} /> : <Ionicons name="medal-outline" size={21} color="#EFCB78" />}
-          <View style={styles.rankText}><LocalizedText style={styles.rankName}>Profil nishoni</LocalizedText><LocalizedText style={styles.rankHint}>{profile.profileBadge ? profile.profileBadge.toUpperCase() : 'Hozircha yo‘q'}</LocalizedText></View>
-        </GlassSurface>
-        <GlassSurface intensity={isDark ? 30 : 38} style={styles.cosmeticRow}>
-          <Ionicons name="albums-outline" size={21} color="#8BCDF7" />
-          <View style={styles.rankText}><LocalizedText style={styles.rankName}>Profil ramkasi</LocalizedText><LocalizedText style={styles.rankHint}>{profile.profileFrame || 'Standart'}</LocalizedText></View>
-        </GlassSurface>
       </ScrollView>
 
       <Modal visible={Boolean(connectionTab)} transparent animationType="slide" onRequestClose={() => setConnectionTab(null)}>
