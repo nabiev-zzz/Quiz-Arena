@@ -278,7 +278,7 @@ function AppContent() {
       if (!active) return;
       Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true }) });
       subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as { screen?: string; senderId?: string };
+      const data = response.notification.request.content.data as { screen?: string; senderId?: string; conversationId?: string; matchId?: string; attemptId?: string };
       if (data.screen === 'battle') {
         setSelectedPublicUsername(null);
         setTab('battle');
@@ -293,6 +293,11 @@ function AppContent() {
       } else if (data.screen === 'community') {
         setSelectedPublicUsername('__community__');
         setTab('profile');
+      } else if (data.screen === 'profile' || data.screen === 'wallet') {
+        setSelectedPublicUsername(null);
+        setTab('profile');
+      } else if (data.screen === 'learning-stats' || data.screen === 'learning-plan') {
+        setTab('learn');
       }
       });
     }).catch(() => undefined);
@@ -556,7 +561,7 @@ function AppContent() {
           <>
             <View style={styles.homeSectionHeader}>
               <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>BARCHA IMKONIYATLAR</LocalizedText>
-              <View style={styles.homeXpChip}>
+              <View style={styles.homeXpChip}>
                 <Ionicons name="star" size={13} color="#F5C451" />
                 <LocalizedText style={styles.homeXpText}>{user?.xp ?? 0} XP</LocalizedText>
               </View>
@@ -1168,7 +1173,7 @@ const styles = StyleSheet.create({
   drawerProfileCopy: { flex: 1, minWidth: 0, gap: 3 },
   drawerUserName: { fontSize: 14, fontWeight: '900' },
   drawerUsername: { fontSize: 10, fontWeight: '600' },
-  drawerStats: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
+  drawerStats: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
   drawerStatText: { color: '#A995FF', fontSize: 9, fontWeight: '900' },
   drawerStatDivider: { color: '#8A839C', fontSize: 10 },
   drawerScroll: { flex: 1 },

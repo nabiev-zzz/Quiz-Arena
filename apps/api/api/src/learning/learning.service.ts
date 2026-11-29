@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { LearningQuestionCache } from './learning-question-cache.service';
 import { AiGenerationQueueService } from '../ai/queue/ai-generation-queue.service';
 import { DocumentExtractionService, cleanDocumentText, MIN_DOCUMENT_TEXT_LENGTH, sanitizeDocumentFileName } from './document-quiz/document-extraction.service';
+import { NotificationsService } from '../users/notifications.service';
 
 export interface CreateLearningAttemptInput {
   subjectId: string;
@@ -52,6 +53,7 @@ export class LearningService {
     @InjectRepository(LearningPlan) private readonly plans?: Repository<LearningPlan>,
     @InjectRepository(LearningReviewSchedule) private readonly reviews?: Repository<LearningReviewSchedule>,
     @InjectRepository(LearningNote) private readonly notes?: Repository<LearningNote>,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   getCatalog() {
@@ -600,7 +602,7 @@ export class LearningService {
     difficulty: 'easy' | 'medium' | 'hard' | 'expert';
     answers: Array<{ questionId: string; selectedAnswer: number }>;
   }) {
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const sessionRepo = manager.getRepository(LearningWebSession);
       const session = await sessionRepo.findOne({
         where: { id: input.sessionId, userId, submittedAt: IsNull() },
@@ -682,6 +684,10 @@ export class LearningService {
 
       return { attemptId: attempt.id, totalQuestions, correctAnswers, accuracy, review };
     });
+    if (this.notifications) {
+      void this.notifications.sendToUser(userId, 'learning', { title: 'Test yakunlandi', body: `Natijangiz: ${result.correctAnswers}/${result.totalQuestions} (${result.accuracy}%).`, data: { screen: 'learning-stats', attemptId: result.attemptId } }, `learning:${result.attemptId}`).catch(() => undefined);
+    }
+    return result;
   }
 
   async createAttempt(userId: string, input: CreateLearningAttemptInput) {
@@ -718,6 +724,9 @@ export class LearningService {
     });
 
     const saved = await this.attempts.save(attempt);
+    if (this.notifications) {
+      void this.notifications.sendToUser(userId, 'learning', { title: 'Test natijasi saqlandi', body: `Natijangiz: ${correctAnswers}/${totalQuestions} (${saved.accuracy}%).`, data: { screen: 'learning-stats', attemptId: saved.id } }, `learning:${saved.id}`).catch(() => undefined);
+    }
     if (this.reviews) {
       const accuracy = Number(saved.accuracy);
       const existing = await this.reviews.findOne({ where: { userId, topicId } });
@@ -777,8 +786,13 @@ export class LearningService {
     if (!plan) throw new NotFoundException('O‘quv reja topilmadi.');
     const task = plan.tasks.find((item) => item.id === taskId);
     if (!task) throw new NotFoundException('Reja vazifasi topilmadi.');
-    task.completedAt = new Date().toISOString();
-    return this.plans!.save(plan);
+    const newlyCompleted = !task.completedAt;
+    task.completedAt = task.completedAt ?? new Date().toISOString();
+    const saved = await this.plans!.save(plan);
+    if (newlyCompleted && this.notifications) {
+      void this.notifications.sendToUser(userId, 'learning', { title: 'O‘quv reja vazifasi bajarildi', body: `“${task.topicName}” vazifasi yakunlandi.`, data: { screen: 'learning-plan', planId } }, `learning-plan:${planId}:${taskId}`).catch(() => undefined);
+    }
+    return saved;
   }
 
   async getLearningNotes(userId: string) {

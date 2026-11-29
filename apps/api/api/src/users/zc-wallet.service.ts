@@ -1,14 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { ZcTransaction } from './entities/zc-transaction.entity';
+import { NotificationsService } from './notifications.service';
 
 @Injectable()
 export class ZcWalletService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     @InjectRepository(ZcTransaction) private readonly transactions: Repository<ZcTransaction>,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async history(userId: string, limit = 30, offset = 0) {
@@ -55,7 +57,7 @@ export class ZcWalletService {
       throw new BadRequestException('Idempotency kaliti noto‘g‘ri');
     }
 
-    return this.dataSource.transaction(async (manager) => {
+    const outcome = await this.dataSource.transaction(async (manager) => {
       const user = await manager.findOne(User, {
         where: { id: userId },
         lock: { mode: 'pessimistic_write' },
@@ -68,7 +70,7 @@ export class ZcWalletService {
           if (existing.userId !== userId || existing.type !== type || existing.amount !== amount) {
             throw new BadRequestException('Idempotency kaliti boshqa tranzaksiyada ishlatilgan');
           }
-          return existing;
+          return { transaction: existing, created: false };
         }
       }
 
@@ -91,7 +93,13 @@ export class ZcWalletService {
         reason: reason.trim(),
         idempotencyKey: idempotencyKey ?? null,
       });
-      return manager.save(ZcTransaction, transaction);
+      const saved = await manager.save(ZcTransaction, transaction);
+      return { transaction: saved, created: true };
     });
+    if (outcome.created && this.notifications) {
+      const sign = type === 'credit' ? '+' : '-';
+      void this.notifications.sendToUser(userId, 'wallet', { title: type === 'credit' ? 'ZC hisobingiz to‘ldirildi' : 'ZC sarflandi', body: `${sign}${amount} ZC. Qoldiq: ${outcome.transaction.balanceAfter} ZC.`, data: { screen: 'wallet' } }, `zc:${outcome.transaction.id}`).catch(() => undefined);
+    }
+    return outcome.transaction;
   }
 }

@@ -15,6 +15,7 @@ import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 import { LearningQuestionCache } from './learning-question-cache.service';
 import { AiJobsModule } from '../ai/queue/ai-jobs.module';
 import { DocumentExtractionService } from './document-quiz/document-extraction.service';
+import { NotificationsModule } from '../users/notifications.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { DocumentExtractionService } from './document-quiz/document-extraction.s
     AuthModule,
     AiModule,
     SubscriptionsModule,
+    NotificationsModule,
     AiJobsModule,
   ],
   controllers: [LearningController],

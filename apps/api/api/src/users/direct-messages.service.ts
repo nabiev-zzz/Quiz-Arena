@@ -1,10 +1,11 @@
-import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Not, Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { DirectConversation } from './entities/direct-conversation.entity';
 import { DirectMessage } from './entities/direct-message.entity';
 import { CommunityStorageService } from './community-storage.service';
+import { NotificationsService } from './notifications.service';
 
 @Injectable()
 export class DirectMessagesService {
@@ -13,6 +14,7 @@ export class DirectMessagesService {
     @InjectRepository(DirectConversation) private readonly conversations: Repository<DirectConversation>,
     @InjectRepository(DirectMessage) private readonly messages: Repository<DirectMessage>,
     private readonly storage: CommunityStorageService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private person(user: User) {
@@ -154,6 +156,10 @@ export class DirectMessagesService {
     }
     conversation.lastMessageAt = saved.createdAt;
     await this.conversations.save(conversation);
+    if (this.notifications) {
+      const body = hasAudio ? 'Sizga ovozli xabar yubordi.' : mediaKey ? 'Sizga fayl yubordi.' : 'Sizga yangi xabar yubordi.';
+      void this.notifications.sendToUser(recipientId, 'directMessages', { title: sender.displayName, body, data: { screen: 'chat', senderId: userId, conversationId } }, `dm:${saved.id}`).catch(() => undefined);
+    }
     return {
       created: true, recipientId,
       message: { id: saved.id, conversationId, content, createdAt: saved.createdAt, readAt: null, senderId: userId, isMine: true, sender: this.person(sender), mediaType: saved.mediaType, durationSeconds: saved.durationSeconds },

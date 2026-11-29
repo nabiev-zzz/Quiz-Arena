@@ -4,6 +4,7 @@ import {
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -20,6 +21,7 @@ import { PhoneRegisterDto, PasswordResetDto } from './dto/phone-otp.dto';
 import { AuthOtpService } from './auth-otp.service';
 import { AuthOAuthCode } from './entities/auth-oauth-code.entity';
 import { TelegramBotAuthSession } from './entities/telegram-bot-auth-session.entity';
+import { NotificationsService } from '../users/notifications.service';
 
 export interface UpdateProfileInput {
   displayName?: string;
@@ -45,6 +47,7 @@ export class AuthService {
     private readonly zcStoreItems: Repository<ZcStoreItem>,
     @InjectRepository(TelegramBotAuthSession)
     private readonly telegramSessions: Repository<TelegramBotAuthSession>,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private getRankTier(points: number): string {
@@ -95,6 +98,7 @@ export class AuthService {
     if (!user || user.status !== 'active') {
       throw new UnauthorizedException('Foydalanuvchi topilmadi');
     }
+    const originalProfile = { displayName: user.displayName, username: user.username, bio: user.bio, avatarUrl: user.avatarUrl, avatarDecoration: user.avatarDecoration, profileFrame: user.profileFrame, profileBadge: user.profileBadge };
 
     if (input.displayName !== undefined) {
       const displayName = input.displayName.trim();
@@ -148,6 +152,10 @@ export class AuthService {
 
     try {
       const savedUser = await this.userRepository.save(user);
+      const changed = Object.entries(originalProfile).some(([key, value]) => savedUser[key as keyof User] !== value);
+      if (changed && this.notifications) {
+        void this.notifications.sendToUser(userId, 'profile', { title: 'Profil yangilandi', body: 'Profil ma’lumotlaringiz muvaffaqiyatli yangilandi.', data: { screen: 'profile' } }).catch(() => undefined);
+      }
       return this.getSafeUser(savedUser);
     } catch (error) {
       if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
@@ -693,7 +701,7 @@ export class AuthService {
   private getGoogleRedirectUri(): string {
     const redirectUri = this.config.get<string>('GOOGLE_REDIRECT_URI');
     if (!redirectUri) {
-      throw new ServiceUnavailableException('Google OAuth callback manzili sozlanmagan');
+      throw new ServiceUnavailableException('Google OAuth callback manzili sozlanmagan');
     }
     return redirectUri;
   }

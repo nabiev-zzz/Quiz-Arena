@@ -9,9 +9,10 @@ import { SubscriptionsService } from './subscriptions.service';
 import { SubscriptionPaymentsController } from './subscription-payments.controller';
 import { SubscriptionPaymentsService } from './subscription-payments.service';
 import { FeatureUsageService } from './feature-usage.service';
+import { NotificationsModule } from '../users/notifications.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([UserSubscription, SubscriptionPayment, User]), AuthModule],
+  imports: [TypeOrmModule.forFeature([UserSubscription, SubscriptionPayment, User]), AuthModule, NotificationsModule],
   controllers: [SubscriptionsController, SubscriptionPaymentsController],
   providers: [SubscriptionsService, SubscriptionPaymentsService, FeatureUsageService],
   exports: [SubscriptionsService, FeatureUsageService],

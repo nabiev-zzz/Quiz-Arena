@@ -12,6 +12,7 @@ import { BattleStateStore } from './battle-state.store';
 import { BattleMatch } from './entities/battle-match.entity';
 import { BattleQuestion } from './entities/battle-question.entity';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
+import { NotificationsModule } from '../users/notifications.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
     AuthModule,
     SubscriptionsModule,
     UsersModule,
+    NotificationsModule,
   ],
   controllers: [BattleController],
   providers: [BattleService, BattleStateStore, BattleGateway],
