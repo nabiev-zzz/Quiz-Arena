@@ -70,7 +70,7 @@ export class AiTutorService {
       return [{ id: `ai-day-${index + 1}-${topic.topicId}`, subjectId: topic.subjectId, subjectName: topic.subjectName, topicId: topic.topicId, topicName: topic.topicName, day }];
     });
     if (!tasks.length) throw new ServiceUnavailableException('AI rejasidagi mavzular katalog bilan mos kelmadi. Qayta urinib ko‘ring.');
-    return { title: typeof parsed.title === 'string' ? parsed.title.slice(0, 160) : 'Mening shaxsiy 7 kunlik rejam', goal: typeof parsed.goal === 'string' ? parsed.goal.slice(0, 500) : 'Bilimlarni bosqichma-bosqich mustahkamlash', dailyMinutes: Number.isInteger(parsed.dailyMinutes) ? Math.max(15, Math.min(90, Number(parsed.dailyMinutes))) : 30, tasks };
+    return { title: normalizeUzbekLatin(typeof parsed.title === 'string' ? parsed.title.slice(0, 160) : 'Mening shaxsiy 7 kunlik rejam'), goal: normalizeUzbekLatin(typeof parsed.goal === 'string' ? parsed.goal.slice(0, 500) : 'Bilimlarni bosqichma-bosqich mustahkamlash'), dailyMinutes: Number.isInteger(parsed.dailyMinutes) ? Math.max(15, Math.min(90, Number(parsed.dailyMinutes))) : 30, tasks: tasks.map((task) => ({ ...task, subjectName: normalizeUzbekLatin(task.subjectName), topicName: normalizeUzbekLatin(task.topicName) })) };
   }
 
   async transcribeAudio(buffer: Buffer, filename: string, mimeType: string, language = 'uz') {
@@ -80,7 +80,8 @@ export class AiTutorService {
     const groq = new Groq({ apiKey });
     const file = new File([new Uint8Array(buffer)], filename || 'voice.m4a', { type: mimeType || 'audio/mp4' });
     const result = await groq.audio.transcriptions.create({ file, model: 'whisper-large-v3-turbo', language, response_format: 'json' });
-    return { text: result.text?.trim() ?? '' };
+    const transcript = result.text?.trim() ?? '';
+    return { text: language === 'uz' ? normalizeUzbekLatin(transcript) : transcript };
   }
 
   async synthesizeSpeech(text: string, voice = 'alloy') {
