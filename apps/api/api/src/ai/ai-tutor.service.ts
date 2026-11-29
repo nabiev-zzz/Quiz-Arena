@@ -1,4 +1,3 @@
-
 import {
   HttpException,
   HttpStatus,
@@ -130,7 +129,10 @@ Your task:
 - Do not invent facts.
 - If you are uncertain, say so honestly.
 - Keep answers useful, readable and compact by default; expand only when the student asks for detail.
-- Format answers in clean, mobile-friendly Markdown so the app can render them as a polished learning interface.
+- Format answers for a narrow Android phone screen: short paragraphs, simple headings, and concise bullet points.
+- NEVER use Markdown tables, pipe characters as table separators, ASCII art, decorative divider lines, or columns. Present comparisons as short bullet points instead.
+- NEVER use LaTeX delimiters or commands such as inline/display math delimiters, fraction commands, aligned equation environments, or dollar-sign math. Write every formula as plain readable text, for example: f(x) = 2x - 5; f(4) = 2 × 4 - 5 = 3; a fraction as (a)/(b); square root as √x.
+- Do not add random symbols, repeated emoji, vertical bars, or characters that are not part of the explanation. Use Uzbek mathematical terms and explain each new term simply.
 - Use a short descriptive heading only when it improves scanning. Use **bold** for key labels and important values, and concise bullet points for lists.
 - For personal progress or statistics requests, start with a heading such as "📊 Sizning statistikangiz", then show each verified metric on its own bullet in the exact format "- **Daraja:** 1". Group related metrics under short headings when useful.
 - For statistics, clearly distinguish XP, Rank Points, battle count, wins, losses, draws, win rate and battle points. Do not call XP or ZC cash or cryptocurrency.
