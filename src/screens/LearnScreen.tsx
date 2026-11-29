@@ -251,15 +251,6 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
               ) : <View style={styles.statsEmpty}><LocalizedText style={styles.historySubtitle}>Statistikani yuklab bo‘lmadi. Internetni tekshirib, qayta oching.</LocalizedText></View>}
             </>
           ) : null}
-          {activeSection === 'subjects' ? (
-            <>
-              <View style={styles.header}>
-                <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  TA'LIM</LocalizedText>
-                <LocalizedText style={styles.title}>Fanlar</LocalizedText>
-                <LocalizedText style={styles.subtitle}>Bilimingizni sinang, yangi mavzularni o‘rganing va rivojlaning.</LocalizedText>
-              </View>
-            </>
-          ) : null}
           {activeSection === 'my-learning' ? (
             <>
               <View style={styles.header}>
@@ -370,7 +361,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
                   <View style={[styles.subjectIcon, { backgroundColor: subject.color + '20' }]}>
                     <LocalizedText style={[styles.subjectGlyph, { color: subject.color }]}>{subject.icon}</LocalizedText>
                   </View>
-                  <Ionicons name="arrow-forward" size={15} color={colors.textMuted} />
+                  <Ionicons name="star" size={17} color="#F5D27A" />
                 </View>
                 <LocalizedText style={styles.subjectName} numberOfLines={2}>{subject.name}</LocalizedText>
                 <LocalizedText style={styles.subjectDescription} numberOfLines={2}>{subject.description}</LocalizedText>
@@ -391,12 +382,12 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
 function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: 'transparent' },
-    content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 136 },
+    content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 136 },
     header: { marginTop: 8, marginBottom: 17 },
-    sectionTabs: { flexDirection: 'row', gap: 5, padding: 5, marginBottom: 20, borderRadius: 17, backgroundColor: 'rgba(21,31,54,0.9)', borderWidth: 1, borderColor: 'rgba(164,174,224,0.24)' },
-    sectionTab: { flex: 1, minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 5, borderRadius: 12 },
+    sectionTabs: { flexDirection: 'row', gap: 4, padding: 5, marginBottom: 14, borderRadius: 17, backgroundColor: 'rgba(21,31,54,0.9)', borderWidth: 1, borderColor: 'rgba(164,174,224,0.24)' },
+    sectionTab: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 3, borderRadius: 12 },
     sectionTabActive: { backgroundColor: '#7254E8', shadowColor: '#7254E8', shadowOpacity: 0.28, shadowRadius: 9, elevation: 3 },
-    sectionTabText: { color: colors.textMuted, fontSize: 10, fontWeight: '800' },
+    sectionTabText: { color: colors.textMuted, fontSize: 9, fontWeight: '800', flexShrink: 1 },
     sectionTabTextActive: { color: '#FFFFFF' },
     statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 16 },
     statCard: { width: '48%', minHeight: 112, padding: 14, borderRadius: 19, backgroundColor: 'rgba(22,31,55,0.9)', borderWidth: 1, borderColor: 'rgba(164,174,224,0.25)', gap: 6 },
@@ -419,13 +410,13 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     eyebrow: { color: colors.primary, fontSize: 10, fontWeight: '900', letterSpacing: 1.8, marginBottom: 10 },
     title: { color: colors.text, fontSize: 27, lineHeight: 34, fontWeight: '900', letterSpacing: -0.7 },
     subtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 20, marginTop: 7 },
-    searchBox: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.surface, marginBottom: 21 },
+    searchBox: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(164,174,224,0.28)', backgroundColor: 'rgba(22,31,55,0.78)', marginBottom: 17 },
     searchInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: 13, paddingVertical: 10 },
     sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 11 },
     sectionTitle: { color: colors.textMuted, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
     sectionCount: { color: colors.textMuted, fontSize: 10, fontWeight: '700' },
     subjectGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 13 },
-    subjectCard: { width: '48.5%', minHeight: 166, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(164,174,224,0.25)', backgroundColor: 'rgba(22,31,55,0.88)', padding: 15, shadowColor: '#6E43D8', shadowOpacity: 0.13, shadowRadius: 13, elevation: 3 },
+    subjectCard: { width: '48.5%', minHeight: 174, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(164,174,224,0.25)', backgroundColor: 'rgba(22,31,55,0.88)', padding: 15, shadowColor: '#6E43D8', shadowOpacity: 0.13, shadowRadius: 13, elevation: 3 },
     cardTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
     subjectIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     subjectGlyph: { fontSize: 22, fontWeight: '800' },
