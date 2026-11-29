@@ -69,7 +69,7 @@ export class AuthOtpService {
 
   private async sendSms(phone: string, code: string): Promise<void> {
     const template = this.config.get<string>('ESKIZ_OTP_TEMPLATE')
-      ?? 'QUIZ ARENA tasdiqlash kodi: {code}. Kod 5 daqiqa amal qiladi. Uni hech kimga bermang.';
+      ?? 'ZELQEN CORE tasdiqlash kodi: {code}. Kod 5 daqiqa amal qiladi. Uni hech kimga bermang.';
     if (!template.includes('{code}')) {
       throw new ServiceUnavailableException('Eskiz SMS shablonida {code} belgisi bo‘lishi kerak');
     }

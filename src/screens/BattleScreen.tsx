@@ -544,7 +544,7 @@ export default function BattleScreen({
   function sharePrivateBattleCode() {
     if (!privateRoomCode) return;
     void Share.share({
-      message: `QUIZ ARENA'da sizni Battle'ga taklif qilaman! Ilovada Battle → Do‘st bilan o‘ynash bo‘limiga kiring va ushbu kodni kiriting: ${privateRoomCode}`,
+      message: `ZELQEN CORE'da sizni Battle'ga taklif qilaman! Ilovada Battle → Do‘st bilan o‘ynash bo‘limiga kiring va ushbu kodni kiriting: ${privateRoomCode}`,
     });
   }
 

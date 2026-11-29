@@ -39,7 +39,7 @@ export function buildStatisticsReportHtml(input: {
 }): string {
   const { user, learning, battle, tier } = input;
   const includeDetails = tier !== 'free';
-  const name = escapeHtml(user.displayName || (user.username ? '@' + user.username : 'QUIZ ARENA foydalanuvchisi'));
+  const name = escapeHtml(user.displayName || (user.username ? '@' + user.username : 'ZELQEN CORE foydalanuvchisi'));
   const subjects = (learning?.subjectBreakdown ?? []).map((item) => `
     <tr><td>${escapeHtml(item.subjectName)}</td><td>${formatNumber(item.attempts)}</td><td>${formatNumber(item.correctAnswers)}/${formatNumber(item.totalQuestions)}</td><td>${number(item.accuracy).toFixed(1)}%</td></tr>
   `).join('');
@@ -53,7 +53,7 @@ export function buildStatisticsReportHtml(input: {
     <tr><td>${escapeHtml(item.mode === 'ranked' ? 'Ranked' : 'Casual')}</td><td>${escapeHtml(item.result === 'win' ? 'G‘alaba' : item.result === 'loss' ? 'Mag‘lubiyat' : 'Durang')}</td><td>${formatNumber(item.myScore)}</td><td>${escapeHtml(item.finishedAt ? new Date(item.finishedAt).toLocaleDateString('uz-UZ') : '—')}</td></tr>
   `).join('');
   const generatedAt = new Date().toLocaleString('uz-UZ');
-  const documentTitle = `QUIZ ARENA - ${name} - Statistika`;
+  const documentTitle = `ZELQEN CORE - ${name} - Statistika`;
   const hasLearning = Boolean(learning);
   const hasBattle = Boolean(battle);
 
@@ -95,7 +95,7 @@ th, td { padding: 8px 7px; border-bottom: 1px solid #E9E3F5; vertical-align: top
 </head>
 <body>
   <div class="hero">
-    <div class="brand">QUIZ ARENA · PERSONAL REPORT</div>
+    <div class="brand">ZELQEN CORE · PERSONAL REPORT</div>
     <h1>Shaxsiy statistika hisoboti</h1>
     <div>${name}</div>
     <div class="muted">Yaratilgan vaqt: ${escapeHtml(generatedAt)}</div>
@@ -133,7 +133,7 @@ th, td { padding: 8px 7px; border-bottom: 1px solid #E9E3F5; vertical-align: top
     <table><thead><tr><th>Rejim</th><th>Natija</th><th>Ball</th><th>Sana</th></tr></thead><tbody>${includeDetails ? (matches || '<tr><td colspan="4">Battle tarixi hozircha yo‘q.</td></tr>') : '<tr><td colspan="4">Battle tarixi tafsiloti PREMIUM tarifida mavjud.</td></tr>'}</tbody></table>
   ` : '<div class="empty">Battle statistikasi hali mavjud emas.</div>'}
 
-  <div class="footer">Ushbu hisobot QUIZ ARENA hisobingizdagi shaxsiy natijalardan yaratildi. Hisobot faqat sizga tegishli ma’lumotlarni o‘z ichiga oladi.</div>
+  <div class="footer">Ushbu hisobot ZELQEN CORE hisobingizdagi shaxsiy natijalardan yaratildi. Hisobot faqat sizga tegishli ma’lumotlarni o‘z ichiga oladi.</div>
 </body>
 </html>`;
 }
@@ -162,6 +162,6 @@ export async function shareStatisticsPdf(input: {
   await Sharing.shareAsync(file.uri, {
     mimeType: 'application/pdf',
     UTI: '.pdf',
-    dialogTitle: 'QUIZ ARENA statistikasi',
+    dialogTitle: 'ZELQEN CORE statistikasi',
   });
 }

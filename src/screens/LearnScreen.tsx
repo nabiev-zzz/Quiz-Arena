@@ -129,7 +129,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
               <LocalizedText style={[styles.largeIcon, { color: selectedSubject.color }]}>{selectedSubject.icon}</LocalizedText>
             </View>
             <View style={styles.detailCopy}>
-              <LocalizedText style={styles.eyebrow}>QUIZ ARENA  /  FANLAR</LocalizedText>
+              <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  FANLAR</LocalizedText>
               <LocalizedText style={styles.title}>{selectedSubject.name}</LocalizedText>
               <LocalizedText style={styles.subtitle}>{selectedSubject.description}</LocalizedText>
             </View>
@@ -164,7 +164,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
       ) : (
         <>
           <View style={styles.header}>
-            <LocalizedText style={styles.eyebrow}>QUIZ ARENA  /  TA'LIM</LocalizedText>
+            <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  TA'LIM</LocalizedText>
             <LocalizedText style={styles.title}>Fanlar</LocalizedText>
             <LocalizedText style={styles.subtitle}>O‘zingizga kerakli fanni tanlang va bilim sari yo‘l oling.</LocalizedText>
           </View>

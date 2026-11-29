@@ -65,7 +65,7 @@ export default function UpdateGate() {
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <View style={styles.icon}><Text style={styles.iconText}>↻</Text></View>
-          <Text style={styles.kicker}>QUIZ ARENA • YANGILANISH</Text>
+          <Text style={styles.kicker}>ZELQEN CORE • YANGILANISH</Text>
           <Text style={styles.title}>Yangi versiya mavjud</Text>
           <Text style={styles.description}>
             Ilovaning yangi {release.latestVersion} versiyasi tayyor. Davom etish uchun yangilanishni yuklab oling.

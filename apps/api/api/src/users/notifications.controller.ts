@@ -4,12 +4,13 @@ import { Repository } from 'typeorm';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { NotificationsService } from './notifications.service';
 import { User } from './entities/user.entity';
+import { TelegramChannelService } from '../telegram-channel/telegram-channel.service';
 
 interface AuthRequest { user: { id: string } }
 @Controller('api/notifications')
 @UseGuards(JwtAuthGuard)
 export class NotificationsController {
-  constructor(private readonly notifications: NotificationsService, @InjectRepository(User) private readonly users: Repository<User>) {}
+  constructor(private readonly notifications: NotificationsService, @InjectRepository(User) private readonly users: Repository<User>, private readonly telegramChannel: TelegramChannelService) {}
   @Get() list(@Request() req: AuthRequest) { return this.notifications.list(req.user.id); }
   @Patch(':id/read') markRead(@Request() req: AuthRequest, @Param('id') id: string) { return this.notifications.markRead(req.user.id, id); }
   @Patch('read-all') markAllRead(@Request() req: AuthRequest) { return this.notifications.markAllRead(req.user.id); }
@@ -44,6 +45,8 @@ export class NotificationsController {
     const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 120) : '';
     const message = typeof body?.body === 'string' ? body.body.trim().slice(0, 500) : '';
     if (!title || !message) throw new BadRequestException('E’lon sarlavhasi va matnini kiriting');
-    return this.notifications.broadcastContent({ title, body: message, data: { screen: 'community' } });
+    const push = await this.notifications.broadcastContent({ title, body: message, data: { screen: 'community' } });
+    const telegramPublished = await this.telegramChannel.publishAnnouncement(title, message);
+    return { ...push, telegramPublished };
   }
 }

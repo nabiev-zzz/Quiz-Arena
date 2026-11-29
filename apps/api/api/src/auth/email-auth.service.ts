@@ -37,7 +37,7 @@ export class EmailAuthService {
       throw new ServiceUnavailableException('Email xizmati hali sozlanmagan');
     }
 
-    const heading = purpose === 'verify_email' ? 'Email manzilingizni tasdiqlang' : 'QUIZ ARENA parolini tiklash';
+    const heading = purpose === 'verify_email' ? 'Email manzilingizni tasdiqlang' : 'ZELQEN CORE parolini tiklash';
     const explanation = purpose === 'verify_email'
       ? 'Ro‘yxatdan o‘tishni yakunlash uchun quyidagi kodni ilovaga kiriting.'
       : 'Parolingizni yangilash uchun quyidagi kodni ilovaga kiriting.';
@@ -51,7 +51,7 @@ export class EmailAuthService {
         from,
         to: [to],
         subject,
-        html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:28px;color:#17152b"><h2>${heading}</h2><p>${explanation}</p><div style="font-size:32px;font-weight:700;letter-spacing:9px;padding:18px 0;color:#7657e8">${code}</div><p>Kod 10 daqiqa amal qiladi. Uni hech kimga bermang.</p><p style="color:#777">Agar bu so‘rovni siz yubormagan bo‘lsangiz, xatni e’tiborsiz qoldiring.</p><strong>QUIZ ARENA</strong></div>`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:28px;color:#17152b"><h2>${heading}</h2><p>${explanation}</p><div style="font-size:32px;font-weight:700;letter-spacing:9px;padding:18px 0;color:#7657e8">${code}</div><p>Kod 10 daqiqa amal qiladi. Uni hech kimga bermang.</p><p style="color:#777">Agar bu so‘rovni siz yubormagan bo‘lsangiz, xatni e’tiborsiz qoldiring.</p><strong>ZELQEN CORE</strong></div>`,
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -77,7 +77,7 @@ export class EmailAuthService {
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     await this.sendEmail(
       email,
-      purpose === 'verify_email' ? 'QUIZ ARENA — email tasdiqlash kodi' : 'QUIZ ARENA — parolni tiklash kodi',
+      purpose === 'verify_email' ? 'ZELQEN CORE — email tasdiqlash kodi' : 'ZELQEN CORE — parolni tiklash kodi',
       code,
       purpose,
     );
@@ -189,7 +189,7 @@ export class EmailAuthService {
         // Keep verification resend responses generic to avoid account enumeration.
       }
     }
-    return { message: 'Agar email tasdiqlashni kutayotgan QUIZ ARENA hisobi mavjud bo‘lsa, kod yuborildi.' };
+    return { message: 'Agar email tasdiqlashni kutayotgan ZELQEN CORE hisobi mavjud bo‘lsa, kod yuborildi.' };
   }
 
   async verifyEmail(emailInput: string, code: string) {
@@ -211,7 +211,7 @@ export class EmailAuthService {
         // Keep password-reset responses generic to prevent account enumeration.
       }
     }
-    return { message: 'Agar tasdiqlangan email QUIZ ARENA hisobiga bog‘langan bo‘lsa, tiklash kodi yuboriladi.' };
+    return { message: 'Agar tasdiqlangan email ZELQEN CORE hisobiga bog‘langan bo‘lsa, tiklash kodi yuboriladi.' };
   }
 
   async resetPassword(emailInput: string, code: string, newPassword: string) {
