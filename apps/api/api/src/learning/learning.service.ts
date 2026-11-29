@@ -22,6 +22,7 @@ export interface CreateLearningAttemptInput {
   topicName: string;
   totalQuestions: number;
   correctAnswers: number;
+  lessonDurationSeconds?: number;
   review?: Array<Record<string, unknown>>;
 }
 
@@ -705,6 +706,7 @@ export class LearningService {
       topicName,
       totalQuestions,
       correctAnswers,
+      lessonDurationSeconds: Number.isInteger(Number(input.lessonDurationSeconds)) ? Math.max(0, Math.min(86400, Number(input.lessonDurationSeconds))) : 0,
       accuracy: Math.round((correctAnswers / totalQuestions) * 10000) / 100,
       review: this.validateReview(input.review ?? [], totalQuestions),
     });
@@ -802,6 +804,8 @@ export class LearningService {
       .select('COUNT(attempt.id)', 'totalAttempts')
       .addSelect('COALESCE(SUM(attempt.totalQuestions), 0)', 'totalQuestions')
       .addSelect('COALESCE(SUM(attempt.correctAnswers), 0)', 'correctAnswers')
+      .addSelect('COALESCE(SUM(attempt.lessonDurationSeconds), 0)', 'totalLessonDurationSeconds')
+      .addSelect('COUNT(*) FILTER (WHERE attempt.lessonDurationSeconds > 0)', 'completedLessons')
       .where('attempt.userId = :userId', { userId })
       .getRawOne();
 
@@ -858,6 +862,8 @@ export class LearningService {
     const totalAttempts = Number(summary?.totalAttempts) || 0;
     const totalQuestions = Number(summary?.totalQuestions) || 0;
     const correctAnswers = Number(summary?.correctAnswers) || 0;
+    const totalLessonDurationSeconds = Number(summary?.totalLessonDurationSeconds) || 0;
+    const completedLessons = Number(summary?.completedLessons) || 0;
 
     const recentAttempts = await this.attempts.find({
       where: { userId },
@@ -869,6 +875,9 @@ export class LearningService {
       totalAttempts,
       totalQuestions,
       correctAnswers,
+      completedLessons,
+      totalLessonDurationSeconds,
+      totalLearningMinutes: Math.round(totalLessonDurationSeconds / 60),
       accuracy: totalQuestions > 0
         ? Math.round((correctAnswers / totalQuestions) * 10000) / 100
         : 0,

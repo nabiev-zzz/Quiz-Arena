@@ -33,6 +33,9 @@ export class LearningAttempt {
   @Column({ type: 'integer' })
   correctAnswers: number;
 
+  @Column({ type: 'integer', default: 0 })
+  lessonDurationSeconds: number;
+
   @Column({ type: 'numeric', precision: 5, scale: 2 })
   accuracy: number;
 

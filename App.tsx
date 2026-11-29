@@ -209,6 +209,9 @@ function AppContent() {
   const [authScreen, setAuthScreen] = useState<'login' | 'register' | 'telegram'>('login');
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
+  const [learningLessonMode, setLearningLessonMode] = useState(false);
+  const [completedLessonDurationSeconds, setCompletedLessonDurationSeconds] = useState(0);
+  const lessonStartedAt = useRef<number | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showCosmeticCollection, setShowCosmeticCollection] = useState(false);
   const [showProfileEdit, setShowProfileEdit] = useState(false);
@@ -342,6 +345,9 @@ function AppContent() {
     setSelectedPublicUsername(null);
     setSelectedTopic(null);
     setSelectedSubject(null);
+    setLearningLessonMode(false);
+    setCompletedLessonDurationSeconds(0);
+    lessonStartedAt.current = null;
   };
 
   const renderHome = () => {
@@ -526,7 +532,7 @@ function AppContent() {
             ))}
             {topicMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>MAVZULAR</LocalizedText>}
             {topicMatches.map(({ subject, topic }) => (
-              <Pressable key={subject.id + ':' + topic.id} style={[styles.homeSearchRow, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]} onPress={() => { setSelectedSubject(subject); setSelectedTopic(topic); setTab('learn'); }}>
+              <Pressable key={subject.id + ':' + topic.id} style={[styles.homeSearchRow, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]} onPress={() => { setSelectedSubject(subject); setSelectedTopic(topic); setLearningLessonMode(true); setCompletedLessonDurationSeconds(0); lessonStartedAt.current = Date.now(); setTab('learn'); }}>
                 <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><Ionicons name="book-outline" size={18} color={tokens.colors.primaryLight} /></View>
                 <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{topic.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.name} · {topic.description}</LocalizedText></View>
                 <Ionicons name="chevron-forward" size={17} color={mutedColor} />
@@ -575,6 +581,9 @@ function AppContent() {
           onTopicSelect={(subject, topic) => {
             setSelectedSubject(subject);
             setSelectedTopic(topic);
+            setLearningLessonMode(true);
+            setCompletedLessonDurationSeconds(0);
+            lessonStartedAt.current = Date.now();
           }}
         />
       );
@@ -988,11 +997,28 @@ function AppContent() {
           onBack={() => setShowDocumentQuiz(false)}
           language={language}
         />
+      ) : selectedTopic && selectedSubject && learningLessonMode ? (
+        <AiTutorScreen
+          key={`lesson-${selectedSubject.id}-${selectedTopic.id}`}
+          lessonContext={{ subjectName: selectedSubject.name, topicName: selectedTopic.name, topicDescription: selectedTopic.description }}
+          onBack={() => { setLearningLessonMode(false); setSelectedTopic(null); setCompletedLessonDurationSeconds(0); lessonStartedAt.current = null; }}
+          onLessonComplete={() => {
+            const elapsed = lessonStartedAt.current ? Math.max(60, Math.round((Date.now() - lessonStartedAt.current) / 1000)) : 0;
+            setCompletedLessonDurationSeconds(elapsed);
+            setLearningLessonMode(false);
+          }}
+          bottomDockSpace={96}
+          dockStretch={dockStretch}
+        />
       ) : selectedTopic && selectedSubject ? (
         <QuizScreen
           subject={selectedSubject}
           topic={selectedTopic}
-          onBack={() => setSelectedTopic(null)}
+          lessonDurationSeconds={completedLessonDurationSeconds}
+          autoStart
+          onLessonDurationSaved={() => { setCompletedLessonDurationSeconds(0); lessonStartedAt.current = null; }}
+          onBattlePromo={() => openTab('battle')}
+          onBack={() => { setSelectedTopic(null); setCompletedLessonDurationSeconds(0); lessonStartedAt.current = null; }}
           dockStretch={dockStretch}
         />
       ) : tab === 'tutor' ? (

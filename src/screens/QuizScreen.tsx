@@ -26,6 +26,10 @@ import { sendTutorMessage } from '../services/aiTutorService';
 interface QuizScreenProps {
   subject: Subject;
   topic: Topic;
+  lessonDurationSeconds?: number;
+  autoStart?: boolean;
+  onLessonDurationSaved?: () => void;
+  onBattlePromo?: () => void;
   onBack: () => void;
   dockStretch?: SharedValue<number>;
 }
@@ -33,6 +37,10 @@ interface QuizScreenProps {
 export default function QuizScreen({
   subject,
   topic,
+  lessonDurationSeconds = 0,
+  autoStart = false,
+  onLessonDurationSaved,
+  onBattlePromo,
   onBack,
   dockStretch,
 }: QuizScreenProps) {
@@ -136,6 +144,10 @@ export default function QuizScreen({
 
   const countOptions = Array.from(new Set([5, 10, 15, 20, topic.questionCount])).filter((count) => count <= topic.questionCount).sort((a, b) => a - b);
 
+  useEffect(() => {
+    if (autoStart && questions.length === 0 && !loading && !error) void loadQuestions();
+  }, [autoStart, questions.length, loading, error, loadQuestions]);
+
   const currentQuestion = questions[currentIndex];
   const finished = questions.length > 0 && currentIndex >= questions.length;
 
@@ -163,6 +175,7 @@ export default function QuizScreen({
         topicName: topic.name,
         totalQuestions: questions.length,
         correctAnswers: score,
+        lessonDurationSeconds,
         review: questions.map((question, index) => ({
           id: question.id,
           question: question.question,
@@ -176,13 +189,14 @@ export default function QuizScreen({
       });
       setAttemptId(saved.id);
       setAttemptSaved(true);
+      if (lessonDurationSeconds > 0) onLessonDurationSaved?.();
     } catch {
       savedAttemptKey.current = null;
       setAttemptSaveError(true);
     } finally {
       setSavingAttempt(false);
     }
-  }, [finished, questions, answers, aiExplanations, score, subject.id, subject.name, topic.id, topic.name]);
+  }, [finished, questions, answers, aiExplanations, score, subject.id, subject.name, topic.id, topic.name, lessonDurationSeconds, onLessonDurationSaved]);
 
   useEffect(() => {
     if (finished) void saveFinishedAttempt();
@@ -395,6 +409,18 @@ export default function QuizScreen({
           </View>
         ) : null}
 
+        {onBattlePromo ? (
+          <View style={styles.battlePromoCard}>
+            <View style={styles.battlePromoIcon}><Ionicons name="flash" size={22} color="#FFFFFF" /></View>
+            <LocalizedText style={styles.battlePromoTitle}>Bilimingizni Battle’da sinab ko‘ring!</LocalizedText>
+            <LocalizedText style={styles.battlePromoText}>Boshqa bilimdonlar bilan bellashing, tezlik va aniqligingizni ko‘rsating.</LocalizedText>
+            <Pressable style={styles.battlePromoButton} onPress={onBattlePromo}>
+              <LocalizedText style={styles.battlePromoButtonText}>Battle tizimini sinab ko‘ring</LocalizedText>
+              <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        ) : null}
+
         <Pressable
           style={styles.primaryButton}
           onPress={() => void loadQuestions()}
@@ -547,6 +573,12 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     padding: 25,
     gap: 14,
   },
+  battlePromoCard: { width: '100%', padding: 17, borderRadius: 20, backgroundColor: '#4D3A91', gap: 9, marginTop: 4 },
+  battlePromoIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  battlePromoTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
+  battlePromoText: { color: 'rgba(255,255,255,0.82)', fontSize: 12, lineHeight: 18 },
+  battlePromoButton: { minHeight: 43, borderRadius: 12, paddingHorizontal: 13, backgroundColor: '#8067E8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 3 },
+  battlePromoButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   exportPanel: { width: '100%', gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   exportError: { color: colors.danger, fontSize: 11, lineHeight: 16 },
   savedAttemptText: {

@@ -12,6 +12,7 @@ export interface LearningAttemptInput {
   topicName: string;
   totalQuestions: number;
   correctAnswers: number;
+  lessonDurationSeconds?: number;
   review?: LearningReviewQuestion[];
 }
 
@@ -56,6 +57,9 @@ export interface LearningStats {
   totalQuestions: number;
   correctAnswers: number;
   accuracy: number;
+  completedLessons?: number;
+  totalLessonDurationSeconds?: number;
+  totalLearningMinutes?: number;
   weeklyActivity: Array<{
     day: string;
     attempts: number;

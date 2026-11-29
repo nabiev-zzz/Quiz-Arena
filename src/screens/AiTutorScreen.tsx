@@ -1,4 +1,5 @@
 import { LocalizedText, LocalizedTextInput } from '../i18n/LocalizedText';
+import { Ionicons } from '@expo/vector-icons';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Animated, {
@@ -28,6 +29,8 @@ import { useTheme } from '../theme/ThemeContext';
 
 interface AiTutorScreenProps {
   onBack: () => void;
+  lessonContext?: { subjectName: string; topicName: string; topicDescription: string };
+  onLessonComplete?: () => void;
   bottomDockSpace?: number;
   dockStretch?: SharedValue<number>;
 }
@@ -37,6 +40,8 @@ const CONNECTION_ERROR =
 
 export default function AiTutorScreen({
   onBack,
+  lessonContext,
+  onLessonComplete,
   bottomDockSpace = 0,
   dockStretch,
 }: AiTutorScreenProps) {
@@ -78,6 +83,7 @@ export default function AiTutorScreen({
   const [historyFailed, setHistoryFailed] = useState(false);
   const [failedMessageIds, setFailedMessageIds] = useState<string[]>([]);
   const [quotaInfo, setQuotaInfo] = useState<{ limit: number | null; remaining: number | null; used: number | null } | null>(null);
+  const lessonIntroStarted = useRef(false);
 
   const listRef = useRef<FlatList<AiTutorMessage>>(null);
 
@@ -90,8 +96,11 @@ export default function AiTutorScreen({
     setError('');
 
     try {
-      const history = await getTutorHistory(controller.signal);
-      setMessages(history);
+      if (lessonContext) setMessages([]);
+      else {
+        const history = await getTutorHistory(controller.signal);
+        setMessages(history);
+      }
     } catch (err) {
       console.log('AI Tutor history error:', err);
       setHistoryFailed(true);
@@ -100,14 +109,28 @@ export default function AiTutorScreen({
       clearTimeout(timeout);
       setLoadingHistory(false);
     }
-  }, []);
+  }, [lessonContext?.subjectName, lessonContext?.topicName, lessonContext?.topicDescription]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Async history hydration is intentionally triggered on screen entry.
     void loadHistory();
   }, [loadHistory]);
 
-  const submitMessage = async (message: string, temporaryId: string) => {
+  useEffect(() => {
+    if (!lessonContext || loadingHistory || lessonIntroStarted.current) return;
+    lessonIntroStarted.current = true;
+    const prompt = [
+      `Sen ZELQEN CORE ilovasidagi shaxsiy AI ustozsan. Hozir foydalanuvchiga ${lessonContext.subjectName} fanidan “${lessonContext.topicName}” mavzusini interaktiv o‘rgat.`,
+      `Mavzu tavsifi: ${lessonContext.topicDescription || 'Mavzuni o‘zing aniq va ishonchli tarzda ochib ber.'}`,
+      'Darsni o‘zbek tilida, sodda va bosqichma-bosqich olib bor. Avval o‘quvchining darajasini aniqlash uchun bitta qisqa savol ber. Keyin tushunchani kichik bo‘limlarga ajratib tushuntir, hayotiy misol va yechilgan misol ko‘rsat. Har bir bo‘limdan keyin o‘quvchiga bitta savol yoki kichik mashq ber va javobini kut; javobiga qarab xatosini muloyim tushuntir. Butun darsni bitta javobga tiqishtirma va barcha nazorat savollarining javobini oldindan oshkor qilma. O‘quvchi tushunganini ko‘rsatmaguncha keyingi bosqichga shoshilma. Oxirida 3 bandli qisqa xulosa va testga tayyorligini tekshiruvchi savol ber. Faqat shu mavzu doirasida qol.',
+    ].join('\n');
+    const temporaryId = `lesson-intro-${Date.now()}`;
+    setMessages([{ id: temporaryId, userId: '', role: 'user', content: `Darsni boshlaymiz: ${lessonContext.topicName}`, createdAt: new Date().toISOString() }]);
+    void submitMessage(prompt, temporaryId, `Darsni boshlaymiz: ${lessonContext.topicName}`);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonContext, loadingHistory]);
+
+  const submitMessage = async (message: string, temporaryId: string, displayContent?: string) => {
     if (sending) return;
 
     const controller = new AbortController();
@@ -121,7 +144,7 @@ export default function AiTutorScreen({
 
       setMessages((previous) => [
         ...previous.filter((item) => item.id !== temporaryId),
-        result.userMessage,
+        displayContent ? { ...result.userMessage, content: displayContent } : result.userMessage,
         result.assistantMessage,
       ]);
       setQuotaInfo(result.usage ?? null);
@@ -253,6 +276,20 @@ export default function AiTutorScreen({
             <LocalizedText style={styles.headerAvatarText}>AI</LocalizedText>
           </View>
         </View>
+
+        {lessonContext ? (
+          <View style={styles.lessonBanner}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <LocalizedText style={styles.lessonBannerEyebrow}>INTERAKTIV AI DARSI</LocalizedText>
+              <LocalizedText style={styles.lessonBannerTitle} numberOfLines={2}>{lessonContext.subjectName} · {lessonContext.topicName}</LocalizedText>
+              <LocalizedText style={styles.lessonBannerHint}>Ustoz savollariga javob bering va tushunmagan joyingizni so‘rang.</LocalizedText>
+            </View>
+            <Pressable onPress={onLessonComplete} disabled={sending || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, (sending || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')) && styles.lessonCompleteButtonDisabled]} accessibilityRole="button">
+              <Ionicons name="clipboard-outline" size={16} color="#FFFFFF" />
+              <LocalizedText style={styles.lessonCompleteText}>Darsni yakunlab testni boshlash</LocalizedText>
+            </Pressable>
+          </View>
+        ) : null}
 
         {loadingHistory ? (
           <View style={styles.center}>
@@ -481,6 +518,13 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     backgroundColor: 'transparent',
   },
   keyboardContainer: { flex: 1 },
+  lessonBanner: { marginHorizontal: 14, marginBottom: 8, padding: 12, borderRadius: 16, backgroundColor: colors.primary + '12', borderWidth: 1, borderColor: colors.primary + '35', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  lessonBannerEyebrow: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  lessonBannerTitle: { color: colors.text, fontSize: 12, fontWeight: '900', marginTop: 4 },
+  lessonBannerHint: { color: colors.textMuted, fontSize: 10, lineHeight: 14, marginTop: 3 },
+  lessonCompleteButton: { minHeight: 42, borderRadius: 12, paddingHorizontal: 11, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  lessonCompleteButtonDisabled: { opacity: 0.42 },
+  lessonCompleteText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
   header: {
     minHeight: 74,
     paddingHorizontal: 16,
