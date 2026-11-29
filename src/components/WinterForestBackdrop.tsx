@@ -120,7 +120,7 @@ export default function WinterForestBackdrop() {
 }
 
 const styles = StyleSheet.create({
-  layer: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', zIndex: 0, elevation: 0 },
+  layer: { ...StyleSheet.absoluteFill, overflow: 'hidden', zIndex: 0, elevation: 0 },
   star: { position: 'absolute', borderRadius: 10, backgroundColor: '#FFFFFF', opacity: 0.86 },
   moonAura: {
     position: 'absolute', top: '9%', right: '1%', width: 260, height: 260,
