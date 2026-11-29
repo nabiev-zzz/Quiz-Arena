@@ -725,7 +725,7 @@ export class LearningService {
 
     const saved = await this.attempts.save(attempt);
     if (this.notifications) {
-      void this.notifications.sendToUser(userId, 'learning', { title: 'Test natijasi saqlandi', body: `Natijangiz: ${correctAnswers}/${totalQuestions} (${saved.accuracy}%).`, data: { screen: 'learning-stats', attemptId: saved.id } }, `learning:${saved.id}`).catch(() => undefined);
+      void this.notifications.sendToUser(userId, 'learning', { title: 'Test natijasi saqlandi', body: `Natijangiz: ${correctAnswers}/${totalQuestions} (${saved.accuracy}%).`, data: { screen: 'learning-stats', attemptId: saved.id } }, `learning:${saved.id}`).catch(() => undefined);
     }
     if (this.reviews) {
       const accuracy = Number(saved.accuracy);
