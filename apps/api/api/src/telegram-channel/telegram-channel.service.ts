@@ -203,10 +203,13 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
     const safeTitle = title.trim().slice(0, 120);
     const safeBody = body.trim().slice(0, 3500);
     if (!safeTitle || !safeBody) return false;
+    const formattedBody = safeTitle.includes('imkoniyatlaringizni kashf eting')
+      ? `<blockquote>${this.escapeHtml(safeBody)}</blockquote>`
+      : this.escapeHtml(safeBody);
     const text = [
       `📢 <b>${this.escapeHtml(safeTitle)}</b>`,
       '',
-      this.escapeHtml(safeBody),
+      formattedBody,
       '',
       `<a href="${this.appUrl}">ZELQEN CORE ilovasini ochish</a>`,
     ].join('\n');
