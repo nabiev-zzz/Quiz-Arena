@@ -328,7 +328,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
             </Pressable>
             <View style={styles.badges}>
               <RankBadge3D tier={rankInfo.name} compact />
-              {user.profileBadge ? <View style={styles.profileBadgeChip}><AnimatedBadge value={user.profileBadge} size={34} /><LocalizedText style={styles.profileBadgeText}>{user.profileBadge.toUpperCase()}</LocalizedText></View> : <LocalizedText style={styles.cardSubtitle}>Profil nishoni hali tanlanmagan</LocalizedText>}
+              {user.profileBadge ? <View style={styles.profileBadgeChip}><AnimatedBadge value={user.profileBadge} size={34} /><LocalizedText style={styles.profileBadgeText}>{user.profileBadge.toUpperCase()}</LocalizedText></View> : null}
             </View>
           </View>
         </View>
