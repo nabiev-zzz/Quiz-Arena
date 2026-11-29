@@ -1,5 +1,7 @@
 name: CI
 
+# [publish-product-intro] resend complete announcement with corrected quote layout
+
 on:
   pull_request:
     branches: [main]
