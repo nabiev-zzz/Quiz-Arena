@@ -275,7 +275,7 @@ function AppContent() {
     void import('expo-notifications').then(async (Notifications) => {
       if (!active) return;
       Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true }) });
-      const openFromNotification = (response: Notifications.NotificationResponse) => {
+      const openFromNotification = (response: import('expo-notifications').NotificationResponse) => {
         const data = response.notification.request.content.data as { screen?: string; senderId?: string; conversationId?: string; matchId?: string; attemptId?: string };
         if (data.screen === 'battle') {
           setSelectedPublicUsername(null);
