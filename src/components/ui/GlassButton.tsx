@@ -34,7 +34,7 @@ export default function GlassButton({
   const contentColor = isLiquidGlass
     ? (isDark ? '#F4F8FC' : '#172638')
     : variant === 'primary' ? '#FFFFFF' : tokens.colors.text;
-  const glassButtonBackground = isDark ? 'rgba(225,238,250,0.16)' : 'rgba(255,255,255,0.88)';
+  const glassButtonBackground = isDark ? 'rgba(225,238,250,0.22)' : 'rgba(255,255,255,0.64)';
   const glassButtonBorder = isDark ? 'rgba(220,236,250,0.34)' : 'rgba(255,255,255,0.96)';
 
   return (
