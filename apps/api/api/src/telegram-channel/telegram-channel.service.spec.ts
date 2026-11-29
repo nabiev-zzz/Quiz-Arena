@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import type { ConfigService } from '@nestjs/config';
-import { TelegramChannelService, getMotivationalMessage, getTashkentThreeHourSlot } from './telegram-channel.service';
+import { TelegramChannelService, getMotivationalMessage, getScheduledRecommendation, getTashkentThreeHourSlot } from './telegram-channel.service';
 
 describe('TelegramChannelService', () => {
   const originalFetch = global.fetch;
@@ -19,9 +19,15 @@ describe('TelegramChannelService', () => {
     expect(getTashkentThreeHourSlot(atThree)).toBe(getTashkentThreeHourSlot(beforeThree) + 1);
   });
 
-  it('rotates motivational copy rather than repeating adjacent posts', () => {
+  it('rotates natural motivational copy and pairs every post with a different app feature', () => {
     expect(getMotivationalMessage(0)).not.toBe(getMotivationalMessage(1));
     expect(getMotivationalMessage(0)).toContain('Katta natijalar');
+    const first = getScheduledRecommendation(0);
+    const second = getScheduledRecommendation(1);
+    expect(first.feature).toContain('AI Ustoz');
+    expect(second.feature).toContain('dars');
+    expect(first.action).not.toBe(second.action);
+    expect([first.message, first.feature, first.action].join(' ')).not.toMatch(/motivatsiya/i);
   });
 
   it('publishes admin announcements with escaped HTML and the app link', async () => {
@@ -91,6 +97,14 @@ describe('TelegramChannelService', () => {
 
     await publish.call(service);
     expect(send).toHaveBeenCalledTimes(1);
+    const firstPost = (send.mock.calls[0] as [string])[0];
+    expect(firstPost).toContain('ZELQEN CORE');
+    const expectedRecommendation = getScheduledRecommendation(getTashkentThreeHourSlot(startedAt));
+    expect(firstPost).toContain(expectedRecommendation.feature);
+    expect(firstPost).toContain(expectedRecommendation.action);
+    expect(firstPost).not.toMatch(/motivatsiya/i);
+    expect(firstPost).toContain('\n');
+    expect(firstPost).not.toContain('\\n');
 
     jest.setSystemTime(startedAt + 2 * 60 * 60 * 1000 + 59 * 60 * 1000);
     await publish.call(service);
