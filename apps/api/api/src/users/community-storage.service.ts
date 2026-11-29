@@ -137,6 +137,26 @@ export class CommunityStorageService {
         body: new Uint8Array(playable),
       });
       if (!response.ok) throw new InternalServerErrorException('Moslashtirilgan videoni saqlab bo‘lmadi');
+
+      // A lightweight first-frame poster prevents a black screen while the player buffers.
+      const posterPath = join(directory, 'poster.jpg');
+      await new Promise<void>((resolve) => {
+        const child = spawn(ffmpegBinary, [
+          '-hide_banner', '-loglevel', 'error', '-y', '-ss', '0.1', '-i', outputPath,
+          '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', posterPath,
+        ], { stdio: 'ignore' });
+        child.once('error', () => resolve());
+        child.once('close', () => resolve());
+      });
+      const poster = await readFile(posterPath).catch(() => null);
+      if (poster?.length) {
+        const posterKey = sourceKey.replace(/\\.[^.]+$/, '.poster.jpg');
+        await fetch(this.sign('PUT', posterKey, 600), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' },
+          body: new Uint8Array(poster),
+        }).catch(() => undefined);
+      }
       return playbackKey;
     } catch (error) {
       if (error instanceof BadRequestException || error instanceof InternalServerErrorException) throw error;
