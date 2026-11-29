@@ -150,7 +150,7 @@ export class CommunityStorageService {
       });
       const poster = await readFile(posterPath).catch(() => null);
       if (poster?.length) {
-        const posterKey = sourceKey.replace(/\\.[^.]+$/, '.poster.jpg');
+        const posterKey = sourceKey.replace(/\.[^.]+$/, '.poster.jpg');
         await fetch(this.sign('PUT', posterKey, 600), {
           method: 'PUT',
           headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' },
