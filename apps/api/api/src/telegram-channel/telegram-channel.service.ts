@@ -167,6 +167,12 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
         '',
         recommendation.feature,
         `<a href="${this.appUrl}">${recommendation.action}</a>`,
+        '',
+        '🎁 <b>Do‘stlaringizni taklif qiling va pul mukofoti oling!</b>',
+        '💰 Har bir tasdiqlangan yangi obuna uchun 200 so‘m.',
+        '🔗 Shaxsiy havolangizni botdan oling va do‘stlaringizga yuboring.',
+        '💳 10 000 so‘mdan boshlab pul yechish mumkin.',
+        '🤖 Bot: <a href="https://t.me/ZelqenCoreBot">@ZelqenCoreBot</a>',
       ].join('\n');
       if (await this.sendMessage(text)) {
         const sentAt = Date.now();
