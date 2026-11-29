@@ -11,6 +11,7 @@ import AnimatedBadge from '../components/AnimatedBadge';
 import ProfileEffect from '../components/ProfileEffect';
 import { RankBadge3D } from '../components/RankBadge3D';
 import ProfileAtmosphere from '../components/ProfileAtmosphere';
+import ProfileBanner from '../components/ProfileBanner';
 
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
@@ -299,6 +300,8 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
             <Ionicons name="settings-outline" size={21} color={C.text} />
           </Pressable>
         </View>
+
+        <ProfileBanner value={user.profileBackground} style={{ height: 116, borderRadius: 22, marginBottom: 15 }} />
 
         <View style={styles.identity}>
           <ProfileEffect value={user.profileFrame} variant="hero" style={styles.avatarEffectStage}>
