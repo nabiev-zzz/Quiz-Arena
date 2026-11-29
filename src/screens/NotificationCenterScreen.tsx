@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LocalizedText } from '../i18n/LocalizedText';
 import { useTheme } from '../theme/ThemeContext';
@@ -23,6 +23,7 @@ export default function NotificationCenterScreen({ onBack, onOpenChat }: Props) 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [selectedNotification, setSelectedNotification] = useState<AppNotification | null>(null);
 
   const load = useCallback(async (refresh = false) => {
     if (refresh) setRefreshing(true); else setLoading(true);
@@ -65,6 +66,7 @@ export default function NotificationCenterScreen({ onBack, onOpenChat }: Props) 
       return;
     }
     const target = row.items[0];
+    if (target) setSelectedNotification(target);
     if (target && !target.isRead) {
       try { const result = await markNotificationRead(target.id); setItems(result.items); setUnread(result.unread); }
       catch { /* Keep the notification visible if the read receipt cannot be saved. */ }
@@ -77,6 +79,28 @@ export default function NotificationCenterScreen({ onBack, onOpenChat }: Props) 
 
   return (
     <View style={styles.container}>
+      <Modal visible={selectedNotification !== null} transparent animationType="fade" onRequestClose={() => setSelectedNotification(null)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedNotification(null)} accessibilityRole="button" accessibilityLabel="Yopish" />
+          <View style={styles.detailCard}>
+            <View style={styles.detailHeader}>
+              <View style={styles.detailIcon}><Ionicons name="megaphone-outline" size={22} color="#2D9B83" /></View>
+              <Pressable onPress={() => setSelectedNotification(null)} style={styles.detailClose} accessibilityRole="button" accessibilityLabel="Yopish">
+                <Ionicons name="close" size={22} color={colors.text} />
+              </Pressable>
+            </View>
+            <ScrollView style={styles.detailScroll} contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator>
+              <LocalizedText style={styles.detailKind}>UMUMIY BILDIRISHNOMA</LocalizedText>
+              <LocalizedText style={styles.detailTitle}>{selectedNotification?.title}</LocalizedText>
+              <LocalizedText style={styles.detailDate}>{selectedNotification ? dateLabel(selectedNotification.createdAt) : ''}</LocalizedText>
+              <LocalizedText style={styles.detailBody}>{selectedNotification?.body}</LocalizedText>
+            </ScrollView>
+            <Pressable onPress={() => setSelectedNotification(null)} style={styles.detailButton} accessibilityRole="button">
+              <LocalizedText style={styles.detailButtonText}>Yopish</LocalizedText>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
       <View style={styles.header}>
         <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Orqaga"><Ionicons name="chevron-back" size={23} color={colors.text} /></Pressable>
         <View style={{ flex: 1 }}><LocalizedText style={styles.title}>Bildirishnomalar</LocalizedText><LocalizedText style={styles.subtitle}>{unread ? `${unread} ta yangi` : 'Barcha xabarlar'}</LocalizedText></View>
@@ -111,6 +135,19 @@ function makeStyles(colors: ReturnType<typeof getCommunityTokens>['colors'], isD
     icon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }, privateIcon: { backgroundColor: 'rgba(139,107,232,0.14)' }, publicIcon: { backgroundColor: 'rgba(45,155,131,0.13)' },
     copy: { flex: 1, minWidth: 0 }, rowTop: { flexDirection: 'row', alignItems: 'center', gap: 8 }, rowTitle: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '800' }, time: { color: colors.textMuted, fontSize: 10 }, body: { color: colors.textMuted, fontSize: 12, lineHeight: 17, marginTop: 5 }, kind: { color: colors.textMuted, fontSize: 9, fontWeight: '800', letterSpacing: 0.8, marginTop: 6 },
     count: { minWidth: 23, height: 23, paddingHorizontal: 5, borderRadius: 12, backgroundColor: '#8B6BE8', alignItems: 'center', justifyContent: 'center' }, countText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
+    modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+    detailCard: { width: '100%', maxWidth: 440, maxHeight: '82%', borderRadius: 26, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 18, overflow: 'hidden' },
+    detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+    detailIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: 'rgba(45,155,131,0.13)', alignItems: 'center', justifyContent: 'center' },
+    detailClose: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+    detailScroll: { flexGrow: 0 },
+    detailContent: { paddingBottom: 16 },
+    detailKind: { color: '#2D9B83', fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 9 },
+    detailTitle: { color: colors.text, fontSize: 19, lineHeight: 26, fontWeight: '900' },
+    detailDate: { color: colors.textMuted, fontSize: 11, marginTop: 8, marginBottom: 17 },
+    detailBody: { color: colors.text, fontSize: 14, lineHeight: 23 },
+    detailButton: { minHeight: 46, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+    detailButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }, emptyIcon: { width: 68, height: 68, borderRadius: 23, backgroundColor: 'rgba(139,107,232,0.13)', alignItems: 'center', justifyContent: 'center', marginBottom: 15 }, emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '900', textAlign: 'center' }, emptyBody: { color: colors.textMuted, fontSize: 12, lineHeight: 19, textAlign: 'center', marginTop: 7, maxWidth: 270 }, error: { color: colors.textMuted, textAlign: 'center' }, retry: { color: colors.primary, fontWeight: '800', marginTop: 12 },
   });
 }
