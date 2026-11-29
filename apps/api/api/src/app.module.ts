@@ -20,6 +20,7 @@ import { AddUserZcBalance20261125230000 } from './database/migrations/AddUserZcB
 import { CreateZcTransactions20261126010000 } from './database/migrations/CreateZcTransactions';
 import { CreateUserNotifications20261126150000 } from './database/migrations/CreateUserNotifications';
 import { AddNotificationEventId20261129183000 } from './database/migrations/AddNotificationEventId20261129183000';
+import { AddNotificationData20261129200000 } from './database/migrations/AddNotificationData20261129200000';
 import { CreatePushDevices20261129090000 } from './database/migrations/CreatePushDevices20261129090000';
 import { CreateCommunitySocial20261126180000 } from './database/migrations/CreateCommunitySocial';
 import { AddCommunityClipInteractions20261127050000 } from './database/migrations/AddCommunityClipInteractions20261127050000';
@@ -88,6 +89,7 @@ import { CreateBattleQuestions20261122220000 } from './battle/database/CreateBat
         AddDirectMessageVoice20261128100000,
         AddDirectMessageIdempotency20261128130000,
         AddDirectMessageModeration20261128150000,
+        AddNotificationData20261129200000,
         CreateZcStoreItems20261126020000,
         CreateDailyTaskProgress20261126030000,
         AddZcProfileBadges20261126040000,

@@ -9,6 +9,7 @@ export class UserNotification {
   @Column({ type: 'varchar', length: 30 }) type: string;
   @Column({ type: 'varchar', length: 120 }) title: string;
   @Column({ type: 'text' }) body: string;
+  @Column({ type: 'jsonb', nullable: true }) data: Record<string, unknown> | null;
   @Column({ type: 'varchar', length: 120, nullable: true }) eventId: string | null;
   @Column({ type: 'boolean', default: false }) isRead: boolean;
   @CreateDateColumn({ type: 'timestamptz' }) createdAt: Date;
