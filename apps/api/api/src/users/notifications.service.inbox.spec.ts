@@ -28,7 +28,6 @@ describe('NotificationsService inbox metadata', () => {
       title: 'Sender', body: 'Salom', data: { screen: 'chat', senderId: 'sender-1', conversationId: 'conversation-1' },
     }, 'dm:message-1')).resolves.toEqual({ sent: true, duplicate: false });
     expect(inserted?.eventId).toBe('dm:message-1');
-    expect(typeof inserted?.data).toBe('function');
-    expect((inserted?.data as () => string)()).toBe(JSON.stringify({ screen: 'chat', senderId: 'sender-1', conversationId: 'conversation-1' }));
+    expect(inserted?.data).toEqual({ screen: 'chat', senderId: 'sender-1', conversationId: 'conversation-1' });
   });
 });
