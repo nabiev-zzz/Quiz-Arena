@@ -99,8 +99,9 @@ describe('TelegramChannelService', () => {
     expect(send).toHaveBeenCalledTimes(1);
     const firstPost = (send.mock.calls[0] as [string])[0];
     expect(firstPost).toContain('ZELQEN CORE');
-    expect(firstPost).toContain('AI Ustoz');
-    expect(firstPost).toContain('AI Ustoz bilan o‘rganishni boshlash');
+    const expectedRecommendation = getScheduledRecommendation(getTashkentThreeHourSlot(startedAt));
+    expect(firstPost).toContain(expectedRecommendation.feature);
+    expect(firstPost).toContain(expectedRecommendation.action);
     expect(firstPost).not.toMatch(/motivatsiya/i);
     expect(firstPost).toContain('\n');
     expect(firstPost).not.toContain('\\n');
