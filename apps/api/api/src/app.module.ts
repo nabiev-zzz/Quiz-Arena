@@ -15,6 +15,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { CreateUsersTable20261122173000 } from './database/migrations/CreateUsersTable';
 import { CreateAiTutorMessages20261122180000 } from './database/migrations/CreateAiTutorMessages';
 import { AddUserProfileFields20261122192000 } from './database/migrations/AddUserProfileFields';
+import { AddUserProfileBackground20261129162000 } from './database/migrations/AddUserProfileBackground';
 import { AddUserRankPoints20261124002500 } from './database/migrations/AddUserRankPoints';
 import { AddUserZcBalance20261125230000 } from './database/migrations/AddUserZcBalance';
 import { CreateZcTransactions20261126010000 } from './database/migrations/CreateZcTransactions';
@@ -120,6 +121,7 @@ import { CreateBattleQuestions20261122220000 } from './battle/database/CreateBat
         AddAiQueueEnqueuedAt20261125104000,
         AllowAdminGrantSubscriptionProvider20261126130000,
         AddCommunityClipInteractions20261127050000,
+        AddUserProfileBackground20261129162000,
       ],
       migrationsRun: process.env.AI_WORKER_PROCESS !== 'true',
       migrationsTableName: 'typeorm_migrations',
