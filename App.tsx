@@ -797,7 +797,7 @@ function AppContent() {
       edges={['top', 'left', 'right']}
     >
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      {tab !== 'battle' && tab !== 'ranking' && !(tab === 'profile' && selectedPublicUsername === '__community__') ? (
+      {tab !== 'battle' && tab !== 'ranking' && tab !== 'profile' ? (
         <>
           <WinterForestBackdrop />
           <Snowfall />
