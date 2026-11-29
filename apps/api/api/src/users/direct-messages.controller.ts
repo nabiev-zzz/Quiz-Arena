@@ -2,13 +2,14 @@ import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post,
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { DirectMessagesService } from './direct-messages.service';
 import { DirectMessagesGateway } from './direct-messages.gateway';
+import { NotificationsService } from './notifications.service';
 
 interface AuthRequest { user: { id: string } }
 
 @Controller('api/direct')
 @UseGuards(JwtAuthGuard)
 export class DirectMessagesController {
-  constructor(private readonly direct: DirectMessagesService, private readonly gateway: DirectMessagesGateway) {}
+  constructor(private readonly direct: DirectMessagesService, private readonly gateway: DirectMessagesGateway, private readonly notifications: NotificationsService) {}
 
   @Get('conversations')
   conversations(@Request() req: AuthRequest) { return this.direct.listConversations(req.user.id); }
@@ -24,7 +25,10 @@ export class DirectMessagesController {
   @Post('conversations/:id/messages')
   async send(@Request() req: AuthRequest, @Param('id') id: string, @Body() body: { content?: string; mediaKey?: string; mediaType?: string; mediaSize?: number; durationSeconds?: number; clientMessageId?: string }) {
     const result = await this.direct.sendMessage(req.user.id, id, body?.content ?? '', body);
-    if (result.created) this.gateway.notifyMessage(req.user.id, result.recipientId, result.message);
+    if (result.created) {
+      this.gateway.notifyMessage(req.user.id, result.recipientId, result.message);
+      void this.notifications.sendToUser(result.recipientId, 'directMessages', { title: `Yangi xabar: ${(result.message as { sender?: { displayName?: string } }).sender?.displayName ?? 'QUIZ ARENA'}`, body: (result.message as { content?: string }).content || 'Sizga yangi media xabar yuborildi', data: { screen: 'chat', conversationId: id, senderId: req.user.id } }).catch(() => undefined);
+    }
     return result.message;
   }
 

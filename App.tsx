@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
@@ -32,6 +33,7 @@ import { BlurView } from 'expo-blur';
 import { subjects as learningSubjects } from './src/data/subjects';
 import { getDailyTasks, claimDailyTask, type DailyTask } from './src/services/dailyTasksService';
 import { getNotifications, markNotificationRead } from './src/services/notificationsService';
+import { syncPushNotifications } from './src/services/pushNotificationsService';
 
 import LearnScreen from './src/screens/LearnScreen';
 import DailyTasksScreen from './src/screens/DailyTasksScreen';
@@ -72,6 +74,8 @@ import AnimatedSplash from './src/components/AnimatedSplash';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
+Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true }) });
+
 import type { Subject, Topic } from './src/types';
 
 type Tab = 'home' | 'learn' | 'battle' | 'ranking' | 'profile' | 'tutor';
@@ -100,10 +104,19 @@ function AppContent() {
     verifyTelegramRegistration,
     completeTelegramRegistration,
   } = useAuth();
-  const { theme, language, ready } = useAppSettings();
+  const { theme, language, ready, notifications } = useAppSettings();
   const insets = useSafeAreaInsets();
   const { tokens, isLiquidGlass } = useTheme();
   const otaCheckStarted = useRef(false);
+
+  useEffect(() => {
+    if (loading || !user) return;
+    let active = true;
+    void syncPushNotifications(notifications).catch((error) => {
+      if (active && __DEV__) console.warn('Push notification setup failed:', error);
+    });
+    return () => { active = false; };
+  }, [user?.id, loading, notifications]);
 
   useEffect(() => {
     if (!ready || otaCheckStarted.current || !Updates.isEnabled) return;
@@ -213,6 +226,28 @@ function AppContent() {
   const [directMessageTargetId, setDirectMessageTargetId] = useState<string | null>(null);
   const [directMessageReturnTo, setDirectMessageReturnTo] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data as { screen?: string; senderId?: string };
+      if (data.screen === 'battle') {
+        setSelectedPublicUsername(null);
+        setTab('battle');
+      } else if (data.screen === 'daily-tasks') {
+        setTab('home');
+        setShowDailyTasks(true);
+      } else if (data.screen === 'chat') {
+        setDirectMessageTargetId(typeof data.senderId === 'string' ? data.senderId : null);
+        setDirectMessageReturnTo('__community__');
+        setSelectedPublicUsername('__community_messages__');
+        setTab('profile');
+      } else if (data.screen === 'community') {
+        setSelectedPublicUsername('__community__');
+        setTab('profile');
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 
   useEffect(() => {
     if (tab !== 'home' || !user) return;

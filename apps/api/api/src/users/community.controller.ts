@@ -2,12 +2,13 @@ import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query, Reques
 import { JwtService } from '@nestjs/jwt';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CommunityService } from './community.service';
+import { NotificationsService } from './notifications.service';
 interface AuthRequest { user: { id: string }; body?: Buffer }
 
 @Controller('api/community')
 @UseGuards(JwtAuthGuard)
 export class CommunityController {
-  constructor(private readonly community: CommunityService, private readonly jwt: JwtService) {}
+  constructor(private readonly community: CommunityService, private readonly jwt: JwtService, private readonly notifications: NotificationsService) {}
   @Post('media/upload-key')
   uploadKey(@Request() request: AuthRequest, @Body() body: { contentType?: string }) { return this.community.createUploadFileName(request.user.id, body?.contentType ?? ''); }
   @Post('media/verify')
@@ -27,8 +28,10 @@ export class CommunityController {
     return { url: `/api/community/media/playback/${token}`, mediaType: 'video/mp4' };
   }
   @Post('clips')
-  createClip(@Request() request: AuthRequest, @Body() body: { content?: string; mediaKey?: string; mediaType?: string; subject?: string }) {
-    return this.community.createClip(request.user.id, body?.content ?? '', body?.mediaKey ?? '', body?.mediaType ?? '', body?.subject);
+  async createClip(@Request() request: AuthRequest, @Body() body: { content?: string; mediaKey?: string; mediaType?: string; subject?: string }) {
+    const clip = await this.community.createClip(request.user.id, body?.content ?? '', body?.mediaKey ?? '', body?.mediaType ?? '', body?.subject);
+    void this.notifications.notifyFollowers(request.user.id, { title: 'Yangi video joylandi 🎬', body: body?.subject?.trim() || 'Siz kuzatayotgan foydalanuvchi yangi video joyladi', data: { screen: 'community', postId: (clip as { id?: string }).id } }).catch(() => undefined);
+    return clip;
   }
   @Post('clips/:id/save')
   saveClip(@Request() request: AuthRequest, @Param('id') id: string) { return this.community.saveClip(request.user.id, id); }

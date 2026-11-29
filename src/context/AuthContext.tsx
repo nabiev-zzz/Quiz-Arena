@@ -29,6 +29,7 @@ import {
   saveToken,
   resetPasswordWithEmail,
 } from '../services/authService';
+import { removePushDevice } from '../services/pushNotificationsService';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -178,6 +179,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    await removePushDevice();
     await removeToken();
     setUser(null);
   };

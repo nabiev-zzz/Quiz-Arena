@@ -53,7 +53,8 @@
           "microphonePermission": "Allow ZELQEN CORE to access your microphone for voice messages."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-notifications"
     ],
     "extra": {
       "eas": {
