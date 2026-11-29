@@ -104,11 +104,11 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   async sendToUser(userId: string, category: PushCategory, payload: PushPayload, eventId?: string) {
     if (eventId) {
       const inserted = await this.notifications.createQueryBuilder().insert().into(UserNotification)
-        .values({ userId, type: category, title: payload.title, body: payload.body, data: payload.data ? () => JSON.stringify(payload.data) : null, eventId, isRead: false })
+        .values({ userId, type: category, title: payload.title, body: payload.body, data: (payload.data ?? null) as never, eventId, isRead: false })
         .orIgnore().returning(['id']).execute();
       if (!(inserted.raw as Array<{ id: string }>).length) return { sent: false, duplicate: true };
     } else {
-      await this.notifications.save(this.notifications.create({ userId, type: category, title: payload.title, body: payload.body, data: payload.data ?? null }));
+      await this.notifications.save(this.notifications.create({ userId, type: category, title: payload.title, body: payload.body, data: (payload.data ?? null) as never }));
     }
     await this.sendPushToUser(userId, category, payload);
     return { sent: true, duplicate: false };
@@ -129,7 +129,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       type: 'content',
       title: payload.title,
       body: payload.body,
-      data: payload.data ? () => JSON.stringify(payload.data) : null,
+      data: (payload.data ?? null) as never,
       eventId: eventId ?? null,
       isRead: false,
     }));
@@ -150,7 +150,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     if (!userIds.length) return;
     const preference = category === 'directMessages' ? 'directMessagesEnabled' : category === 'tasks' ? 'tasksEnabled' : category === 'content' ? 'contentEnabled' : 'battleEnabled';
     const devices = await this.devices.find({ where: { userId: In(userIds), enabled: true, [preference]: true } });
-    await this.notifications.insert(userIds.map((userId) => ({ userId, type: category, title: payload.title, body: payload.body, data: payload.data ? () => JSON.stringify(payload.data) : null, isRead: false })));
+    await this.notifications.insert(userIds.map((userId) => ({ userId, type: category, title: payload.title, body: payload.body, data: (payload.data ?? null) as never, isRead: false })));
     await this.sendToDevices(devices, payload);
   }
 
