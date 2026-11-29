@@ -308,6 +308,9 @@ function ReelVideoPlayer({ clipId, player, active, preload, muted, paused, regis
       loadingClipRef.current = false;
     }
   }, [active, clipId, player, posterOpacity, videoOpacity]);
+  useEffect(() => {
+    player.bufferOptions = { preferredForwardBufferDuration: active ? 8 : 3, minBufferForPlayback: 0.5 };
+  }, [active, player]);
   // Resolve the next clip while paused. The same player remains ready when the user swipes.
   useEffect(() => {
     if (active || preload) {
