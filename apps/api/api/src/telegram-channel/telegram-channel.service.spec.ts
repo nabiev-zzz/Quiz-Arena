@@ -10,6 +10,7 @@ describe('TelegramChannelService', () => {
     if (service) await service.onModuleDestroy();
     global.fetch = originalFetch;
     jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
   it('uses three-hour slots aligned to Tashkent local time', () => {
@@ -47,6 +48,57 @@ describe('TelegramChannelService', () => {
     expect(payload.text).toContain('Yangilik &lt;1&gt;');
     expect(payload.text).toContain('Yangi &amp; foydali');
     expect(payload.reply_markup.inline_keyboard[0][0].url).toBe('https://example.test/app/');
+  });
+
+  it('waits three full hours after each successful channel post', async () => {
+    jest.useFakeTimers();
+    const startedAt = Date.parse('2026-11-29T08:00:00.000Z');
+    jest.setSystemTime(startedAt);
+    const values = new Map<string, { value: string; expiresAt: number }>();
+    const fakeRedis = {
+      status: 'ready',
+      on: () => undefined,
+      set: async (key: string, value: string, _mode: string, ttl: number, nx?: string) => {
+        const current = values.get(key);
+        if (nx === 'NX' && current && current.expiresAt > Date.now()) return null;
+        values.set(key, { value, expiresAt: Date.now() + ttl * 1000 });
+        return 'OK';
+      },
+      get: async (key: string) => values.get(key)?.value,
+      ttl: async (key: string) => {
+        const current = values.get(key);
+        return current && current.expiresAt > Date.now()
+          ? Math.floor((current.expiresAt - Date.now()) / 1000)
+          : -2;
+      },
+      eval: async (_script: string, _keys: number, key: string, token: string) => {
+        if (values.get(key)?.value === token) values.delete(key);
+        return 1;
+      },
+      quit: async () => 'OK',
+      disconnect: () => undefined,
+    };
+    const config = {
+      TELEGRAM_CHANNEL_BOT_TOKEN: 'test-token',
+      VALKEY_HOST: '127.0.0.1',
+    };
+    service = new TelegramChannelService({ get: (key: string) => config[key as keyof typeof config] } as unknown as ConfigService);
+    Object.defineProperty(service, 'redis', { value: fakeRedis });
+    (service as unknown as { enabled: boolean }).enabled = true;
+    const send = jest.fn().mockResolvedValue(true);
+    (service as unknown as { sendMessage: (message: string) => Promise<boolean> }).sendMessage = send;
+    const publish = (service as unknown as { publishScheduledMotivation: () => Promise<void> }).publishScheduledMotivation;
+
+    await publish.call(service);
+    expect(send).toHaveBeenCalledTimes(1);
+
+    jest.setSystemTime(startedAt + 2 * 60 * 60 * 1000 + 59 * 60 * 1000);
+    await publish.call(service);
+    expect(send).toHaveBeenCalledTimes(1);
+
+    jest.setSystemTime(startedAt + 3 * 60 * 60 * 1000);
+    await publish.call(service);
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('does not attempt a Telegram request when the channel token is absent', async () => {
