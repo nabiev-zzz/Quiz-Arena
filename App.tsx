@@ -9,10 +9,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
+import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Image,
   Modal,
   StyleSheet,
@@ -224,6 +226,35 @@ function AppContent() {
   const [directMessageTargetId, setDirectMessageTargetId] = useState<string | null>(null);
   const [directMessageReturnTo, setDirectMessageReturnTo] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showTelegramWelcome, setShowTelegramWelcome] = useState(false);
+
+  useEffect(() => {
+    if (!ready || loading || !user) return;
+    let active = true;
+    void (async () => {
+      try {
+        const alreadyShown = await SecureStore.getItemAsync('zelqen_telegram_welcome_seen_v1');
+        if (!active || alreadyShown === '1') return;
+        await SecureStore.setItemAsync('zelqen_telegram_welcome_seen_v1', '1');
+        if (active) setShowTelegramWelcome(true);
+      } catch {
+        if (active) setShowTelegramWelcome(true);
+      }
+    })();
+    return () => { active = false; };
+  }, [ready, loading, user?.id]);
+
+  const openTelegramChannel = () => {
+    setShowTelegramWelcome(false);
+    void Linking.openURL('https://t.me/zelqencore').catch(() => {
+      Alert.alert(
+        language === 'ru' ? 'Telegram' : language === 'en' ? 'Telegram' : 'Telegram',
+        language === 'ru' ? 'Не удалось открыть Telegram. Найдите канал @zelqencore.' : language === 'en' ? 'Could not open Telegram. Search for @zelqencore.' : 'Telegram ochilmadi. @zelqencore kanalini qidiring.',
+      );
+    });
+  };
+
+  const dismissTelegramWelcome = () => setShowTelegramWelcome(false);
 
   useEffect(() => {
     let active = true;
@@ -385,6 +416,19 @@ function AppContent() {
             <Ionicons name="person-outline" size={19} color={textColor} />
           </Pressable>
         </View>
+
+        {normalizedQuery.length === 0 && (
+          <Pressable
+            style={[styles.telegramHomeButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(35,105,170,0.20)' : 'rgba(45,145,220,0.10)') : isDark ? 'rgba(45,145,220,0.16)' : 'rgba(45,145,220,0.08)', borderColor: isDark ? 'rgba(85,170,235,0.28)' : 'rgba(45,145,220,0.18)' }]}
+            onPress={openTelegramChannel}
+            accessibilityRole="button"
+            accessibilityLabel={language === 'ru' ? 'Открыть Telegram канал' : language === 'en' ? 'Open Telegram channel' : 'Telegram kanalini ochish'}
+          >
+            <Ionicons name="paper-plane" size={13} color="#2996D6" />
+            <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
+            <Ionicons name="open-outline" size={12} color="#2996D6" />
+          </Pressable>
+        )}
 
         <View style={[styles.homeSearch, { borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor, backgroundColor: isLiquidGlass ? (isDark ? 'rgba(18,31,49,0.54)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}>
           <Ionicons name="search-outline" size={19} color={mutedColor} />
@@ -724,6 +768,34 @@ function AppContent() {
       {!(tab === 'profile' && selectedPublicUsername === '__community__') && <Snowfall />}
 
       <Modal
+        visible={showTelegramWelcome}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={dismissTelegramWelcome}
+      >
+        <View style={styles.telegramWelcomeOverlay}>
+          <Pressable style={styles.telegramWelcomeBackdrop} onPress={dismissTelegramWelcome} accessibilityRole="button" accessibilityLabel={language === 'ru' ? 'Закрыть' : language === 'en' ? 'Close' : 'Yopish'} />
+          <View style={[styles.telegramWelcomeCard, { backgroundColor: isDark ? '#17243A' : '#FFFFFF', borderColor: isDark ? 'rgba(190,210,245,0.22)' : 'rgba(125,145,190,0.18)' }]}>
+            <View style={styles.telegramWelcomeIcon}><Ionicons name="paper-plane" size={27} color="#FFFFFF" /></View>
+            <LocalizedText style={[styles.telegramWelcomeTitle, { color: textColor }]}>
+              {language === 'ru' ? 'Присоединяйтесь к Telegram!' : language === 'en' ? 'Join us on Telegram!' : 'Telegram kanalimizga qo‘shiling!'}
+            </LocalizedText>
+            <LocalizedText style={[styles.telegramWelcomeBody, { color: mutedColor }]}>
+              {language === 'ru' ? 'Получайте полезные советы, новости и важные обновления ZELQEN CORE.' : language === 'en' ? 'Get useful tips, news and important ZELQEN CORE updates.' : 'Foydali maslahatlar, yangiliklar va ZELQEN CORE yangilanishlarini birinchilardan bo‘lib oling.'}
+            </LocalizedText>
+            <Pressable style={styles.telegramWelcomeButton} onPress={openTelegramChannel} accessibilityRole="button">
+              <Ionicons name="paper-plane" size={17} color="#FFFFFF" />
+              <LocalizedText style={styles.telegramWelcomeButtonText}>{language === 'ru' ? 'Подписаться в Telegram' : language === 'en' ? 'Join Telegram' : 'Telegramga qo‘shilish'}</LocalizedText>
+            </Pressable>
+            <Pressable style={styles.telegramWelcomeLater} onPress={dismissTelegramWelcome} accessibilityRole="button">
+              <LocalizedText style={[styles.telegramWelcomeLaterText, { color: mutedColor }]}>{language === 'ru' ? 'Позже' : language === 'en' ? 'Maybe later' : 'Keyinroq'}</LocalizedText>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
         visible={showNavigationDrawer}
         transparent
         animationType="slide"
@@ -1034,6 +1106,18 @@ const styles = StyleSheet.create({
   drawerCompactItem: { minHeight: 45, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 4 },
   drawerCompactTitle: { flex: 1, fontSize: 11, fontWeight: '700' },
   drawerFooter: { fontSize: 9, textAlign: 'center', paddingVertical: 8 },
+  telegramWelcomeOverlay: { flex: 1, backgroundColor: 'rgba(4,10,22,0.62)', alignItems: 'center', justifyContent: 'center', padding: 26 },
+  telegramWelcomeBackdrop: { ...StyleSheet.absoluteFill },
+  telegramWelcomeCard: { width: '100%', maxWidth: 360, borderRadius: 28, borderWidth: 1, paddingHorizontal: 24, paddingTop: 27, paddingBottom: 18, alignItems: 'center', shadowColor: '#000000', shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 14 },
+  telegramWelcomeIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: '#2996D6', alignItems: 'center', justifyContent: 'center', marginBottom: 17 },
+  telegramWelcomeTitle: { fontSize: 20, lineHeight: 27, fontWeight: '900', textAlign: 'center' },
+  telegramWelcomeBody: { fontSize: 13, lineHeight: 20, textAlign: 'center', marginTop: 9, marginBottom: 21 },
+  telegramWelcomeButton: { minHeight: 48, width: '100%', borderRadius: 15, backgroundColor: '#229ED9', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  telegramWelcomeButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  telegramWelcomeLater: { paddingHorizontal: 18, paddingVertical: 12, marginTop: 3 },
+  telegramWelcomeLaterText: { fontSize: 12, fontWeight: '700' },
+  telegramHomeButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, marginTop: -7, marginBottom: 13 },
+  telegramHomeButtonText: { color: '#2996D6', fontSize: 10, fontWeight: '800' },
   homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 19 },
   homeBrand: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 },
   homeBrandIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#9463D5', alignItems: 'center', justifyContent: 'center' },
