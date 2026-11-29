@@ -30,6 +30,7 @@ export interface UpdateProfileInput {
   avatarUrl?: string | null;
   avatarDecoration?: string | null;
   profileFrame?: string | null;
+  profileBackground?: string | null;
   profileBadge?: string | null;
 }
 
@@ -79,6 +80,7 @@ export class AuthService {
       avatarUrl: user.avatarUrl,
       bio: user.bio,
       profileFrame: user.profileFrame,
+      profileBackground: user.profileBackground,
       avatarDecoration: user.avatarDecoration,
       profileBadge: user.profileBadge,
       createdAt: user.createdAt,
@@ -98,7 +100,7 @@ export class AuthService {
     if (!user || user.status !== 'active') {
       throw new UnauthorizedException('Foydalanuvchi topilmadi');
     }
-    const originalProfile = { displayName: user.displayName, username: user.username, bio: user.bio, avatarUrl: user.avatarUrl, avatarDecoration: user.avatarDecoration, profileFrame: user.profileFrame, profileBadge: user.profileBadge };
+    const originalProfile = { displayName: user.displayName, username: user.username, bio: user.bio, avatarUrl: user.avatarUrl, avatarDecoration: user.avatarDecoration, profileFrame: user.profileFrame, profileBackground: user.profileBackground, profileBadge: user.profileBadge };
 
     if (input.displayName !== undefined) {
       const displayName = input.displayName.trim();
@@ -142,6 +144,7 @@ export class AuthService {
       }
       user.profileFrame = input.profileFrame;
     }
+    if (input.profileBackground !== undefined) user.profileBackground = input.profileBackground;
     if (input.profileBadge !== undefined && input.profileBadge !== user.profileBadge) {
       if (input.profileBadge !== null) {
         const owned = await this.zcStoreItems.exists({ where: { userId, kind: 'badge', itemId: `badge_${input.profileBadge}` } });

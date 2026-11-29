@@ -68,6 +68,9 @@ export class User {
   @Column({ type: 'varchar', length: 50, nullable: true })
   profileFrame: string | null;
 
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  profileBackground: string | null;
+
   @Column({ type: 'varchar', length: 50, nullable: true })
   avatarDecoration: string | null;
 

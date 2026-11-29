@@ -2,7 +2,7 @@ import { API_BASE_URL, apiFetch, getToken, type AuthUser } from './authService';
 
 export interface PublicUser extends Pick<AuthUser,
   'id' | 'displayName' | 'username' | 'avatarUrl' | 'bio' | 'xp' |
-  'level' | 'rankPoints' | 'rankTier' | 'profileFrame' | 'avatarDecoration' | 'profileBadge' | 'createdAt'> {
+  'level' | 'rankPoints' | 'rankTier' | 'profileFrame' | 'profileBackground' | 'avatarDecoration' | 'profileBadge' | 'createdAt'> {
   followersCount: number;
   followingCount?: number;
   isFollowing?: boolean;
