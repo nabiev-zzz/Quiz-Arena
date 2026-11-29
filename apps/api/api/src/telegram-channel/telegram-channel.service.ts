@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
 const SENT_TTL_SECONDS = 4 * 60 * 60;
+const NEXT_DUE_TTL_SECONDS = 30 * 24 * 60 * 60;
 const LOCK_TTL_SECONDS = 45;
 
 const MOTIVATIONAL_MESSAGES = [
@@ -113,16 +114,47 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
   private async publishScheduledMotivation(): Promise<void> {
     if (!this.enabled || this.busy || this.redis.status !== 'ready') return;
     this.busy = true;
-    const slot = getTashkentThreeHourSlot();
-    const lockKey = `${this.prefix}:lock:${slot}`;
-    const sentKey = `${this.prefix}:sent:${slot}`;
+    const lockKey = `${this.prefix}:motivation-lock`;
+    const nextDueKey = `${this.prefix}:motivation-next-due`;
     const lockToken = randomUUID();
     let ownsLock = false;
     try {
       const lock = await this.redis.set(lockKey, lockToken, 'EX', LOCK_TTL_SECONDS, 'NX');
       if (lock !== 'OK') return;
       ownsLock = true;
-      if (await this.redis.exists(sentKey)) return;
+
+      const now = Date.now();
+      const storedDue = Number(await this.redis.get(nextDueKey));
+      let nextDue = Number.isFinite(storedDue) && storedDue > 0 ? storedDue : 0;
+
+      // Recover the previous send time from the sent-key TTL when upgrading from
+      // the original slot-based scheduler, so a deployment does not cause an
+      // early second post.
+      if (!nextDue) {
+        const currentSlot = getTashkentThreeHourSlot(now);
+        for (const previousSlot of [currentSlot, currentSlot - 1]) {
+          const ttl = await this.redis.ttl(`${this.prefix}:sent:${previousSlot}`);
+          if (ttl > 0) {
+            const sentAt = now - (SENT_TTL_SECONDS - ttl) * 1000;
+            nextDue = sentAt + THREE_HOURS_MS;
+            break;
+          }
+        }
+        if (!nextDue) nextDue = now;
+        await this.redis.set(nextDueKey, String(nextDue), 'EX', NEXT_DUE_TTL_SECONDS);
+      }
+
+      if (now < nextDue) return;
+
+      const slot = getTashkentThreeHourSlot(now);
+      const sentKey = `${this.prefix}:sent:${slot}`;
+      const sentTtl = await this.redis.ttl(sentKey);
+      if (sentTtl > 0) {
+        const sentAt = now - (SENT_TTL_SECONDS - sentTtl) * 1000;
+        await this.redis.set(nextDueKey, String(sentAt + THREE_HOURS_MS), 'EX', NEXT_DUE_TTL_SECONDS);
+        return;
+      }
+
       const text = [
         '🌱 <b>ZELQEN CORE’dan motivatsiya</b>',
         '',
@@ -134,8 +166,10 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
         'Do‘stlaringizga ham ulashing — birga o‘rganamiz! 💜',
       ].join('\n');
       if (await this.sendMessage(text)) {
-        await this.redis.set(sentKey, '1', 'EX', SENT_TTL_SECONDS);
-        this.logger.log(`ZELQEN CORE Telegram motivatsion posti yuborildi (slot ${slot}).`);
+        const sentAt = Date.now();
+        await this.redis.set(sentKey, String(sentAt), 'EX', SENT_TTL_SECONDS);
+        await this.redis.set(nextDueKey, String(sentAt + THREE_HOURS_MS), 'EX', NEXT_DUE_TTL_SECONDS);
+        this.logger.log(`ZELQEN CORE Telegram motivatsion posti yuborildi (slot ${slot}); keyingisi 3 soatdan keyin.`);
       }
     } catch (error) {
       this.logger.warn(`Telegram motivatsion posti yuborilmadi: ${error instanceof Error ? error.message : 'noma’lum xato'}`);
