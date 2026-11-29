@@ -2,6 +2,7 @@ import React from 'react';
 import { BlurView } from 'expo-blur';
 import {
   StyleProp,
+  Platform,
   StyleSheet,
   View,
   ViewStyle,
@@ -42,7 +43,7 @@ export default function GlassSurface({
         style,
       ]}
     >
-      {isLiquidGlass ? (
+      {isLiquidGlass && Platform.OS !== 'android' ? (
         <BlurView
           pointerEvents="none"
           intensity={intensity ?? 58}
