@@ -483,6 +483,74 @@ export default function AiTutorScreen({
 
 type TutorColors = ReturnType<typeof useTheme>['tokens']['colors'];
 
+function normalizeTutorMath(value: string): string {
+  return value
+    .replace(/\\begin\{(?:aligned|align\*?|array|gathered)\}/g, '')
+    .replace(/\\end\{(?:aligned|align\*?|array|gathered)\}/g, '')
+    .replace(/\\(?:\[|\]|\(|\))/g, '')
+    .replace(/\\\\/g, ' ')
+    .replace(/^\s*&\s*/gm, '')
+    .replace(/\\(?:left|right)\b/g, '')
+    .replace(/\\(?:displaystyle|textstyle)\b/g, '')
+    .replace(/\\(?:,|;|:|!|quad|qquad)/g, " ")
+    .replace(/\\cdot\b/g, ' × ')
+    .replace(/\\times\b/g, ' × ')
+    .replace(/\\div\b/g, ' ÷ ')
+    .replace(/\\pm\b/g, ' ± ')
+    .replace(/\\leq?\b/g, ' ≤ ')
+    .replace(/\\geq?\b/g, ' ≥ ')
+    .replace(/\\neq\b/g, ' ≠ ')
+    .replace(/\\infty\b/g, '∞')
+    .replace(/\\sqrt\s*\{([^{}]+)\}/g, '√($1)')
+    .replace(/\\boxed\s*\{([^{}]+)\}/g, '$1')
+    .replace(/\\(?:d?frac)\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '($1)/($2)')
+    .replace(/\\text\s*\{([^{}]*)\}/g, '$1')
+    .replace(/\\mathrm\s*\{([^{}]*)\}/g, '$1')
+    .replace(/\\[{}]/g, (match) => match.endsWith('{') ? '{' : '}')
+    .replace(/\$\$?|\\\[|\\\]|\\\(|\\\)/g, '')
+    .replace(/\\[a-zA-Z]+/g, '')
+    .replace(/[{}]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+function tutorDisplayLines(content: string): string[] {
+  const source = content
+    .replace(/\r/g, '')
+    .replace(/```[a-zA-Z0-9_-]*\n?/g, '')
+    .replace(/```/g, '')
+    .split('\n');
+  const output: string[] = [];
+
+  for (let index = 0; index < source.length; index += 1) {
+    const raw = source[index].trim();
+    if (!raw) { output.push(''); continue; }
+
+    // Convert Markdown tables into readable mobile-friendly lines.
+    if (raw.includes('|') && /^\|?\s*:?-{2,}/.test(source[index + 1]?.trim() ?? '')) {
+      const cells = (line: string) => line.replace(/^\s*\|?|\|?\s*$/g, '').split('|').map((cell) => cell.trim()).filter(Boolean);
+      const headers = cells(raw);
+      index += 2;
+      while (index < source.length && source[index].includes('|')) {
+        const values = cells(source[index]);
+        const parts = headers.map((header, cellIndex) => values[cellIndex] ? `${header}: ${values[cellIndex]}` : '').filter(Boolean);
+        if (parts.length) output.push(`• ${parts.join('  ·  ')}`);
+        index += 1;
+      }
+      index -= 1;
+      continue;
+    }
+
+    const clean = normalizeTutorMath(raw)
+      .replace(/^\|+|\|+$/g, '')
+      .replace(/\s*\|\s*/g, ' — ')
+      .trim();
+    if (/^[-*_]{3,}$/.test(clean)) continue;
+    if (clean) output.push(clean);
+  }
+  return output;
+}
+
 function TutorFormattedMessage({
   content,
   colors,
@@ -490,7 +558,7 @@ function TutorFormattedMessage({
   content: string;
   colors: TutorColors;
 }) {
-  const lines = content.replace(/\r/g, '').split('\n');
+  const lines = tutorDisplayLines(content);
   const inline = (value: string, keyPrefix: string) => {
     const pieces = value.split(/(\*\*[^*]+\*\*)/g);
     return pieces.map((piece, index) =>
@@ -499,7 +567,7 @@ function TutorFormattedMessage({
           {piece.slice(2, -2)}
         </NativeText>
       ) : (
-        <NativeText key={keyPrefix + index}>{piece}</NativeText>
+        <NativeText key={keyPrefix + index}>{piece.replace(/\*([^*]+)\*/g, '$1')}</NativeText>
       ),
     );
   };
@@ -509,77 +577,33 @@ function TutorFormattedMessage({
       {lines.map((rawLine, index) => {
         const line = rawLine.trim();
         if (!line) return <View key={index} style={{ height: 2 }} />;
-        if (/^[-*_]{3,}$/.test(line)) {
-          return <View key={index} style={{ height: 1, backgroundColor: colors.border, marginVertical: 4 }} />;
-        }
         const heading = line.match(/^(#{1,3})\s+(.+)$/);
         if (heading) {
           return (
-            <NativeText
-              key={index}
-              style={{
-                color: colors.text,
-                fontSize: heading[1].length === 1 ? 17 : 15,
-                lineHeight: 22,
-                fontWeight: '900',
-                marginTop: index === 0 ? 0 : 5,
-              }}
-            >
+            <NativeText key={index} style={{ color: colors.text, fontSize: heading[1].length === 1 ? 17 : 15, lineHeight: 22, fontWeight: '900', marginTop: index === 0 ? 0 : 5 }}>
               {inline(heading[2], 'h' + index)}
             </NativeText>
           );
         }
-        const metric = line.match(/^(?:[-•]\s*)?\*\*(.+?)\*\*\s*:\s*(.+)$/);
-        if (metric) {
-          return (
-            <View
-              key={index}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                paddingVertical: 8,
-                paddingHorizontal: 10,
-                borderRadius: 10,
-                backgroundColor: colors.background,
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              <NativeText style={{ color: colors.textSecondary, fontSize: 13, flex: 1 }}>
-                {metric[1]}
-              </NativeText>
-              <NativeText style={{ color: colors.primary, fontSize: 14, fontWeight: '900', textAlign: 'right' }}>
-                {inline(metric[2], 'v' + index)}
-              </NativeText>
-            </View>
-          );
-        }
-        const bullet = line.match(/^[-•]\s+(.+)$/);
+        const bullet = line.match(/^[-•*]\s+(.+)$/);
         if (bullet) {
           return (
             <View key={index} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-              <NativeText style={{ color: colors.primary, fontSize: 16, lineHeight: 22 }}>•</NativeText>
-              <NativeText style={{ color: colors.text, fontSize: 14, lineHeight: 21, flex: 1 }}>
-                {inline(bullet[1], 'b' + index)}
-              </NativeText>
+              <NativeText style={{ color: colors.primary, fontSize: 15, lineHeight: 22 }}>•</NativeText>
+              <NativeText style={{ color: colors.text, fontSize: 14, lineHeight: 21, flex: 1 }}>{inline(bullet[1], 'b' + index)}</NativeText>
             </View>
           );
         }
-        const numbered = line.match(/^\d+[.)]\s+(.+)$/);
+        const numbered = line.match(/^(\d+)[.)]\s+(.+)$/);
         if (numbered) {
           return (
-            <NativeText key={index} style={{ color: colors.text, fontSize: 14, lineHeight: 21 }}>
-              {inline(line, 'n' + index)}
-            </NativeText>
+            <View key={index} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 7 }}>
+              <NativeText style={{ color: colors.primary, fontSize: 14, lineHeight: 21, fontWeight: '800' }}>{numbered[1]}.</NativeText>
+              <NativeText style={{ color: colors.text, fontSize: 14, lineHeight: 21, flex: 1 }}>{inline(numbered[2], 'n' + index)}</NativeText>
+            </View>
           );
         }
-        return (
-          <NativeText key={index} style={{ color: colors.text, fontSize: 14, lineHeight: 21 }}>
-            {inline(line, 'p' + index)}
-          </NativeText>
-        );
+        return <NativeText key={index} style={{ color: colors.text, fontSize: 14, lineHeight: 21 }}>{inline(line, 'p' + index)}</NativeText>;
       })}
     </View>
   );
