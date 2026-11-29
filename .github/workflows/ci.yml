@@ -85,6 +85,7 @@ jobs:
           API_URL: ${{ vars.ZELQEN_API_URL }}
           RELEASE_SHA: ${{ github.sha }}
           RELEASE_BEFORE: ${{ github.event.before }}
+          RELEASE_MESSAGE: ${{ github.event.head_commit.message }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$RELEASE_TOKEN" ]; then
@@ -96,6 +97,46 @@ jobs:
           const sha = process.env.RELEASE_SHA;
           const before = process.env.RELEASE_BEFORE;
           const githubToken = process.env.GITHUB_TOKEN;
+          const releaseMessage = process.env.RELEASE_MESSAGE || '';
+
+          const productIntroduction = [
+            '💜 𝗭𝗘𝗟𝗤𝗘𝗡 𝗖𝗢𝗥𝗘 — 𝗕𝗜𝗟𝗜𝗠, 𝗥𝗔𝗤𝗢𝗕𝗔𝗧 𝗩𝗔 𝗥𝗜𝗩𝗢𝗝𝗟𝗔𝗡𝗜𝗦𝗛 𝗕𝗜𝗥 𝗝𝗢𝗬𝗗𝗔!',
+            '',
+            '📚 Bilim olishni tartibli davom ettirish, o‘z bilimingizni sinash va do‘stlaringiz bilan bellashish uchun qulay platforma!',
+            '',
+            '❓ 𝗤𝗔𝗡𝗗𝗔𝗬 𝗠𝗨𝗔𝗠𝗠𝗢𝗟𝗔𝗥𝗡𝗜 𝗛𝗔𝗟 𝗤𝗜𝗟𝗔𝗗𝗜?',
+            '• Qaysi mavzuni o‘rganishni bilmay qolish — fanlar va mavzular bo‘yicha o‘quv bo‘limi yordam beradi.',
+            '• O‘rganganlaringiz yodingizda qolmayotgani — testlar va Smart Practice bilimni mustahkamlashga, xatolar ustida ishlashga yordam beradi.',
+            '• Savollarga javob topishda qiynalish — AI Ustoz tushuntirish va yo‘l-yo‘riq beradi.',
+            '• O‘z bilimingiz darajasini bilmaslik — natijalar, reyting va bellashuvlar o‘sishingizni kuzatishga yordam beradi.',
+            '• O‘qishga yolg‘iz motivatsiya topish qiyinligi — do‘stlar, hamjamiyat va jonli bellashuvlar sizni faol bo‘lishga undaydi.',
+            '',
+            '🚀 𝗜𝗟𝗢𝗩𝗔𝗗𝗔 𝗡𝗜𝗠𝗔𝗟𝗔𝗥 𝗕𝗢𝗥?',
+            '📖 Fanlar va mavzular bo‘yicha darslar, o‘quv rejalari va kundalik vazifalar.',
+            '🧠 AI Ustoz — savollaringizga yordam, mavzularni tushunish va bilimni rivojlantirish.',
+            '📝 Testlar va Smart Practice — bilimni tekshirish, xatolarni qayta mashq qilish.',
+            '📄 Hujjatdan test yaratish — materiallaringiz asosida savollar tayyorlash.',
+            '⚡ Battle — boshqa foydalanuvchilar bilan bilim bellashuvi.',
+            '🏆 Reyting va natijalar — yutuqlar, rivojlanish va o‘z o‘rningizni kuzatish.',
+            '👥 Hamjamiyat — bilimdonlarni topish, kuzatish va do‘stlar bilan muloqot.',
+            '💬 Shaxsiy yozishmalar — foydalanuvchilar bilan bevosita suhbat.',
+            '👤 Shaxsiy profil — avatar, ma’lumotlar, yutuqlar va hisobingizni boshqarish.',
+            '🎨 Do‘kon va bezaklar — profilingizni o‘z uslubingizda bezash.',
+            '🔔 Bildirishnomalar — muhim voqealar va yangiliklardan xabardor bo‘lish.',
+            '',
+            '🌱 𝗞𝗜𝗠𝗟𝗔𝗥 𝗨𝗖𝗛𝗨𝗡?',
+            'Maktab o‘quvchilari, talabalar, bilimini muntazam oshirmoqchi bo‘lganlar va do‘stlari bilan sog‘lom raqobatni yoqtiradigan barcha uchun.',
+            '',
+            '🌐 𝗥𝗔𝗦𝗠𝗜𝗬 𝗦𝗔𝗬𝗧 𝗩𝗔 𝗜𝗟𝗢𝗩𝗔',
+            '🔎 Taqdimot sayti: https://quiz-arena-website-production.up.railway.app/',
+            '📲 Ilovani ochish: https://quiz-arena-website-production.up.railway.app/app/',
+            '',
+            '🤝 Do‘stlaringizga ham ulashing! Birga o‘rganing, birga bellashing va birga yuksaling.',
+            '',
+            '💪 Unutmang: bugun o‘rgangan bitta yangi bilimingiz ertangi katta muvaffaqiyatingizning boshlanishi bo‘lishi mumkin. O‘z ustingizda ishlashni bugundan boshlang — sizning imkoniyatingiz o‘zingiz o‘ylagandan ham keng!',
+            '',
+            '💜 ZELQEN CORE — bilim sari har bir qadamingizda!'
+          ].join('\\n');
 
           const featureLabels = [
             [/apps\/api\/api\/src\/battle\//i, '🏆 Bellashuvlar va reyting tizimi yaxshilandi'],
@@ -135,7 +176,8 @@ jobs:
 
           async function main() {
             const changes = await getChangeSummary();
-            const body = [
+            const isProductIntroduction = releaseMessage.includes('[publish-product-intro]');
+            const body = isProductIntroduction ? productIntroduction : [
               'Assalomu alaykum, ZELQEN CORE foydalanuvchilari! 💜',
               '',
               'Siz uchun ilovamizni yanada qulay, tezkor va foydali qilishda davom etyapmiz. Ushbu yangilanishda quyidagi ishlar amalga oshirildi:',
@@ -151,7 +193,7 @@ jobs:
             ].join('\n');
             const payload = {
               eventId: sha,
-              title: '✨ ZELQEN CORE’da yangiliklar!',
+              title: isProductIntroduction ? '💜 ZELQEN CORE — imkoniyatlaringizni kashf eting!' : '✨ ZELQEN CORE’da yangiliklar!',
               body,
             };
             const response = await fetch(`${apiUrl}/api/internal/notifications/release`, {
