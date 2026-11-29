@@ -344,19 +344,21 @@ export default function AiTutorScreen({
 
         {lessonContext ? (
           <View style={styles.lessonBanner}>
-            <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={styles.lessonBannerInfo}>
               <LocalizedText style={styles.lessonBannerEyebrow}>INTERAKTIV AI DARSI</LocalizedText>
               <LocalizedText style={styles.lessonBannerTitle} numberOfLines={2}>{lessonContext.subjectName} · {lessonContext.topicName}</LocalizedText>
               <LocalizedText style={styles.lessonBannerHint}>Ustoz savollariga javob bering va tushunmagan joyingizni so‘rang.</LocalizedText>
             </View>
-            <Pressable onPress={() => void createLessonNotes()} disabled={notesBusy || sending || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, { backgroundColor: colors.primary + '22' }]} accessibilityRole="button">
-              <Ionicons name="document-text-outline" size={15} color={colors.primary} />
-              <LocalizedText style={[styles.lessonCompleteText, { color: colors.primary }]}>{notesBusy ? 'Tayyorlanmoqda…' : 'Konspekt'}</LocalizedText>
-            </Pressable>
-            <Pressable onPress={onLessonComplete} disabled={sending || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, (sending || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')) && styles.lessonCompleteButtonDisabled]} accessibilityRole="button">
-              <Ionicons name="clipboard-outline" size={16} color="#FFFFFF" />
-              <LocalizedText style={styles.lessonCompleteText}>Darsni yakunlab testni boshlash</LocalizedText>
-            </Pressable>
+            <View style={styles.lessonActions}>
+              <Pressable onPress={() => void createLessonNotes()} disabled={notesBusy || sending || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, styles.lessonActionButton, { backgroundColor: colors.primary + '22' }]} accessibilityRole="button">
+                <Ionicons name="document-text-outline" size={15} color={colors.primary} />
+                <LocalizedText style={[styles.lessonCompleteText, styles.lessonActionLabel, { color: colors.primary }]}>{notesBusy ? 'Tayyorlanmoqda…' : 'Konspekt'}</LocalizedText>
+              </Pressable>
+              <Pressable onPress={onLessonComplete} disabled={sending || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, styles.lessonActionButton, (sending || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')) && styles.lessonCompleteButtonDisabled]} accessibilityRole="button">
+                <Ionicons name="clipboard-outline" size={16} color="#FFFFFF" />
+                <LocalizedText style={[styles.lessonCompleteText, styles.lessonActionLabel]}>Darsni yakunlab testni boshlash</LocalizedText>
+              </Pressable>
+            </View>
           </View>
         ) : null}
 
@@ -590,11 +592,15 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     backgroundColor: 'transparent',
   },
   keyboardContainer: { flex: 1 },
-  lessonBanner: { marginHorizontal: 14, marginBottom: 8, padding: 12, borderRadius: 16, backgroundColor: colors.primary + '12', borderWidth: 1, borderColor: colors.primary + '35', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  lessonBanner: { marginHorizontal: 14, marginBottom: 8, padding: 12, borderRadius: 16, backgroundColor: colors.primary + '12', borderWidth: 1, borderColor: colors.primary + '35', flexDirection: 'column', alignItems: 'stretch', gap: 10 },
+  lessonBannerInfo: { width: '100%', minWidth: 0, flexShrink: 1 },
+  lessonActions: { width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: 8 },
   lessonBannerEyebrow: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
   lessonBannerTitle: { color: colors.text, fontSize: 12, fontWeight: '900', marginTop: 4 },
   lessonBannerHint: { color: colors.textMuted, fontSize: 10, lineHeight: 14, marginTop: 3 },
-  lessonCompleteButton: { minHeight: 42, borderRadius: 12, paddingHorizontal: 11, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  lessonCompleteButton: { minHeight: 46, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  lessonActionButton: { flex: 1, minWidth: 0 },
+  lessonActionLabel: { flexShrink: 1, textAlign: 'center', lineHeight: 14 },
   lessonCompleteButtonDisabled: { opacity: 0.42 },
   lessonCompleteText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
   header: {
