@@ -157,8 +157,13 @@ export class DirectMessagesService {
     conversation.lastMessageAt = saved.createdAt;
     await this.conversations.save(conversation);
     if (this.notifications) {
-      const body = hasAudio ? 'Sizga ovozli xabar yubordi.' : mediaKey ? 'Sizga fayl yubordi.' : 'Sizga yangi xabar yubordi.';
-      void this.notifications.sendToUser(recipientId, 'directMessages', { title: sender.displayName, body, data: { screen: 'chat', senderId: userId, conversationId } }, `dm:${saved.id}`).catch(() => undefined);
+      const body = hasAudio ? 'Sizga ovozli xabar yubordi.' : (content || (mediaKey ? 'Sizga fayl yubordi.' : 'Sizga yangi xabar yubordi.'));
+      void this.notifications.sendToUser(
+        recipientId,
+        'directMessages',
+        { title: sender.displayName, body: body.slice(0, 180), data: { screen: 'chat', senderId: userId, conversationId } },
+        `dm:${saved.id}`,
+      ).catch(() => undefined);
     }
     return {
       created: true, recipientId,
