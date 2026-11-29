@@ -1,8 +1,9 @@
 import React from 'react';
-import { ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, View, type TextInputProps, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from '../../i18n/LocalizedText';
 import { useTheme } from '../../theme/ThemeContext';
 import { getCommunityTokens } from '../../theme/communityTokens';
 const AP=Animated.createAnimatedComponent(Pressable);

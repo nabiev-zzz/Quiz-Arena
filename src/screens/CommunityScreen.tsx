@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView,
-  StyleSheet, TextInput, View,
+  StyleSheet, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import CommunityReelsFeed from '../components/CommunityReelsFeed';
@@ -9,7 +9,7 @@ import CommunityClipVideo from '../components/CommunityClipVideo';
 import CommunityLearningHubScreen from './CommunityLearningHubScreen';
 import CommunityDashboardScreen, { CommunityBottomNavigation, CommunityCompetitionsScreen, type CommunitySectionKey } from './CommunityDashboardScreen';
 import * as ImagePicker from 'expo-image-picker';
-import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
+import { LocalizedText, LocalizedTextInput as TextInput, showLocalizedAlert } from '../i18n/LocalizedText';
 import { useTheme } from '../theme/ThemeContext';
 import { getCommunityTokens, type CommunityColors } from '../theme/communityTokens';
 import Snowfall from '../components/Snowfall';

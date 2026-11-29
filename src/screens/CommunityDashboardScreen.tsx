@@ -1,10 +1,10 @@
 import React,{useMemo,useState} from 'react';
-import {Platform,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Platform,Pressable,ScrollView,StyleSheet,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {BlurView} from 'expo-blur';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {LocalizedText} from '../i18n/LocalizedText';
+import {LocalizedText, LocalizedText as Text} from '../i18n/LocalizedText';
 import {useTheme} from '../theme/ThemeContext';
 import {getCommunityTokens} from '../theme/communityTokens';
 import {CommunityAvatar,CommunityBadge,CommunityCard,CommunityInput,CommunityTag} from '../components/community';

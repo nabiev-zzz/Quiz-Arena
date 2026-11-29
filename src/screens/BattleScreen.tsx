@@ -1,4 +1,4 @@
-import { LocalizedText, LocalizedTextInput, showLocalizedAlert } from '../i18n/LocalizedText';
+import { LocalizedText, LocalizedTextInput, LocalizedTextInput as TextInput, showLocalizedAlert } from '../i18n/LocalizedText';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +14,6 @@ import {
   Pressable,
   Share,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 
