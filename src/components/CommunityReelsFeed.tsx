@@ -159,7 +159,7 @@ const Reel = memo(function Reel({ clip, index, active, shouldMountPlayer, preloa
   return (
     <View style={[styles.reel, { height }]}>
       {clip.mediaUrl && shouldMountPlayer ? <ReelVideoPlayer
-        key={clip.id} clipId={clip.id} player={player} active={active} preload={preload} muted={muted}
+        key={clip.id} clipId={clip.id} player={player} thumbnailUrl={clip.thumbnailUrl} active={active} preload={preload} muted={muted}
         paused={paused || overlayOpen || shareVisible || shareInProgress || !appIsActive} registerPlayer={registerPlayer}
         onProgressChange={setPlaybackProgress} onSkip={() => onSkip(index)}
       /> : <View style={styles.noVideo}><Ionicons name="play-circle-outline" size={40} color="#FFFFFF"/><LocalizedText style={styles.emptyText}>Keyingi lavha</LocalizedText></View>}
@@ -205,8 +205,8 @@ const Reel = memo(function Reel({ clip, index, active, shouldMountPlayer, preloa
   );
 });
 
-function ReelVideoPlayer({ clipId, player, active, preload, muted, paused, registerPlayer, onProgressChange, onSkip }: {
-  clipId: string; player: VideoPlayer; active: boolean; preload: boolean; muted: boolean; paused: boolean; registerPlayer: RegisterPlayer;
+function ReelVideoPlayer({ clipId, player, thumbnailUrl, active, preload, muted, paused, registerPlayer, onProgressChange, onSkip }: {
+  clipId: string; player: VideoPlayer; thumbnailUrl?: string | null; active: boolean; preload: boolean; muted: boolean; paused: boolean; registerPlayer: RegisterPlayer;
   onProgressChange: (progress: number) => void; onSkip: () => void;
 }) {
   const [firstFrameRendered, setFirstFrameRendered] = useState(false);
@@ -378,7 +378,10 @@ function ReelVideoPlayer({ clipId, player, active, preload, muted, paused, regis
     <Animated.View style={[StyleSheet.absoluteFill, videoStyle]} onLayout={onVideoViewportLayout}>
       <VideoView player={player} style={[StyleSheet.absoluteFill, styles.videoSurface]} contentFit={contentFit ?? 'contain'} nativeControls={false} surfaceType="textureView" onFirstFrameRender={handleFirstFrameRender} />
     </Animated.View>
-    {!canRevealVideo ? <Animated.View pointerEvents="none" style={[styles.posterPlaceholder, posterStyle]}><Ionicons name="play-circle" size={48} color="#FFFFFF"/><LocalizedText style={styles.posterTitle}>ZELQEN</LocalizedText><LocalizedText style={styles.statusText}>Lavha yuklanmoqda...</LocalizedText><ActivityIndicator color="#FFFFFF" /></Animated.View> : null}
+    {!canRevealVideo ? <Animated.View pointerEvents="none" style={[styles.posterPlaceholder, posterStyle]}>
+      {thumbnailUrl ? <Image source={{ uri: thumbnailUrl }} style={StyleSheet.absoluteFill} resizeMode="contain" /> : <><Ionicons name="play-circle" size={48} color="#FFFFFF"/><LocalizedText style={styles.posterTitle}>ZELQEN</LocalizedText></>}
+      <View style={styles.posterLoading}><ActivityIndicator color="#FFFFFF" /></View>
+    </Animated.View> : null}
     {(playbackReady && status === 'error') || playbackRequestError || loadTimedOut ? <View pointerEvents="box-none" style={styles.videoStatus}><Ionicons name="alert-circle-outline" size={36} color="#FFFFFF"/><LocalizedText style={styles.statusText}>{loadTimedOut ? 'Video yuklanishi uzoq davom etdi' : 'Videoni ochib bo‘lmadi'}</LocalizedText><LocalizedText style={styles.statusHint}>Internetni tekshiring yoki qayta urinib ko‘ring.</LocalizedText><View style={styles.errorActions}><Pressable onPress={retry} style={styles.retry}><LocalizedText style={styles.retryText}>Qayta urinish</LocalizedText></Pressable><Pressable onPress={onSkip} style={styles.skipButton}><LocalizedText style={styles.retryText}>Keyingisi</LocalizedText></Pressable></View></View> : null}
   </>;
 }
@@ -613,7 +616,7 @@ export default function CommunityReelsFeed(props: Props) {
 
 const styles = StyleSheet.create({
   container:{flex:1,backgroundColor:'#05060A',overflow:'hidden'},list:{flex:1},reel:{width:'100%',backgroundColor:'#05060A',overflow:'hidden'},
-  videoTapLayer:{...StyleSheet.absoluteFill,zIndex:3,elevation:3},videoSurface:{backgroundColor:'#000000'},posterPlaceholder:{...StyleSheet.absoluteFill,zIndex:2,elevation:2,alignItems:'center',justifyContent:'center',gap:9,backgroundColor:'#000000'},posterTitle:{color:'#FFFFFF',fontSize:18,fontWeight:'900',letterSpacing:3},
+  videoTapLayer:{...StyleSheet.absoluteFill,zIndex:3,elevation:3},videoSurface:{backgroundColor:'#000000'},posterPlaceholder:{...StyleSheet.absoluteFill,zIndex:2,elevation:2,alignItems:'center',justifyContent:'center',gap:9,backgroundColor:'#000000'},posterLoading:{position:'absolute',bottom:24,alignSelf:'center',padding:8,borderRadius:20,backgroundColor:'rgba(0,0,0,0.45)'},posterTitle:{color:'#FFFFFF',fontSize:18,fontWeight:'900',letterSpacing:3},
   shadeTop:{position:'absolute',top:0,left:0,right:0,height:150,zIndex:4,elevation:4,backgroundColor:'rgba(0,0,0,0.22)'},shadeBottom:{position:'absolute',left:0,right:0,bottom:0,height:280,zIndex:4,elevation:4,backgroundColor:'rgba(0,0,0,0.38)'},
   muteButton:{position:'absolute',right:16,width:46,height:46,borderRadius:23,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(0,0,0,0.48)',zIndex:20,elevation:20},
   actions:{position:'absolute',right:10,alignItems:'center',gap:10,zIndex:30,elevation:30},action:{alignItems:'center',gap:4,width:52,minHeight:52,justifyContent:'center',paddingHorizontal:4,paddingVertical:4,borderRadius:15,backgroundColor:'rgba(0,0,0,0.3)'},actionCount:{color:'#FFFFFF',fontSize:12,fontWeight:'900',textShadowColor:'#000',textShadowRadius:4},actionLabel:{color:'#FFFFFF',fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4},
