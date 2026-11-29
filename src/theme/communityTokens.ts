@@ -13,3 +13,44 @@ export const communityTokens={
 } as const;
 export type CommunityTheme=(typeof communityTokens)[ThemeMode];
 export type CommunityColors=CommunityTheme['colors'];
+
+
+export function getCommunityTokens(mode: ThemeMode, isLiquidGlass: boolean): CommunityTheme {
+ const base = communityTokens[mode];
+ if (!isLiquidGlass) return base;
+ const glassColors = mode === 'dark'
+  ? {
+    ...base.colors,
+    surface: 'rgba(24,38,58,0.46)',
+    surfaceElevated: 'rgba(31,48,72,0.60)',
+    surfaceTint: 'rgba(42,62,86,0.38)',
+    border: 'rgba(190,216,239,0.18)',
+    divider: 'rgba(190,216,239,0.14)',
+    glassFill: 'rgba(19,32,51,0.38)',
+    glassBorder: 'rgba(210,230,248,0.28)',
+    input: 'rgba(16,29,47,0.48)',
+    overlay: 'rgba(5,11,23,0.64)',
+  }
+  : {
+    ...base.colors,
+    surface: 'rgba(255,255,255,0.48)',
+    surfaceElevated: 'rgba(255,255,255,0.64)',
+    surfaceTint: 'rgba(255,255,255,0.34)',
+    border: 'rgba(255,255,255,0.50)',
+    divider: 'rgba(255,255,255,0.34)',
+    glassFill: 'rgba(255,255,255,0.36)',
+    glassBorder: 'rgba(255,255,255,0.82)',
+    input: 'rgba(255,255,255,0.42)',
+    overlay: 'rgba(8,19,33,0.34)',
+  };
+ return {
+  ...base,
+  colors: glassColors,
+  gradients: {
+   ...base.gradients,
+   hero: mode === 'dark'
+    ? ['rgba(21,36,59,0.82)', 'rgba(120,158,187,0.58)'] as const
+    : ['rgba(54,94,123,0.70)', 'rgba(182,212,232,0.52)'] as const,
+  },
+ } as unknown as CommunityTheme;
+}
