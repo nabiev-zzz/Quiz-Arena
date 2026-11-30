@@ -10,6 +10,14 @@ export interface ZcStoreProduct {
   owned: boolean;
 }
 
+export interface ZcStoreInventoryItem {
+  id: string;
+  itemId: string;
+  kind: 'frame' | 'decoration' | 'badge';
+  price: number;
+  purchasedAt: string;
+}
+
 export interface ZcStoreCatalog {
   currency: 'ZC';
   items: ZcStoreProduct[];
@@ -49,4 +57,8 @@ export function purchaseZcStoreItem(itemId: string): Promise<{
 
 export function deleteZcStoreInventoryItem(itemId: string): Promise<{ deleted: boolean; itemId: string }> {
   return storeRequest(`/api/store/zc/inventory/${encodeURIComponent(itemId)}`, 'DELETE');
+}
+
+export function getZcStoreInventory(): Promise<ZcStoreInventoryItem[]> {
+  return storeRequest('/api/store/zc/inventory');
 }
