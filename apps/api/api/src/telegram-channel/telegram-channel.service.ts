@@ -172,7 +172,7 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
         '💰 Har bir tasdiqlangan yangi obuna uchun 200 so‘m.',
         '🔗 Shaxsiy havolangizni botdan oling va do‘stlaringizga yuboring.',
         '💳 10 000 so‘mdan boshlab pul yechish mumkin.',
-        '🤖 Bot: <a href="https://t.me/ZelqenCoreBot">@ZelqenCoreBot</a>',
+        '🤖 Referral bot: <a href="https://t.me/Zelqencorerefbot">@Zelqencorerefbot</a>',
       ].join('\n');
       if (await this.sendMessage(text)) {
         const sentAt = Date.now();
@@ -240,7 +240,7 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
           text,
           parse_mode: 'HTML',
           disable_web_page_preview: false,
-          reply_markup: { inline_keyboard: [[{ text: '📲 ZELQEN CORE’ni ochish', url: this.appUrl }]] },
+          reply_markup: { inline_keyboard: [\n            [{ text: '📲 ZELQEN CORE’ni ochish', url: this.appUrl }],\n            [{ text: '🎁 Do‘st taklif qilish va mukofot olish', url: 'https://t.me/Zelqencorerefbot' }],\n          ] },
         }),
         signal: AbortSignal.timeout(12_000),
       });
