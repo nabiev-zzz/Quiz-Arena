@@ -1,0 +1,54 @@
+name: ZukkoLab Google Play AAB
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zukkolab-play-aab
+  cancel-in-progress: false
+
+jobs:
+  build-aab:
+    name: Build Android App Bundle for Google Play
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Expo configuration
+        run: npx expo config --type public
+
+      - name: Build production Android App Bundle on EAS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Missing GitHub Actions secret EXPO_TOKEN."
+            exit 1
+          fi
+          npx eas-cli build --platform android --profile production --non-interactive --wait
+
+      - name: Publish build handoff
+        if: always()
+        run: |
+          {
+            echo "## Google Play AAB build"
+            echo ""
+            echo "The production profile is configured for Android App Bundle (AAB)."
+            echo "Open the EAS project build history to download the generated bundle."
+            echo "No build is submitted to Google Play automatically."
+          } >> "$GITHUB_STEP_SUMMARY"
