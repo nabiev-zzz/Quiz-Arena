@@ -703,7 +703,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     identityInfo: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
     avatarWrap: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center' },
     avatarWrapLaurel: { width: 132, height: 132 },
-    avatarFrame: { width: 124, height: 124, borderRadius: 62, padding: 3, backgroundColor: C.purple, borderWidth: 2, borderColor: '#8B68E5' },
+    avatarFrame: { width: 116, height: 116, borderRadius: 58, padding: 3, backgroundColor: C.purple, borderWidth: 2, borderColor: '#8B68E5' },
     frameAurora: { backgroundColor: '#8B72E8' },
     frameRoyal: { backgroundColor: '#D7A93F' },
     frameOcean: { backgroundColor: '#4D9FC8' },
