@@ -45,7 +45,7 @@ const shared = {
 } as const;
 
 const darkColors = {
-  background: '#0B1325',
+  background: '#000000',
   backgroundSecondary: '#101D32',
   surface: '#15243B',
   surfaceElevated: '#1B2D46',
@@ -75,7 +75,7 @@ const darkColors = {
 } as const;
 
 const lightColors = {
-  background: '#F2F7FC',
+  background: '#FFFFFF',
   backgroundSecondary: '#E7F0F8',
   surface: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
@@ -111,7 +111,7 @@ export const themeTokens = {
     gradients: {
       primary: ['#789EBB', '#B6D4E8'],
       secondary: ['#7D8797', '#C8CDD6'],
-      background: ['#15243B', '#0B1325'],
+      background: ['#000000', '#000000'],
       success: ['#159B70', '#36D6A0'],
       danger: ['#D9435B', '#FF647C'],
     },
@@ -138,7 +138,7 @@ export const themeTokens = {
     gradients: {
       primary: ['#347EA9', '#9AD8FF'],
       secondary: ['#258A69', '#B8C7D8'],
-      background: ['#FFFFFF', '#E7F0F8'],
+      background: ['#FFFFFF', '#FFFFFF'],
       success: ['#159B70', '#36C99A'],
       danger: ['#D9435B', '#FF647C'],
     },
