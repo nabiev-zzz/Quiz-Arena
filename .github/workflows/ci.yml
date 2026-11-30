@@ -76,7 +76,7 @@ jobs:
 
 
   notify-release:
-    name: Notify ZELQEN CORE users about the verified update
+    name: Notify ZukkoLab users about the verified update
     needs: [mobile, api]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -102,7 +102,7 @@ jobs:
           const releaseMessage = process.env.RELEASE_MESSAGE || '';
 
           const productIntroduction = [
-            '💜 𝗭𝗘𝗟𝗤𝗘𝗡 𝗖𝗢𝗥𝗘 — 𝗕𝗜𝗟𝗜𝗠, 𝗥𝗔𝗤𝗢𝗕𝗔𝗧 𝗩𝗔 𝗥𝗜𝗩𝗢𝗝𝗟𝗔𝗡𝗜𝗦𝗛 𝗕𝗜𝗥 𝗝𝗢𝗬𝗗𝗔!',
+            '💜 𝗭𝘂𝗸𝗸𝗼𝗟𝗮𝗯 — 𝗕𝗜𝗟𝗜𝗠, 𝗥𝗔𝗤𝗢𝗕𝗔𝗧 𝗩𝗔 𝗥𝗜𝗩𝗢𝗝𝗟𝗔𝗡𝗜𝗦𝗛 𝗕𝗜𝗥 𝗝𝗢𝗬𝗗𝗔!',
             '',
             '📚 Bilim olishni tartibli davom ettirish, o‘z bilimingizni sinash va do‘stlaringiz bilan bellashish uchun qulay platforma!',
             '',
@@ -137,7 +137,7 @@ jobs:
             '',
             '💪 Unutmang: bugun o‘rgangan bitta yangi bilimingiz ertangi katta muvaffaqiyatingizning boshlanishi bo‘lishi mumkin. O‘z ustingizda ishlashni bugundan boshlang — sizning imkoniyatingiz o‘zingiz o‘ylagandan ham keng!',
             '',
-            '💜 ZELQEN CORE — bilim sari har bir qadamingizda!'
+            '💜 ZukkoLab — bilim sari har bir qadamingizda!'
           ].join('\n');
 
           const featureLabels = [
@@ -180,7 +180,7 @@ jobs:
             const changes = await getChangeSummary();
             const isProductIntroduction = releaseMessage.includes('[publish-product-intro]');
             const body = isProductIntroduction ? productIntroduction : [
-              'Assalomu alaykum, ZELQEN CORE foydalanuvchilari! 💜',
+              'Assalomu alaykum, ZukkoLab foydalanuvchilari! 💜',
               '',
               'Siz uchun ilovamizni yanada qulay, tezkor va foydali qilishda davom etyapmiz. Ushbu yangilanishda quyidagi ishlar amalga oshirildi:',
               '',
@@ -195,7 +195,7 @@ jobs:
             ].join('\n');
             const payload = {
               eventId: sha,
-              title: isProductIntroduction ? '💜 ZELQEN CORE — imkoniyatlaringizni kashf eting!' : '✨ ZELQEN CORE’da yangiliklar!',
+              title: isProductIntroduction ? '💜 ZukkoLab — imkoniyatlaringizni kashf eting!' : '✨ ZukkoLab’da yangiliklar!',
               body,
             };
             const response = await fetch(`${apiUrl}/api/internal/notifications/release`, {
