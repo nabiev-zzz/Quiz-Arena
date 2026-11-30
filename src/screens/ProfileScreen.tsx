@@ -324,7 +324,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
               <LocalizedText style={styles.displayName} numberOfLines={2}>{user.displayName}</LocalizedText>
             </View>
             <Pressable style={styles.handleRow} onPress={copyUsername}>
-              <LocalizedText style={styles.handle}>@{user.username}</LocalizedText>
+              <LocalizedText style={styles.handle} numberOfLines={1} ellipsizeMode="tail">@{user.username}</LocalizedText>
               <Ionicons name="copy-outline" size={12} color={C.subtle} />
             </Pressable>
             <View style={styles.socialStatsRow}>
@@ -705,7 +705,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     headerButton: { width: 40, height: 40, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
     headerTitle: { color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 2 },
     identity: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 12, marginHorizontal: -2, marginBottom: 12, width: 'auto' },
-    avatarEffectStage: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: [{ translateX: -11 }] },
+    avatarEffectStage: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: [{ translateX: -17 }] },
     identityInfo: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
     avatarWrap: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center' },
     avatarWrapLaurel: { width: 132, height: 132 },
@@ -750,8 +750,8 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     decoration: { position: 'absolute', top: 2, left: 1, width: 27, height: 27, borderRadius: 14, backgroundColor: C.surfaceRaised, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
     displayName: { color: C.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.5, maxWidth: '90%' },
-    handleRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5 },
-    handle: { color: C.muted, fontSize: 11 },
+    handleRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5, minWidth: 0, maxWidth: '100%', height: 18, overflow: 'hidden' },
+    handle: { color: C.muted, fontSize: 11, flexShrink: 1, minWidth: 0, includeFontPadding: false },
     socialStatsRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12, marginTop: 8 },
     socialStat: { alignItems: 'flex-start', gap: 1 },
     socialStatNumber: { color: C.text, fontSize: 18, fontWeight: '900', lineHeight: 21 },
