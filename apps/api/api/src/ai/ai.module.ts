@@ -6,6 +6,7 @@ import { AiTutorService } from './ai-tutor.service';
 import { SupportAiService } from './support-ai.service';
 import { AiController } from './ai.controller';
 import { AiTutorMessage } from './entities/ai-tutor-message.entity';
+import { AiTutorTopicProgress } from './entities/ai-tutor-topic-progress.entity';
 import { BattleMatch } from '../battle/entities/battle-match.entity';
 import { LearningAttempt } from '../learning/entities/learning-attempt.entity';
 import { User } from '../users/entities/user.entity';
@@ -16,7 +17,7 @@ import { AiJobsModule } from './queue/ai-jobs.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([AiTutorMessage, BattleMatch, LearningAttempt, User]),
+    TypeOrmModule.forFeature([AiTutorMessage, AiTutorTopicProgress, BattleMatch, LearningAttempt, User]),
     AuthModule,
     SubscriptionsModule,
     AiJobsModule,

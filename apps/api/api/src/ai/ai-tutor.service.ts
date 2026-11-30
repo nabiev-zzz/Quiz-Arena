@@ -21,6 +21,7 @@ import {
   AiTutorMessage,
   AiTutorMessageRole,
 } from './entities/ai-tutor-message.entity';
+import { AiTutorTopicProgress } from './entities/ai-tutor-topic-progress.entity';
 import { AiGenerationQueueService } from './queue/ai-generation-queue.service';
 
 @Injectable()
@@ -30,6 +31,9 @@ export class AiTutorService {
 
     @InjectRepository(AiTutorMessage)
     private readonly messageRepository: Repository<AiTutorMessage>,
+
+    @InjectRepository(AiTutorTopicProgress)
+    private readonly topicProgressRepository: Repository<AiTutorTopicProgress>,
 
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
@@ -94,13 +98,11 @@ export class AiTutorService {
     return Buffer.from(await response.arrayBuffer()).toString('base64');
   }
 
-  private async getPreviousMessages(userId: string) {
-    const messages = await this.messageRepository.find({
-      where: { userId },
-      order: { createdAt: 'DESC' },
-      take: 12,
-    });
-
+  private async getPreviousMessages(userId: string, context: { tutorMode: 'general' | 'topic'; subjectId?: string; topicId?: string }) {
+    const where = context.tutorMode === 'topic'
+      ? { userId, tutorMode: 'topic' as const, subjectId: context.subjectId, topicId: context.topicId }
+      : { userId, tutorMode: 'general' as const };
+    const messages = await this.messageRepository.find({ where, order: { createdAt: 'DESC' }, take: 12 });
     return messages.reverse();
   }
 
@@ -109,6 +111,7 @@ export class AiTutorService {
     language: 'uz' | 'ru' | 'en',
     history: AiTutorMessage[],
     progress: Awaited<ReturnType<AiTutorService['getStudentProgress']>>,
+    topicContext?: { subjectName?: string; topicName?: string; topicDescription?: string },
   ): string {
     const languageNames = {
       uz: 'Uzbek',
@@ -147,6 +150,11 @@ export class AiTutorService {
     return `
 You are ZELQEN CORE's personal AI Tutor.
 
+Tutor mode:
+${topicContext ? `- MODE: TOPIC COURSE. The student selected subject "${topicContext.subjectName ?? ''}" and topic "${topicContext.topicName ?? ''}".
+- Topic description: ${topicContext.topicDescription ?? 'Use the selected topic name as the scope.'}
+- Stay strictly within this topic and continue the existing roadmap from the topic-only conversation history. Do not behave like the general-purpose tutor.` : '- MODE: GENERAL PERSONAL TUTOR. This is the main AI Tutor. Answer questions naturally; do not start a structured course unless the student explicitly asks.'}
+
 Your task:
 - Teach the student clearly and patiently.
 - Explain concepts step by step.
@@ -157,7 +165,7 @@ Your task:
 - If you are uncertain, say so honestly.
 - Keep answers useful, readable and compact by default; expand only when the student asks for detail.
 - Keep ordinary chat answers concise, BUT structured topic lessons are an explicit exception: teach the full curriculum in depth without waiting for the student to repeatedly ask for detail.
-- When the latest message contains LESSON_MODE: STRUCTURED_TOPIC_COURSE or clearly starts a selected-topic lesson, switch into COURSE MODE. This is a planned multi-part lesson, not a casual chat and not a quiz-first interaction.
+- Enter structured COURSE MODE only when Tutor mode is TOPIC COURSE or the student explicitly asks the main tutor to build a complete multi-stage course. A normal question or request to explain one concept is not enough. This is a planned multi-part lesson, not a casual chat and not a quiz-first interaction.
 - At the start of a course, immediately present a visible roadmap of 5–8 ordered stages (3–5 for a genuinely simple topic), explain what each stage covers, identify the current stage, and begin teaching Stage 1 in the same response. Never respond only with a diagnostic question.
 - Each stage must include its learning goal, a thorough but accessible explanation, definitions/rules/formulas where relevant, at least one worked example with every step shown, a common mistake, and one practice task for the student.
 - Teach in small learning loops, not as a long lecture: introduce one meaningful idea at a time in 1–3 short paragraphs, connect it to something familiar, then involve the learner before adding the next idea.
@@ -422,14 +430,28 @@ Answer the student's new message in the requested language.
     userId: string,
     message: string,
     language: 'uz' | 'ru' | 'en' = 'uz',
+    context: { tutorMode?: 'general' | 'topic'; subjectId?: string; subjectName?: string; topicId?: string; topicName?: string; topicDescription?: string } = {},
   ) {
     const normalized = message.trim();
     if (!normalized || normalized.length > 6000) {
       throw new HttpException('Xabar bo‘sh yoki juda uzun.', HttpStatus.BAD_REQUEST);
     }
+    const tutorMode = context.tutorMode === 'topic' ? 'topic' : 'general';
+    if (tutorMode === 'topic' && (!context.subjectId?.trim() || !context.subjectName?.trim() || !context.topicId?.trim() || !context.topicName?.trim())) {
+      throw new HttpException('Mavzuli AI Ustoz uchun fan va mavzu tanlanishi kerak.', HttpStatus.BAD_REQUEST);
+    }
+    const topicMetadata = tutorMode === 'topic' ? {
+      subjectId: context.subjectId!.trim(),
+      subjectName: context.subjectName!.trim(),
+      topicId: context.topicId!.trim(),
+      topicName: context.topicName!.trim(),
+    } : {};
+    const topicDescription = tutorMode === 'topic' ? context.topicDescription?.slice(0, 1000) ?? '' : '';
     const userMessage = this.messageRepository.create({
       userId,
       role: 'user' as AiTutorMessageRole,
+      tutorMode,
+      ...topicMetadata,
       content: normalized,
     });
     const savedUserMessage = await this.messageRepository.save(userMessage);
@@ -444,8 +466,24 @@ Answer the student's new message in the requested language.
           messageId: savedUserMessage.id,
           message: normalized,
           language,
+          tutorMode,
+          ...topicMetadata,
+          topicDescription,
         },
       });
+      if (tutorMode === 'topic') {
+        try {
+          await this.recordTopicActivity(userId, {
+            subjectId: context.subjectId!.trim(),
+            subjectName: context.subjectName!.trim(),
+            topicId: context.topicId!.trim(),
+            topicName: context.topicName!.trim(),
+          });
+        } catch (progressError) {
+          // A progress-counter failure must not discard an already queued tutor reply.
+          console.error('AI Tutor topic progress save failed:', progressError);
+        }
+      }
       return {
         status: queued.status,
         jobId: queued.jobId,
@@ -464,6 +502,12 @@ Answer the student's new message in the requested language.
     messageId: string;
     message: string;
     language: 'uz' | 'ru' | 'en';
+    tutorMode?: 'general' | 'topic';
+    subjectId?: string;
+    subjectName?: string;
+    topicId?: string;
+    topicName?: string;
+    topicDescription?: string;
     _jobId: string;
     _quotaReceipt?: unknown;
   }) {
@@ -475,8 +519,12 @@ Answer the student's new message in the requested language.
       return { userMessage, assistantMessage: existingReply, usage: payload._quotaReceipt ?? null };
     }
 
+    const tutorMode = payload.tutorMode === 'topic' ? 'topic' : 'general';
+    const topicFilter: { tutorMode: 'general' | 'topic'; subjectId?: string; topicId?: string } = tutorMode === 'topic'
+      ? { tutorMode: 'topic', subjectId: payload.subjectId, topicId: payload.topicId }
+      : { tutorMode: 'general' };
     const [history, progress, userMessage] = await Promise.all([
-      this.getPreviousMessages(payload.userId),
+      this.getPreviousMessages(payload.userId, topicFilter),
       this.getStudentProgress(payload.userId),
       this.messageRepository.findOne({ where: { id: payload.messageId, userId: payload.userId } }),
     ]);
@@ -486,6 +534,11 @@ Answer the student's new message in the requested language.
       payload.language,
       history.filter((item) => item.id !== payload.messageId),
       progress,
+      tutorMode === 'topic' ? {
+        subjectName: payload.subjectName,
+        topicName: payload.topicName,
+        topicDescription: payload.topicDescription,
+      } : undefined,
     );
     const generatedAnswer = await this.generateAnswer(prompt);
     const answer = payload.language === 'uz' ? normalizeUzbekLatin(generatedAnswer) : generatedAnswer;
@@ -493,6 +546,13 @@ Answer the student's new message in the requested language.
       userId: payload.userId,
       role: 'assistant' as AiTutorMessageRole,
       content: answer,
+      tutorMode,
+      ...(tutorMode === 'topic' ? {
+        subjectId: payload.subjectId,
+        subjectName: payload.subjectName,
+        topicId: payload.topicId,
+        topicName: payload.topicName,
+      } : {}),
       generationJobId: payload._jobId,
     });
     const saved = await this.messageRepository.save(assistantMessage);
@@ -508,21 +568,55 @@ Answer the student's new message in the requested language.
     return this.enqueueMessage(userId, message, language);
   }
 
-  async getHistory(userId: string) {
+  private async recordTopicActivity(userId: string, topic: { subjectId: string; subjectName: string; topicId: string; topicName: string }) {
+    const existing = await this.topicProgressRepository.findOne({
+      where: { userId, subjectId: topic.subjectId, topicId: topic.topicId },
+    });
+    const progress = existing ?? this.topicProgressRepository.create({
+      userId, ...topic, status: 'started', messageCount: 0, startedAt: new Date(), completedAt: null,
+    });
+    progress.subjectName = topic.subjectName;
+    progress.topicName = topic.topicName;
+    progress.messageCount += 1;
+    progress.lastActivityAt = new Date();
+    await this.topicProgressRepository.save(progress);
+  }
+
+  async completeTopicLesson(userId: string, subjectId?: string, topicId?: string) {
+    if (!subjectId?.trim() || !topicId?.trim()) {
+      throw new HttpException('Fan yoki mavzu identifikatori noto‘g‘ri.', HttpStatus.BAD_REQUEST);
+    }
+    const progress = await this.topicProgressRepository.findOne({
+      where: { userId, subjectId: subjectId.trim(), topicId: topicId.trim() },
+    });
+    if (!progress) throw new HttpException('Mavzu darsi topilmadi.', HttpStatus.NOT_FOUND);
+    progress.status = 'completed';
+    progress.completedAt = progress.completedAt ?? new Date();
+    progress.lastActivityAt = new Date();
+    await this.topicProgressRepository.save(progress);
+    return { status: 'completed', completedAt: progress.completedAt };
+  }
+
+  async getHistory(userId: string, filter: { mode?: 'general' | 'topic'; subjectId?: string; topicId?: string } = {}) {
     const current = await this.subscriptionsService.current(userId);
     const fullHistory = current.entitlements.aiTutor.fullHistory;
     const historyLimit = fullHistory ? 100 : 20;
-    const messages = await this.messageRepository.find({
-      where: { userId },
-      order: { createdAt: 'DESC' },
-      take: historyLimit,
-    });
-
+    const mode = filter.mode === 'topic' ? 'topic' : 'general';
+    if (mode === 'topic' && (!filter.subjectId?.trim() || !filter.topicId?.trim())) {
+      throw new HttpException('Mavzu tarixi uchun fan va mavzu kerak.', HttpStatus.BAD_REQUEST);
+    }
+    const messages = mode === 'topic'
+      ? await this.messageRepository.find({
+          where: { userId, tutorMode: 'topic', subjectId: filter.subjectId, topicId: filter.topicId },
+          order: { createdAt: 'DESC' },
+          take: historyLimit,
+        })
+      : await this.messageRepository.find({
+          where: { userId, tutorMode: 'general' },
+          order: { createdAt: 'DESC' },
+          take: historyLimit,
+        });
     messages.reverse();
-    return {
-      messages,
-      fullHistory,
-      historyLimit,
-    };
+    return { messages, fullHistory, historyLimit };
   }
 }

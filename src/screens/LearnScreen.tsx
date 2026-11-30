@@ -229,6 +229,26 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
                     <View style={styles.statCard}><Ionicons name="time-outline" size={19} color="#FBBF24" /><LocalizedText style={styles.statValue}>{learningStats.totalLearningMinutes ?? Math.round((learningStats.totalLessonDurationSeconds ?? 0) / 60)}</LocalizedText><LocalizedText style={styles.statLabel}>O‘qilgan daqiqa</LocalizedText></View>
                   </View>
                   <View style={styles.historyPanel}>
+                    <LocalizedText style={styles.sectionTitle}>MAVZULI AI USTOZ TARIXI</LocalizedText>
+                    <LocalizedText style={styles.historySubtitle}>
+                      {learningStats.topicTutorStats?.completedTopics ?? 0} ta mavzu yakunlangan · {learningStats.topicTutorStats?.startedTopics ?? 0} ta mavzu boshlangan · {learningStats.topicTutorStats?.totalMessages ?? 0} ta xabar
+                    </LocalizedText>
+                    {learningStats.topicTutorStats?.topics?.length ? learningStats.topicTutorStats.topics.slice(0, 12).map((item) => (
+                      <View key={item.subjectId + ':' + item.topicId} style={styles.historyItem}>
+                        <View style={{ flex: 1 }}>
+                          <LocalizedText style={styles.historyTitle}>{item.topicName}</LocalizedText>
+                          <LocalizedText style={styles.historySubtitle}>
+                            {item.subjectName} · {item.status === 'completed' ? 'Yakunlangan' : 'Davom etmoqda'} · {item.tests} ta test · {item.correctAnswers}/{item.totalQuestions} to‘g‘ri
+                          </LocalizedText>
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <LocalizedText style={styles.historyTitle}>{item.bestAccuracy}%</LocalizedText>
+                          <LocalizedText style={styles.historySubtitle}>{item.messageCount} xabar</LocalizedText>
+                        </View>
+                      </View>
+                    )) : <LocalizedText style={styles.historySubtitle}>Hozircha mavzuli AI darsi boshlanmagan.</LocalizedText>}
+                  </View>
+                  <View style={styles.historyPanel}>
                     <LocalizedText style={styles.sectionTitle}>FANLAR BO‘YICHA NATIJALAR</LocalizedText>
                     {learningStats.subjectBreakdown.length ? learningStats.subjectBreakdown.map((item) => (
                       <View key={item.subjectId} style={styles.statsSubjectRow}>

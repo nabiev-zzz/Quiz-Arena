@@ -14,6 +14,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 
 import { CreateUsersTable20261122173000 } from './database/migrations/CreateUsersTable';
 import { CreateAiTutorMessages20261122180000 } from './database/migrations/CreateAiTutorMessages';
+import { AddAiTutorModesAndTopicProgress20261130120000 } from './database/migrations/AddAiTutorModesAndTopicProgress20261130120000';
 import { AddUserProfileFields20261122192000 } from './database/migrations/AddUserProfileFields';
 import { AddUserProfileBackground20261129162000 } from './database/migrations/AddUserProfileBackground';
 import { AddUserRankPoints20261124002500 } from './database/migrations/AddUserRankPoints';
@@ -76,6 +77,7 @@ import { CreateBattleQuestions20261122220000 } from './battle/database/CreateBat
       migrations: [
         CreateUsersTable20261122173000,
         CreateAiTutorMessages20261122180000,
+        AddAiTutorModesAndTopicProgress20261130120000,
         AddUserProfileFields20261122192000,
         AddUserRankPoints20261124002500,
         AddUserZcBalance20261125230000,

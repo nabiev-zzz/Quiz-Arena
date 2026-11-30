@@ -11,6 +11,7 @@ import { LearningWebSession } from './entities/learning-web-session.entity';
 import { LearningPlan } from './entities/learning-plan.entity';
 import { LearningReviewSchedule } from './entities/learning-review.entity';
 import { LearningNote } from './entities/learning-note.entity';
+import { AiTutorTopicProgress } from '../ai/entities/ai-tutor-topic-progress.entity';
 import { FeatureUsageService } from '../subscriptions/feature-usage.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { createHash } from 'node:crypto';
@@ -53,6 +54,8 @@ export class LearningService {
     @InjectRepository(LearningPlan) private readonly plans?: Repository<LearningPlan>,
     @InjectRepository(LearningReviewSchedule) private readonly reviews?: Repository<LearningReviewSchedule>,
     @InjectRepository(LearningNote) private readonly notes?: Repository<LearningNote>,
+    @Optional() @InjectRepository(AiTutorTopicProgress)
+    private readonly tutorTopicProgress?: Repository<AiTutorTopicProgress>,
     @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
@@ -965,6 +968,29 @@ export class LearningService {
       order: { completedAt: 'DESC' },
       take: 8,
     });
+    const topicTutorRows = this.tutorTopicProgress
+      ? await this.tutorTopicProgress.find({ where: { userId }, order: { lastActivityAt: 'DESC' }, take: 100 })
+      : [];
+    const topicAttemptRows = await this.attempts.createQueryBuilder('attempt')
+      .select('attempt.subjectId', 'subjectId')
+      .addSelect('attempt.topicId', 'topicId')
+      .addSelect('COUNT(attempt.id)', 'attempts')
+      .addSelect('SUM(attempt.totalQuestions)', 'totalQuestions')
+      .addSelect('SUM(attempt.correctAnswers)', 'correctAnswers')
+      .addSelect('MAX(attempt.accuracy)', 'bestAccuracy')
+      .where('attempt.userId = :userId', { userId })
+      .groupBy('attempt.subjectId')
+      .addGroupBy('attempt.topicId')
+      .getRawMany();
+    const topicAttemptMap = new Map(topicAttemptRows.map((row) => [
+      String(row.subjectId) + ':' + String(row.topicId),
+      {
+        attempts: Number(row.attempts) || 0,
+        totalQuestions: Number(row.totalQuestions) || 0,
+        correctAnswers: Number(row.correctAnswers) || 0,
+        bestAccuracy: Number(row.bestAccuracy) || 0,
+      },
+    ]));
 
     return {
       totalAttempts,
@@ -992,6 +1018,26 @@ export class LearningService {
         };
       }),
       recentAttempts,
+      topicTutorStats: {
+        startedTopics: topicTutorRows.length,
+        completedTopics: topicTutorRows.filter((item) => item.status === 'completed').length,
+        totalMessages: topicTutorRows.reduce((total, item) => total + item.messageCount, 0),
+        topics: topicTutorRows.map((item) => ({
+          subjectId: item.subjectId,
+          subjectName: item.subjectName,
+          topicId: item.topicId,
+          topicName: item.topicName,
+          status: item.status,
+          messageCount: item.messageCount,
+          startedAt: item.startedAt,
+          lastActivityAt: item.lastActivityAt,
+          completedAt: item.completedAt,
+          tests: topicAttemptMap.get(item.subjectId + ':' + item.topicId)?.attempts ?? 0,
+          totalQuestions: topicAttemptMap.get(item.subjectId + ':' + item.topicId)?.totalQuestions ?? 0,
+          correctAnswers: topicAttemptMap.get(item.subjectId + ':' + item.topicId)?.correctAnswers ?? 0,
+          bestAccuracy: topicAttemptMap.get(item.subjectId + ':' + item.topicId)?.bestAccuracy ?? 0,
+        })),
+      },
     };
   }
 }

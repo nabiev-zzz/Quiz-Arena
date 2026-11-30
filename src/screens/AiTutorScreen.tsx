@@ -28,6 +28,7 @@ import {
   transcribeTutorAudio,
   getTutorSpeech,
   generateTutorLessonNotes,
+  completeTutorTopicLesson,
 } from '../services/aiTutorService';
 import { saveLearningNote } from '../services/learningService';
 import { useTheme } from '../theme/ThemeContext';
@@ -96,6 +97,7 @@ export default function AiTutorScreen({
   const speechPlayer = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [notesBusy, setNotesBusy] = useState(false);
+  const [completingLesson, setCompletingLesson] = useState(false);
 
   const listRef = useRef<FlatList<AiTutorMessage>>(null);
 
@@ -108,11 +110,11 @@ export default function AiTutorScreen({
     setError('');
 
     try {
-      if (lessonContext) setMessages([]);
-      else {
-        const history = await getTutorHistory(controller.signal);
-        setMessages(history);
-      }
+      const history = await getTutorHistory(
+        controller.signal,
+        lessonContext ? { subjectId: lessonContext.subjectId, topicId: lessonContext.topicId } : undefined,
+      );
+      setMessages(history);
     } catch (err) {
       console.log('AI Tutor history error:', err);
       setHistoryFailed(true);
@@ -121,7 +123,7 @@ export default function AiTutorScreen({
       clearTimeout(timeout);
       setLoadingHistory(false);
     }
-  }, [lessonContext?.subjectName, lessonContext?.topicName, lessonContext?.topicDescription]);
+  }, [lessonContext?.subjectId, lessonContext?.topicId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Async history hydration is intentionally triggered on screen entry.
@@ -129,7 +131,7 @@ export default function AiTutorScreen({
   }, [loadHistory]);
 
   useEffect(() => {
-    if (!lessonContext || loadingHistory || lessonIntroStarted.current) return;
+    if (!lessonContext || loadingHistory || historyFailed || lessonIntroStarted.current || messages.length > 0) return;
     lessonIntroStarted.current = true;
     const prompt = [
       'LESSON_MODE: STRUCTURED_TOPIC_COURSE',
@@ -153,7 +155,7 @@ export default function AiTutorScreen({
     setMessages([{ id: temporaryId, userId: '', role: 'user', content: `Darsni boshlaymiz: ${lessonContext.topicName}`, createdAt: new Date().toISOString() }]);
     void submitMessage(prompt, temporaryId, `Darsni boshlaymiz: ${lessonContext.topicName}`);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lessonContext, loadingHistory]);
+  }, [lessonContext, loadingHistory, messages.length]);
 
   const submitMessage = async (message: string, temporaryId: string, displayContent?: string) => {
     if (sending) return;
@@ -165,7 +167,7 @@ export default function AiTutorScreen({
     setError('');
 
     try {
-      const result = await sendTutorMessage(message, controller.signal, language);
+      const result = await sendTutorMessage(message, controller.signal, language, lessonContext);
 
       setMessages((previous) => [
         ...previous.filter((item) => item.id !== temporaryId),
@@ -244,6 +246,23 @@ export default function AiTutorScreen({
       const player = createAudioPlayer({ uri }); speechPlayer.current = player; player.play();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Ovozli javobni ijro etib bo‘lmadi.');
+    }
+  };
+
+  const handleLessonComplete = async () => {
+    if (!lessonContext || !onLessonComplete || completingLesson || sending) return;
+    setCompletingLesson(true);
+    setError('');
+    try {
+      await completeTutorTopicLesson({
+        subjectId: lessonContext.subjectId,
+        topicId: lessonContext.topicId,
+      });
+      onLessonComplete();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Dars holatini saqlab bo‘lmadi.');
+    } finally {
+      setCompletingLesson(false);
     }
   };
 
@@ -337,7 +356,7 @@ export default function AiTutorScreen({
           </Pressable>
 
           <View style={styles.headerInfo}>
-            <LocalizedText style={styles.headerTitle}>Shaxsiy AI Ustoz</LocalizedText>
+            <LocalizedText style={styles.headerTitle}>{lessonContext ? 'Mavzuli AI Ustoz' : 'Asosiy AI Ustoz'}</LocalizedText>
             <View style={styles.onlineRow}>
               <View style={styles.onlineDot} />
               <LocalizedText style={styles.onlineText}>O‘qishga tayyor</LocalizedText>
@@ -366,9 +385,9 @@ export default function AiTutorScreen({
                 <Ionicons name="document-text-outline" size={15} color={colors.primary} />
                 <LocalizedText style={[styles.lessonCompleteText, styles.lessonActionLabel, { color: colors.primary }]}>{notesBusy ? 'Tayyorlanmoqda…' : 'Konspekt'}</LocalizedText>
               </Pressable>
-              <Pressable onPress={onLessonComplete} disabled={sending || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, styles.lessonActionButton, (sending || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')) && styles.lessonCompleteButtonDisabled]} accessibilityRole="button">
+              <Pressable onPress={() => void handleLessonComplete()} disabled={sending || completingLesson || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, styles.lessonActionButton, (sending || completingLesson || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')) && styles.lessonCompleteButtonDisabled]} accessibilityRole="button">
                 <Ionicons name="clipboard-outline" size={16} color="#FFFFFF" />
-                <LocalizedText style={[styles.lessonCompleteText, styles.lessonActionLabel]}>Darsni yakunlab testni boshlash</LocalizedText>
+                <LocalizedText style={[styles.lessonCompleteText, styles.lessonActionLabel]}>{completingLesson ? 'Saqlanmoqda…' : 'Darsni yakunlab testni boshlash'}</LocalizedText>
               </Pressable>
             </View>
           </View>
