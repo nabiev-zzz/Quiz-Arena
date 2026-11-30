@@ -33,14 +33,14 @@ describe('InternalReleaseNotificationsController', () => {
     const controller = new InternalReleaseNotificationsController(config, notifications, telegram);
 
     await expect(controller.publishRelease('expected-secret', {
-      eventId: 'abcdef1234567890', title: 'ZELQEN CORE yangilandi', body: 'Yangi versiya tayyor.',
+      eventId: 'abcdef1234567890', title: 'ZukkoLab yangilandi', body: 'Yangi versiya tayyor.',
     })).resolves.toEqual({ sent: true, ...pushResult, telegramPublished: true });
     expect(broadcastContent).toHaveBeenCalledWith(
-      { title: 'ZELQEN CORE yangilandi', body: 'Yangi versiya tayyor.', data: { screen: 'notifications', eventId: 'abcdef1234567890' } },
+      { title: 'ZukkoLab yangilandi', body: 'Yangi versiya tayyor.', data: { screen: 'notifications', eventId: 'abcdef1234567890' } },
       'release:abcdef1234567890',
     );
     expect(publishAnnouncementOnce).toHaveBeenCalledWith(
-      'abcdef1234567890', 'ZELQEN CORE yangilandi', 'Yangi versiya tayyor.',
+      'abcdef1234567890', 'ZukkoLab yangilandi', 'Yangi versiya tayyor.',
     );
   });
 
