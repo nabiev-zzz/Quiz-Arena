@@ -74,6 +74,24 @@ describe('AiTutorService tier-aware progress context', () => {
     expect(progress.entitlements.detailedErrorAnalysis).toBe(true);
   });
 
+  it('limits topic tutor adaptation evidence to the selected topic only', async () => {
+    subscriptions.current.mockResolvedValue({
+      tier: 'free',
+      entitlements: getPlanEntitlements(null),
+    });
+
+    await service.getStudentProgress('user-1', {
+      subjectId: 'math',
+      topicId: 'fractions',
+    });
+
+    expect(attempts.find).toHaveBeenCalledWith({
+      where: { userId: 'user-1', subjectId: 'math', topicId: 'fractions' },
+      order: { completedAt: 'DESC' },
+      take: 30,
+    });
+  });
+
   it('routes Tutor messages through BullMQ and removes the pending message when quota is rejected', async () => {
     messages.create.mockReturnValue({ id: 'message-1', userId: 'user-1', role: 'user', content: 'Menga yordam bering' });
     messages.save.mockResolvedValue({ id: 'message-1', userId: 'user-1', role: 'user', content: 'Menga yordam bering' });

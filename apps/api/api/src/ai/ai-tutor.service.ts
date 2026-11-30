@@ -1,4 +1,5 @@
 import { normalizeUzbekLatin } from './uzbek-latin';
+import { deriveAdaptiveLearning } from './adaptive-learning';
 import {
   HttpException,
   HttpStatus,
@@ -134,6 +135,7 @@ export class AiTutorService {
       winRate: progress.winRate,
       learningStats: {
         accuracy: progress.learningStats.accuracy,
+        adaptiveLearning: progress.learningStats.adaptiveLearning,
         analyzedAttempts: progress.learningStats.analyzedAttempts,
         totalQuestions: progress.learningStats.totalQuestions,
         correctAnswers: progress.learningStats.correctAnswers,
@@ -203,6 +205,13 @@ Response language: ${languageNames[language]}.
 
 Verified student progress data:
 ${JSON.stringify(compactProgress)}
+
+Adaptive teaching policy:
+- Follow adaptiveLearning.level and adaptiveLearning.difficulty as a starting point, not as a permanent label.
+- Confidence describes the amount of verified quiz evidence; never claim mastery from low-confidence evidence.
+- If there is no evidence, begin at beginner/guided and assess gently with one low-stakes practice task.
+- If the learner struggles in this conversation, temporarily simplify even when historical accuracy is high. If they demonstrate sound reasoning repeatedly, increase challenge gradually.
+- For TOPIC COURSE, use only topic-scoped evidence supplied here. Never infer this topic's mastery from other topics.
 
 Previous conversation:
 ${JSON.stringify(conversation)}
@@ -344,9 +353,12 @@ Answer the student's new message in the requested language.
     }
   }
 
-  async getStudentProgress(userId: string) {
+  async getStudentProgress(userId: string, topicScope?: { subjectId: string; topicId: string }) {
     const current = await this.subscriptionsService.current(userId);
     const errorAnalysisEnabled = current.entitlements.aiTutor.errorAnalysis;
+    const attemptWhere = topicScope
+      ? { userId, subjectId: topicScope.subjectId, topicId: topicScope.topicId }
+      : { userId };
     const [user, matches, attempts] = await Promise.all([
       this.userRepository.findOne({ where: { id: userId } }),
       this.battleRepository.find({
@@ -358,7 +370,7 @@ Answer the student's new message in the requested language.
         take: 100,
       }),
       this.learningAttemptRepository.find({
-        where: { userId },
+        where: attemptWhere,
         order: { completedAt: 'DESC' },
         take: 30,
       }),
@@ -369,6 +381,10 @@ Answer the student's new message in the requested language.
     const losses = matches.length - wins - draws;
     const totalQuestions = attempts.reduce((total, attempt) => total + attempt.totalQuestions, 0);
     const correctAnswers = attempts.reduce((total, attempt) => total + attempt.correctAnswers, 0);
+    const adaptiveLearning = {
+      ...deriveAdaptiveLearning(attempts),
+      scope: topicScope ? 'topic' as const : 'overall' as const,
+    };
 
     const weakTopicCounts = new Map<string, { subjectName: string; topicName: string; mistakes: number }>();
     const recentMistakes: Array<{ subjectName: string; topicName: string; question: string; explanation: string }> = [];
@@ -418,6 +434,7 @@ Answer the student's new message in the requested language.
         totalQuestions,
         correctAnswers,
         accuracy: totalQuestions ? Math.round((correctAnswers / totalQuestions) * 100) : 0,
+        adaptiveLearning,
         ...(errorAnalysisEnabled ? { weakTopics, recentMistakes } : {}),
       },
       entitlements: {
@@ -526,7 +543,12 @@ Answer the student's new message in the requested language.
       : { tutorMode: 'general' };
     const [history, progress, userMessage] = await Promise.all([
       this.getPreviousMessages(payload.userId, topicFilter),
-      this.getStudentProgress(payload.userId),
+      this.getStudentProgress(
+        payload.userId,
+        tutorMode === 'topic' && payload.subjectId && payload.topicId
+          ? { subjectId: payload.subjectId, topicId: payload.topicId }
+          : undefined,
+      ),
       this.messageRepository.findOne({ where: { id: payload.messageId, userId: payload.userId } }),
     ]);
     if (!userMessage) throw new Error('AI Tutor foydalanuvchi xabari topilmadi.');
