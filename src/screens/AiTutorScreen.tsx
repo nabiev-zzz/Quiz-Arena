@@ -131,7 +131,7 @@ export default function AiTutorScreen({
   }, [loadHistory]);
 
   useEffect(() => {
-    if (!lessonContext || loadingHistory || lessonIntroStarted.current || messages.length > 0) return;
+    if (!lessonContext || loadingHistory || historyFailed || lessonIntroStarted.current || messages.length > 0) return;
     lessonIntroStarted.current = true;
     const prompt = [
       'LESSON_MODE: STRUCTURED_TOPIC_COURSE',
