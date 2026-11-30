@@ -74,9 +74,17 @@ export class ZcStoreService {
       }
 
       user.zcBalance = balance - product.price;
-      if (product.kind === 'frame') user.profileFrame = product.value;
+
+      // Every successful Shop purchase clears the currently equipped 3D effect
+      // and profile badge. Purchased cosmetics remain in inventory and can be
+      // equipped later from the collection screen.
+      if (user.profileFrame?.endsWith('3d')) user.profileFrame = null;
+      user.profileBadge = null;
+
+      // Standard frames and avatar decorations may still be equipped on purchase.
+      // 3D effects and badges are deliberately not auto-equipped.
+      if (product.kind === 'frame' && !product.value.endsWith('3d')) user.profileFrame = product.value;
       else if (product.kind === 'decoration') user.avatarDecoration = product.value;
-      else user.profileBadge = product.value;
 
       await manager.save(User, user);
       await manager.save(ZcTransaction, manager.create(ZcTransaction, {
