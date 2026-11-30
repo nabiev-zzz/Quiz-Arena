@@ -100,7 +100,7 @@ describe('TelegramChannelService', () => {
     await publish.call(service);
     expect(send).toHaveBeenCalledTimes(1);
     const firstPost = (send.mock.calls[0] as [string])[0];
-    expect(firstPost).toContain('ZELQEN CORE');
+    expect(firstPost).toContain('ZukkoLab');
     const expectedRecommendation = getScheduledRecommendation(getTashkentThreeHourSlot(startedAt));
     expect(firstPost).toContain(expectedRecommendation.feature);
     expect(firstPost).toContain(expectedRecommendation.action);
