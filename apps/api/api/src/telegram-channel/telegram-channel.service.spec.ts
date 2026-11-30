@@ -48,12 +48,14 @@ describe('TelegramChannelService', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://api.telegram.org/bottest-token/sendMessage');
-    const payload = JSON.parse(init.body as string) as { chat_id: string; text: string; parse_mode: string; reply_markup: { inline_keyboard: Array<Array<{ url: string }>> } };
+    const payload = JSON.parse(init.body as string) as { chat_id: string; text: string; parse_mode: string; reply_markup: { inline_keyboard: Array<Array<{ url: string; text?: string }>> } };
     expect(payload.chat_id).toBe('@zelqencore');
     expect(payload.parse_mode).toBe('HTML');
     expect(payload.text).toContain('Yangilik &lt;1&gt;');
     expect(payload.text).toContain('Yangi &amp; foydali');
     expect(payload.reply_markup.inline_keyboard[0][0].url).toBe('https://example.test/app/');
+    expect(payload.reply_markup.inline_keyboard[1][0].url).toBe('https://t.me/Zelqencorerefbot');
+    expect(payload.reply_markup.inline_keyboard[1][0].text).toContain('Do‘st taklif qilish');
   });
 
   it('waits three full hours after each successful channel post', async () => {
@@ -102,6 +104,8 @@ describe('TelegramChannelService', () => {
     const expectedRecommendation = getScheduledRecommendation(getTashkentThreeHourSlot(startedAt));
     expect(firstPost).toContain(expectedRecommendation.feature);
     expect(firstPost).toContain(expectedRecommendation.action);
+    expect(firstPost).toContain('https://t.me/Zelqencorerefbot');
+    expect(firstPost).not.toContain('ZelqenCoreBot');
     expect(firstPost).not.toMatch(/motivatsiya/i);
     expect(firstPost).toContain('\n');
     expect(firstPost).not.toContain('\\n');
