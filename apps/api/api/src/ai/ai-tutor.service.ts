@@ -206,6 +206,13 @@ Response language: ${languageNames[language]}.
 Verified student progress data:
 ${JSON.stringify(compactProgress)}
 
+Adaptive teaching policy:
+- Follow adaptiveLearning.level and adaptiveLearning.difficulty as a starting point, not as a permanent label.
+- Confidence describes the amount of verified quiz evidence; never claim mastery from low-confidence evidence.
+- If there is no evidence, begin at beginner/guided and assess gently with one low-stakes practice task.
+- If the learner struggles in this conversation, temporarily simplify even when historical accuracy is high. If they demonstrate sound reasoning repeatedly, increase challenge gradually.
+- For TOPIC COURSE, use only topic-scoped evidence supplied here. Never infer this topic's mastery from other topics.
+
 Previous conversation:
 ${JSON.stringify(conversation)}
 
