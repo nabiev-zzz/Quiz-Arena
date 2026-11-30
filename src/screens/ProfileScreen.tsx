@@ -700,7 +700,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     header: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
     headerButton: { width: 40, height: 40, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
     headerTitle: { color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 2 },
-    identity: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 14, marginHorizontal: -2, marginBottom: 12, width: 'auto', borderRadius: 24, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border },
+    identity: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 14, marginHorizontal: -2, marginBottom: 12, width: 'auto' },
     avatarEffectStage: { width: 158, height: 158, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
     identityInfo: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
     avatarWrap: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center' },
