@@ -29,7 +29,7 @@ export default function GlassCard({
       intensity={intensity}
       style={[
         styles.card,
-        {
+        { borderColor: tokens.colors.glassBorder,
           padding,
           borderRadius: radius ?? tokens.radius.lg,
           shadowColor: tokens.shadows.card.color,
@@ -50,6 +50,6 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     borderWidth: 1,
-    borderColor: 'rgba(174, 190, 220, 0.08)',
+    borderColor: 'rgba(128, 140, 155, 0.12)',
   },
 });
