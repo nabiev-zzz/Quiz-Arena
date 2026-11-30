@@ -21,6 +21,14 @@ interface AiTutorHistoryResponse {
   messages: AiTutorMessage[];
 }
 
+export interface AiTutorTopicContext {
+  subjectId: string;
+  subjectName: string;
+  topicId: string;
+  topicName: string;
+  topicDescription?: string;
+}
+
 async function tutorRequest<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -88,6 +96,7 @@ export async function sendTutorMessage(
   message: string,
   signal?: AbortSignal,
   language: 'uz' | 'ru' | 'en' = 'uz',
+  topicContext?: AiTutorTopicContext,
 ): Promise<AiTutorChatResponse> {
   const queued = await tutorRequest<AiTutorChatResponse & { status?: 'queued' | 'active' | 'completed'; jobId?: string; result?: AiTutorChatResponse }>('/api/ai/tutor/chat', {
     method: 'POST',
@@ -95,6 +104,8 @@ export async function sendTutorMessage(
     body: JSON.stringify({
       message: message.trim(),
       language,
+      tutorMode: topicContext ? 'topic' : 'general',
+      ...(topicContext ?? {}),
     }),
   });
   if (queued.status === 'queued' || queued.status === 'active') {
@@ -106,9 +117,13 @@ export async function sendTutorMessage(
 
 export async function getTutorHistory(
   signal?: AbortSignal,
+  topicContext?: Pick<AiTutorTopicContext, 'subjectId' | 'topicId'>,
 ): Promise<AiTutorMessage[]> {
+  const query = topicContext
+    ? `?mode=topic&subjectId=${encodeURIComponent(topicContext.subjectId)}&topicId=${encodeURIComponent(topicContext.topicId)}`
+    : '?mode=general';
   const result = await tutorRequest<AiTutorHistoryResponse>(
-    '/api/ai/tutor/history',
+    `/api/ai/tutor/history${query}`,
     {
       method: 'GET',
       signal,
@@ -156,6 +171,13 @@ export async function getTutorSpeech(text: string) {
   const data = await response.json().catch(() => ({})) as { audioBase64?: string; message?: string };
   if (!response.ok || !data.audioBase64) throw new Error(data.message || 'Ovozli javob tayyorlanmadi.');
   return `data:audio/mpeg;base64,${data.audioBase64}`;
+}
+
+export async function completeTutorTopicLesson(input: Pick<AiTutorTopicContext, 'subjectId' | 'topicId'>) {
+  return tutorRequest<{ status: 'completed' }>('/api/ai/tutor/topic/complete', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }
 
 export async function generateTutorLessonNotes(input: { subjectName: string; topicName: string; topicDescription: string; conversation: string; language?: 'uz' | 'ru' | 'en' }) {
