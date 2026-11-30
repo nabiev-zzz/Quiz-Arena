@@ -1,4 +1,5 @@
 import { normalizeUzbekLatin } from './uzbek-latin';
+import { deriveAdaptiveLearning } from './adaptive-learning';
 import {
   HttpException,
   HttpStatus,
@@ -373,44 +374,10 @@ Answer the student's new message in the requested language.
     const losses = matches.length - wins - draws;
     const totalQuestions = attempts.reduce((total, attempt) => total + attempt.totalQuestions, 0);
     const correctAnswers = attempts.reduce((total, attempt) => total + attempt.correctAnswers, 0);
-    const adaptiveAccuracy = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : null;
-    const adaptiveLearning = totalQuestions === 0
-      ? {
-          level: 'beginner' as const,
-          difficulty: 'guided' as const,
-          confidence: 'none' as const,
-          accuracy: null,
-          evidenceCount: 0,
-          attemptCount: 0,
-          scope: topicScope ? 'topic' as const : 'overall' as const,
-          guidance: 'No verified test evidence yet. Start with foundational explanations and one simple practice question.',
-        }
-      : (() => {
-          const level = adaptiveAccuracy! >= 80 && totalQuestions >= 10 && attempts.length >= 2
-            ? 'advanced' as const
-            : adaptiveAccuracy! >= 55 && totalQuestions >= 5
-              ? 'intermediate' as const
-              : 'beginner' as const;
-          const confidence = attempts.length >= 5 && totalQuestions >= 25
-            ? 'high' as const
-            : attempts.length >= 2 && totalQuestions >= 10
-              ? 'medium' as const
-              : 'low' as const;
-          return {
-            level,
-            difficulty: level === 'advanced' ? 'challenge' as const : level === 'intermediate' ? 'standard' as const : 'guided' as const,
-            confidence,
-            accuracy: adaptiveAccuracy,
-            evidenceCount: totalQuestions,
-            attemptCount: attempts.length,
-            scope: topicScope ? 'topic' as const : 'overall' as const,
-            guidance: level === 'advanced'
-              ? 'Use deeper reasoning, transfer tasks and gradually harder practice; verify understanding rather than assuming mastery.'
-              : level === 'intermediate'
-                ? 'Use standard explanations, worked examples and mixed practice; add a small challenge after correct reasoning.'
-                : 'Use short step-by-step explanations, prerequisite review, worked examples and progressive hints before revealing solutions.',
-          };
-        })();
+    const adaptiveLearning = {
+      ...deriveAdaptiveLearning(attempts),
+      scope: topicScope ? 'topic' as const : 'overall' as const,
+    };
 
     const weakTopicCounts = new Map<string, { subjectName: string; topicName: string; mistakes: number }>();
     const recentMistakes: Array<{ subjectName: string; topicName: string; question: string; explanation: string }> = [];
