@@ -325,8 +325,19 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
             </View>
             <Pressable style={styles.handleRow} onPress={copyUsername}>
               <LocalizedText style={styles.handle}>@{user.username}</LocalizedText>
-              <Ionicons name="copy-outline" size={13} color={C.subtle} />
+              <Ionicons name="copy-outline" size={12} color={C.subtle} />
             </Pressable>
+            <View style={styles.socialStatsRow}>
+              <View style={styles.socialStat}>
+                <NativeText style={styles.socialStatNumber}>{(socialProfile?.followersCount ?? 0).toLocaleString('en-US')}</NativeText>
+                <LocalizedText style={styles.socialStatLabel}>Kuzatuvchilar</LocalizedText>
+              </View>
+              <View style={styles.socialStatDivider} />
+              <View style={styles.socialStat}>
+                <NativeText style={styles.socialStatNumber}>{(socialProfile?.followingCount ?? 0).toLocaleString('en-US')}</NativeText>
+                <LocalizedText style={styles.socialStatLabel}>Kuzatilayotganlar</LocalizedText>
+              </View>
+            </View>
             <View style={styles.badges}>
               <RankBadge3D tier={rankInfo.name} compact />
               {user.profileBadge ? <View style={styles.profileBadgeChip}><AnimatedBadge value={user.profileBadge} size={34} /><LocalizedText style={styles.profileBadgeText}>{user.profileBadge.toUpperCase()}</LocalizedText></View> : null}
@@ -426,11 +437,6 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                 ))}
               </View>
             ) : <LocalizedText style={{ color: C.muted, fontSize: 12, marginBottom: 12 }}>Hozircha nashrlar yo‘q. Lenta orqali birinchi postingizni joylang.</LocalizedText>}
-            <View style={styles.memberRow}>
-              <Ionicons name="people-outline" size={18} color={C.muted} />
-              <LocalizedText style={styles.memberText}>{(socialProfile?.followersCount ?? 0) + ' kuzatuvchi · ' + (socialProfile?.followingCount ?? 0) + ' kuzatilayotgan'}</LocalizedText>
-              <View style={styles.memberDot} />
-            </View>
             {suggestions.length > 0 ? (
               <>
                 <View style={styles.sectionHeader}><LocalizedText style={styles.sectionTitle}>Tavsiya etilganlar</LocalizedText></View>
@@ -698,8 +704,8 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     header: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
     headerButton: { width: 40, height: 40, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
     headerTitle: { color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 2 },
-    identity: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 14, marginHorizontal: -2, marginBottom: 12, width: 'auto' },
-    avatarEffectStage: { width: 158, height: 158, alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: [{ translateX: -11 }] },
+    identity: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 12, marginHorizontal: -2, marginBottom: 12, width: 'auto' },
+    avatarEffectStage: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: [{ translateX: -11 }] },
     identityInfo: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
     avatarWrap: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center' },
     avatarWrapLaurel: { width: 132, height: 132 },
@@ -745,7 +751,12 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
     displayName: { color: C.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.5, maxWidth: '90%' },
     handleRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5 },
-    handle: { color: C.muted, fontSize: 13 },
+    handle: { color: C.muted, fontSize: 11 },
+    socialStatsRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12, marginTop: 8 },
+    socialStat: { alignItems: 'flex-start', gap: 1 },
+    socialStatNumber: { color: C.text, fontSize: 18, fontWeight: '900', lineHeight: 21 },
+    socialStatLabel: { color: C.muted, fontSize: 9, fontWeight: '700' },
+    socialStatDivider: { width: 1, height: 27, backgroundColor: C.border },
     badges: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 7 },
     editButton: { height: 50, borderRadius: 17, backgroundColor: C.purple, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 16 },
     editButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
