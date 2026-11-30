@@ -202,7 +202,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors'], isD
     decoration: { position: 'absolute', right: -3, bottom: 0, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.glassBorder },
 
     name: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5, flexShrink: 1, minWidth: 0, maxWidth: '100%' },
-    username: { color: colors.textMuted, fontSize: 10, lineHeight: 14, marginTop: -3, fontWeight: '700', textAlign: 'center', alignSelf: 'stretch' },
+    username: { color: colors.textMuted, fontSize: 11.5, lineHeight: 16, marginTop: 2, marginLeft: -7, fontWeight: '700', textAlign: 'left', alignSelf: 'stretch' },
     bio: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, textAlign: 'left', marginTop: 8 },
     bioPlaceholder: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: 8, fontStyle: 'italic' },
     counts: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12, marginTop: 0 },
