@@ -611,7 +611,7 @@ function AppContent() {
               {features.map((item) => {
                 
                 return (
-                <Pressable key={item.key} style={({ pressed }) => [styles.homeFeatureCard, { backgroundColor: tokens.colors.surface, borderColor, borderWidth: 1, ...(isLiquidGlass ? { shadowColor: '#7895AE', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 3 } : {}) }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)}>{isLiquidGlass && Platform.OS !== 'android' ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+                <Pressable key={item.key} style={({ pressed }) => [styles.homeFeatureCard, { backgroundColor: tokens.colors.surface, borderColor, borderWidth: 1 }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)}>{isLiquidGlass && Platform.OS !== 'android' ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
                   <View style={[styles.homeFeatureIcon, { backgroundColor: isDark ? 'rgba(139,203,255,0.12)' : 'rgba(36,125,184,0.08)' }]}>
                     <Ionicons name={item.icon} size={21} color={tokens.colors.primary} />
                   </View>
