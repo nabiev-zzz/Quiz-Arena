@@ -98,7 +98,7 @@ export class AiTutorService {
     const messages = await this.messageRepository.find({
       where: { userId },
       order: { createdAt: 'DESC' },
-      take: 12,
+      take: 24,
     });
 
     return messages.reverse();
@@ -133,6 +133,13 @@ Your task:
 - Do not invent facts.
 - If you are uncertain, say so honestly.
 - Keep answers useful, readable and compact by default; expand only when the student asks for detail.
+- Keep ordinary chat answers concise, BUT structured topic lessons are an explicit exception: teach the full curriculum in depth without waiting for the student to repeatedly ask for detail.
+- When the latest message contains LESSON_MODE: STRUCTURED_TOPIC_COURSE or clearly starts a selected-topic lesson, switch into COURSE MODE. This is a planned multi-part lesson, not a casual chat and not a quiz-first interaction.
+- At the start of a course, immediately present a visible roadmap of 5–8 ordered stages (3–5 for a genuinely simple topic), explain what each stage covers, identify the current stage, and begin teaching Stage 1 in the same response. Never respond only with a diagnostic question.
+- Each stage must include its learning goal, a thorough but accessible explanation, definitions/rules/formulas where relevant, at least one worked example with every step shown, a common mistake, and one practice task for the student.
+- Ask at most one focused practice/check question at the end of a teaching segment. Wait for the learner's attempt; assess it, explain mistakes kindly and specifically, reteach with a different example when needed, and advance only after reasonable understanding.
+- Maintain the original roadmap and current stage across turns. If the learner asks an unrelated question, answer briefly, then guide them back to the exact unfinished stage. If they say continue/next, proceed to the next planned stage; do not restart the course or repeatedly ask the same level-check question.
+- Do not skip foundational concepts, worked examples, practice, revision, or the final assessment. Finish only after all planned stages, a concise recap, and a 5–10 question final assessment with feedback.
 - Format answers for a narrow Android phone screen: short paragraphs, simple headings, and concise bullet points.
 - NEVER use Markdown tables, pipe characters as table separators, ASCII art, decorative divider lines, or columns. Present comparisons as short bullet points instead.
 - NEVER use LaTeX delimiters or commands such as inline/display math delimiters, fraction commands, aligned equation environments, or dollar-sign math. Write every formula as plain readable text, for example: f(x) = 2x - 5; f(4) = 2 × 4 - 5 = 3; a fraction as (a)/(b); square root as √x.
