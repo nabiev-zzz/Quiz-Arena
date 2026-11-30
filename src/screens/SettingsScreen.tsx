@@ -3,6 +3,7 @@ import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
 import Animated, { useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import {
   Alert,
+  Linking,
   Pressable,
   StyleSheet,
   Switch,
@@ -163,10 +164,38 @@ export default function SettingsScreen({
     );
   };
 
+  const openLegalPage = async (path: string) => {
+    try {
+      await Linking.openURL(`https://quiz-arena-website-production.up.railway.app/${path}`);
+    } catch {
+      showLocalizedAlert('Xatolik', 'Sahifani ochib bo‘lmadi. zelqencoresupport@gmail.com manziliga murojaat qiling.');
+    }
+  };
+
   const showPrivacy = () => {
-    showLocalizedAlert(
-      'Maxfiylik va xavfsizlik',
-      'Hisobingiz xavfsizligi va shaxsiy ma’lumotlaringizni himoya qilish bo‘limi.',
+    void openLegalPage('privacy.html');
+  };
+
+  const requestAccountDeletion = () => {
+    Alert.alert(
+      'Akkauntni o‘chirish',
+      'Akkauntingiz va unga bog‘liq ma’lumotlarni o‘chirish bo‘yicha rasmiy so‘rov yuborish uchun yordam xizmatiga xat tayyorlanadi. Xatni o‘zingiz tekshirib, yuborasiz.',
+      [
+        { text: 'Bekor qilish', style: 'cancel' },
+        {
+          text: 'So‘rov yuborish',
+          style: 'destructive',
+          onPress: () => {
+            const subject = encodeURIComponent('ZukkoLab akkauntini o‘chirish so‘rovi');
+            const body = encodeURIComponent(
+              `Salom, ZukkoLab jamoasi.\n\nZukkoLab akkauntimni va tegishli shaxsiy ma’lumotlarimni o‘chirishni so‘rayman.\nUsername: ${user?.username ?? ''}\nEmail: ${user?.email ?? ''}\n\nIltimos, shaxsimni tasdiqlash va so‘rov holati bo‘yicha ko‘rsatma yuboring.`
+            );
+            void Linking.openURL(`mailto:zelqencoresupport@gmail.com?subject=${subject}&body=${body}`).catch(() => {
+              void openLegalPage('delete-account.html');
+            });
+          },
+        },
+      ],
     );
   };
 
@@ -469,12 +498,16 @@ export default function SettingsScreen({
             color={colors.muted}
           />
         }
-        onPress={() =>
-          showLocalizedAlert(
-            'Maxfiylik siyosati',
-            'Rasmiy maxfiylik siyosati sahifasini keyingi bosqichda qo‘shamiz.',
-          )
-        }
+        onPress={() => void openLegalPage('privacy.html')}
+      />
+
+      <SettingRow
+        colors={colors}
+        icon="trash-outline"
+        title="Akkauntni o‘chirish"
+        description="Akkaunt va shaxsiy ma’lumotlarni o‘chirish so‘rovi"
+        right={<Ionicons name="chevron-forward" size={20} color={colors.muted} />}
+        onPress={requestAccountDeletion}
       />
 
       <LocalizedText style={[styles.sectionTitle, { color: colors.muted }]}>
