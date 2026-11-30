@@ -36,11 +36,11 @@ describe('deriveAdaptiveLearning', () => {
   it('uses standard practice for demonstrated intermediate performance', () => {
     expect(deriveAdaptiveLearning([
       { totalQuestions: 5, correctAnswers: 3 },
-      { totalQuestions: 5, correctAnswers: 6 - 1 },
+      { totalQuestions: 5, correctAnswers: 4 },
     ])).toMatchObject({
       level: 'intermediate',
       difficulty: 'standard',
-      accuracy: 80,
+      accuracy: 70,
       evidenceCount: 10,
     });
   });
