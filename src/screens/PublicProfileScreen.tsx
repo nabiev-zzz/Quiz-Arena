@@ -2,19 +2,14 @@ import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AnimatedBadge from '../components/AnimatedBadge';
 import ProfileEffect from '../components/ProfileEffect';
-import { RankBadge3D } from '../components/RankBadge3D';
 import ProfileAtmosphere from '../components/ProfileAtmosphere';
-import ProfileBanner from '../components/ProfileBanner';
 import { useTheme } from '../theme/ThemeContext';
-import { GlassSurface } from '../components/ui';
 import {
   followUser, getPublicUserProfile, getUserFollowers, getUserFollowing, unfollowUser,
   type PublicUser,
 } from '../services/userService';
 import { getProfileAchievements } from '../utils/profileAchievements';
-import { getCommunityUserPosts, type CommunityPost } from '../services/communityService';
 
 interface Props {
   username: string;
@@ -32,8 +27,6 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
   const [connectionTab, setConnectionTab] = useState<ConnectionTab | null>(null);
   const [connections, setConnections] = useState<PublicUser[]>([]);
   const [connectionsLoading, setConnectionsLoading] = useState(false);
-  const [profilePosts, setProfilePosts] = useState<CommunityPost[]>([]);
-  const [postsLoading, setPostsLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -44,16 +37,6 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [username]);
-
-  useEffect(() => {
-    if (!profile?.id) return;
-    let active = true;
-    setPostsLoading(true);
-    getCommunityUserPosts(profile.id).then((rows) => { if (active) setProfilePosts(rows); })
-      .catch(() => { if (active) setProfilePosts([]); })
-      .finally(() => { if (active) setPostsLoading(false); });
-    return () => { active = false; };
-  }, [profile?.id]);
 
   useEffect(() => {
     if (!connectionTab || !profile) return;
@@ -92,62 +75,45 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
       <ProfileAtmosphere value={profile.profileFrame} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Pressable onPress={onBack} style={styles.back}><Ionicons name="arrow-back" size={21} color={colors.text} /><LocalizedText style={styles.backText}>Orqaga</LocalizedText></Pressable>
-        <ProfileBanner value={profile.profileBackground} style={{ height: 126, borderRadius: 24, marginBottom: 12 }} />
-        <GlassSurface intensity={isDark ? 34 : 42} style={styles.hero}>
-          <View style={styles.identityRow}>
+        <View style={styles.identity}>
+          <View style={styles.avatarColumn}>
             <ProfileEffect value={profile.profileFrame} variant="hero" style={styles.avatarEffectStage}>
               <View style={[styles.avatarRing, profile.profileFrame === 'aurora' ? styles.frameAurora : profile.profileFrame === 'royal' ? styles.frameRoyal : profile.profileFrame === 'ocean' ? styles.frameOcean : profile.profileFrame === 'neon3d' ? styles.frameNeon3d : profile.profileFrame === 'inferno3d' ? styles.frameInferno3d : profile.profileFrame === 'frost3d' ? styles.frameFrost3d : profile.profileFrame === 'galaxy3d' ? styles.frameGalaxy3d : null]}>
                 {profile.avatarUrl ? <Image source={{ uri: profile.avatarUrl }} style={styles.avatar} /> : <View style={styles.avatarFallback}><LocalizedText style={styles.initials}>{initials || '?'}</LocalizedText></View>}
-                {profile.avatarDecoration ? <View style={styles.decoration}><Ionicons name={profile.avatarDecoration === 'crown' ? 'ribbon' : profile.avatarDecoration === 'laurel' ? 'leaf' : 'sparkles'} size={17} color="#F3C96A" /></View> : null}
-                {profile.profileBadge ? <View style={styles.profileBadge}><AnimatedBadge value={profile.profileBadge} size={34} /></View> : null}
+                {profile.avatarDecoration ? <View style={styles.decoration}><Ionicons name={profile.avatarDecoration === 'crown' ? 'ribbon' : profile.avatarDecoration === 'laurel' ? 'leaf' : 'sparkles'} size={13} color="#F3C96A" /></View> : null}
               </View>
             </ProfileEffect>
-            <View style={styles.identityText}>
-              <View style={styles.publicNameLine}><LocalizedText style={styles.name}>{profile.displayName}</LocalizedText><RankBadge3D tier={profile.rankTier} compact /></View>
-              <LocalizedText style={styles.username}>@{profile.username}</LocalizedText>
-              {!!profile.bio && <LocalizedText style={styles.bio}>{profile.bio}</LocalizedText>}
-              {!profile.bio && <LocalizedText style={styles.bioPlaceholder}>Hozircha bio qo‘shilmagan</LocalizedText>}
-            </View>
+            <LocalizedText style={styles.username} numberOfLines={1} ellipsizeMode="middle">@{profile.username}</LocalizedText>
           </View>
-          <View style={styles.counts}>
-            <Pressable style={styles.count} onPress={() => setConnectionTab('followers')} accessibilityRole="button">
-              <LocalizedText style={styles.countNumber}>{profile.followersCount}</LocalizedText>
-              <LocalizedText style={styles.countLabel}>Obunachilar</LocalizedText>
-            </Pressable>
-            <View style={styles.separator} />
-            <Pressable style={styles.count} onPress={() => setConnectionTab('following')} accessibilityRole="button">
-              <LocalizedText style={styles.countNumber}>{profile.followingCount ?? 0}</LocalizedText>
-              <LocalizedText style={styles.countLabel}>Kuzatilayotganlar</LocalizedText>
-            </Pressable>
-          </View>
-          {!profile.isSelf && (
-            <View style={styles.socialActions}>
-              <Pressable onPress={() => onMessagePress(profile.id)} style={styles.messageButton}>
-                <Ionicons name="paper-plane-outline" size={16} color={colors.primary} />
-                <LocalizedText style={styles.messageButtonText}>Xabar yozish</LocalizedText>
+          <View style={styles.identityInfo}>
+            <LocalizedText style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} allowFontScaling>{profile.displayName}</LocalizedText>
+            <View style={styles.counts}>
+              <Pressable style={styles.count} onPress={() => setConnectionTab('followers')} accessibilityRole="button">
+                <LocalizedText style={styles.countNumber}>{profile.followersCount}</LocalizedText>
+                <LocalizedText style={styles.countLabel}>Kuzatuvchilar</LocalizedText>
               </Pressable>
-              <Pressable disabled={busy} onPress={toggleFollow} style={[styles.followButton, profile.isFollowing && styles.followingButton]}>
-                <Ionicons name={profile.isFollowing ? 'checkmark' : 'person-add-outline'} size={15} color={profile.isFollowing ? colors.text : '#FFFFFF'} />
-                <LocalizedText style={[styles.followButtonText, profile.isFollowing && styles.followingText]}>{busy ? '...' : profile.isFollowing ? 'Kuzatilmoqda' : 'Kuzatish'}</LocalizedText>
+              <View style={styles.separator} />
+              <Pressable style={styles.count} onPress={() => setConnectionTab('following')} accessibilityRole="button">
+                <LocalizedText style={styles.countNumber}>{profile.followingCount ?? 0}</LocalizedText>
+                <LocalizedText style={styles.countLabel}>Kuzatilayotganlar</LocalizedText>
               </Pressable>
             </View>
-          )}
-        </GlassSurface>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22, marginBottom: 10 }}>
-          <LocalizedText style={styles.sectionTitle}>Nashrlar</LocalizedText>
-          <LocalizedText style={{ color: colors.textMuted, fontSize: 11 }}>{profilePosts.length} ta post</LocalizedText>
+          </View>
         </View>
-        {postsLoading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 18 }} /> : profilePosts.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-            {profilePosts.map((post) => (
-              <View key={post.id} style={{ width: '31.8%', aspectRatio: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border }}>
-                {post.mediaType?.startsWith('video/') ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 7 }}><Ionicons name="play-circle" size={27} color={colors.primary} /><LocalizedText numberOfLines={3} style={{ color: colors.text, fontSize: 9, marginTop: 4 }}>{post.content || 'Lavha'}</LocalizedText></View> : post.mediaUrl ? <Image source={{ uri: post.mediaUrl }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <View style={{ flex: 1, padding: 7, justifyContent: 'center' }}><Ionicons name="chatbubble-ellipses-outline" size={17} color={colors.primary} /><LocalizedText numberOfLines={4} style={{ color: colors.text, fontSize: 10, marginTop: 5 }}>{post.content}</LocalizedText></View>}
-                {post.mediaType?.startsWith('video/') ? <View style={{ position: 'absolute', right: 6, top: 6 }}><Ionicons name="play" size={17} color="#FFFFFF" /></View> : null}
-              </View>
-            ))}
+        {!!profile.bio && <LocalizedText style={styles.bio}>{profile.bio}</LocalizedText>}
+        {!profile.bio && <LocalizedText style={styles.bioPlaceholder}>Hozircha bio qo‘shilmagan</LocalizedText>}
+        {!profile.isSelf && (
+          <View style={styles.socialActions}>
+            <Pressable onPress={() => onMessagePress(profile.id)} style={styles.messageButton}>
+              <Ionicons name="paper-plane-outline" size={16} color={colors.primary} />
+              <LocalizedText style={styles.messageButtonText}>Xabar yozish</LocalizedText>
+            </Pressable>
+            <Pressable disabled={busy} onPress={toggleFollow} style={[styles.followButton, profile.isFollowing && styles.followingButton]}>
+              <Ionicons name={profile.isFollowing ? 'checkmark' : 'person-add-outline'} size={15} color={profile.isFollowing ? colors.text : '#FFFFFF'} />
+              <LocalizedText style={[styles.followButtonText, profile.isFollowing && styles.followingText]}>{busy ? '...' : profile.isFollowing ? 'Kuzatilmoqda' : 'Kuzatish'}</LocalizedText>
+            </Pressable>
           </View>
-        ) : <LocalizedText style={{ color: colors.textMuted, fontSize: 12, paddingVertical: 12 }}>Hozircha nashrlar yo‘q</LocalizedText>}
+        )}
 
         <LocalizedText style={styles.sectionTitle}>Natijalar</LocalizedText>
         <View style={styles.stats}>
@@ -213,17 +179,16 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors'], isD
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: 'transparent', position: 'relative' },
     scroll: { flex: 1, backgroundColor: 'transparent' },
-    content: { padding: 19, paddingBottom: 132 },
+    content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 132 },
     loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent' },
     back: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, marginBottom: 12 },
     backText: { color: colors.text, fontSize: 14, fontWeight: '700' },
     empty: { color: colors.textMuted, textAlign: 'center', marginTop: 40 },
-    hero: { alignItems: 'center', padding: 22, borderRadius: 30, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.surface },
-    avatarEffectStage: { width: 154, height: 154, alignItems: 'center', justifyContent: 'center' },
-    identityRow: { flexDirection: 'row', alignItems: 'center', gap: 13, width: '100%' },
-    identityText: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
-    publicNameLine: { flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: '100%' },
-    avatarRing: { width: 122, height: 122, borderRadius: 61, padding: 4, borderWidth: 2, borderColor: 'rgba(157,133,232,0.65)', flexShrink: 0 },
+    identity: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 12, marginHorizontal: -2, width: 'auto' },
+    avatarColumn: { width: 132, flexShrink: 0, alignItems: 'center' },
+    avatarEffectStage: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: [{ translateX: -23 }] },
+    identityInfo: { flex: 1, minWidth: 0, height: 132, justifyContent: 'space-between', paddingVertical: 0 },
+    avatarRing: { width: 116, height: 116, borderRadius: 58, padding: 3, borderWidth: 2, borderColor: 'rgba(157,133,232,0.65)', flexShrink: 0 },
     frameAurora: { borderColor: '#A78BFA', borderWidth: 4 },
     frameRoyal: { borderColor: '#EFCB78', borderWidth: 4 },
     frameOcean: { borderColor: '#60A5FA', borderWidth: 4 },
@@ -235,16 +200,16 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors'], isD
     avatarFallback: { flex: 1, borderRadius: 50, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceElevated },
     initials: { color: colors.text, fontSize: 34, fontWeight: '800' },
     decoration: { position: 'absolute', right: -3, bottom: 0, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.glassBorder },
-    profileBadge: { position: 'absolute', left: -3, top: -3, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#44351D', borderWidth: 2, borderColor: '#D6B66A' },
-    name: { color: colors.text, fontSize: 19, fontWeight: '800', textAlign: 'left' },
-    username: { color: colors.primary, fontSize: 12, marginTop: 4, fontWeight: '700' },
+
+    name: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5, flexShrink: 1, minWidth: 0, maxWidth: '100%' },
+    username: { color: colors.textMuted, fontSize: 10, lineHeight: 14, marginTop: -3, fontWeight: '700', textAlign: 'center', alignSelf: 'stretch' },
     bio: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, textAlign: 'left', marginTop: 8 },
     bioPlaceholder: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: 8, fontStyle: 'italic' },
-    counts: { flexDirection: 'row', alignItems: 'center', width: '100%', marginTop: 18, marginBottom: 14 },
-    count: { flex: 1, alignItems: 'center', paddingVertical: 5, gap: 2 },
-    countNumber: { color: colors.text, fontSize: 19, fontWeight: '800' },
-    countLabel: { color: colors.textMuted, fontSize: 10, marginTop: 3 },
-    separator: { width: 1, height: 30, backgroundColor: colors.border },
+    counts: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12, marginTop: 0 },
+    count: { alignItems: 'flex-start', paddingVertical: 0, gap: 1 },
+    countNumber: { color: colors.text, fontSize: 18, fontWeight: '900', lineHeight: 21 },
+    countLabel: { color: colors.textMuted, fontSize: 9, marginTop: 0, fontWeight: '700' },
+    separator: { width: 1, height: 27, backgroundColor: colors.border },
     socialActions: { flexDirection: 'row', width: '100%', gap: 9, marginTop: 8 },
     messageButton: { flex: 1, minHeight: 42, borderRadius: 13, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: isDark ? 'rgba(139,203,255,0.12)' : 'rgba(36,125,184,0.08)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
     messageButtonText: { color: colors.primary, fontSize: 11, fontWeight: '900' },
