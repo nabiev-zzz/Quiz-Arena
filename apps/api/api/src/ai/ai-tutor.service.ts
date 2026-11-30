@@ -520,9 +520,9 @@ Answer the student's new message in the requested language.
     }
 
     const tutorMode = payload.tutorMode === 'topic' ? 'topic' : 'general';
-    const topicFilter = tutorMode === 'topic'
-      ? { tutorMode, subjectId: payload.subjectId, topicId: payload.topicId }
-      : { tutorMode };
+    const topicFilter: { tutorMode: 'general' | 'topic'; subjectId?: string; topicId?: string } = tutorMode === 'topic'
+      ? { tutorMode: 'topic', subjectId: payload.subjectId, topicId: payload.topicId }
+      : { tutorMode: 'general' };
     const [history, progress, userMessage] = await Promise.all([
       this.getPreviousMessages(payload.userId, topicFilter),
       this.getStudentProgress(payload.userId),
@@ -605,10 +605,17 @@ Answer the student's new message in the requested language.
     if (mode === 'topic' && (!filter.subjectId?.trim() || !filter.topicId?.trim())) {
       throw new HttpException('Mavzu tarixi uchun fan va mavzu kerak.', HttpStatus.BAD_REQUEST);
     }
-    const where = mode === 'topic'
-      ? { userId, tutorMode: mode, subjectId: filter.subjectId, topicId: filter.topicId }
-      : { userId, tutorMode: mode };
-    const messages = await this.messageRepository.find({ where, order: { createdAt: 'DESC' }, take: historyLimit });
+    const messages = mode === 'topic'
+      ? await this.messageRepository.find({
+          where: { userId, tutorMode: 'topic', subjectId: filter.subjectId, topicId: filter.topicId },
+          order: { createdAt: 'DESC' },
+          take: historyLimit,
+        })
+      : await this.messageRepository.find({
+          where: { userId, tutorMode: 'general' },
+          order: { createdAt: 'DESC' },
+          take: historyLimit,
+        });
     messages.reverse();
     return { messages, fullHistory, historyLimit };
   }
