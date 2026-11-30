@@ -14,6 +14,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   intensity?: number;
   bordered?: boolean;
+  shadowed?: boolean;
 };
 
 export default function GlassSurface({
@@ -21,6 +22,7 @@ export default function GlassSurface({
   style,
   intensity,
   bordered = true,
+  shadowed = true,
 }: Props) {
   const { tokens, isLiquidGlass, isDark } = useTheme();
 
@@ -30,7 +32,7 @@ export default function GlassSurface({
         styles.container,
         {
           backgroundColor: tokens.colors.surfaceGlass,
-          ...(isLiquidGlass ? {
+          ...(isLiquidGlass && shadowed ? {
             shadowColor: isDark ? '#000000' : '#6B8AA5',
             shadowOpacity: isDark ? 0.28 : 0.12,
             shadowRadius: 22,
