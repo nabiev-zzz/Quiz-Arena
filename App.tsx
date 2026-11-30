@@ -996,7 +996,7 @@ function AppContent() {
                 { key: 'home', title: 'Bosh sahifa', detail: 'Asosiy panel', icon: 'home-outline' as const },
                 { key: 'battle', title: 'Battle', detail: 'Bilim bellashuvlari', icon: 'flash-outline' as const },
                 { key: 'ranking', title: 'Reyting', detail: 'Yetakchi bilimdonlar', icon: 'trophy-outline' as const },
-                { key: 'tutor', title: 'AI Ustoz', detail: 'Shaxsiy AI yordamchi', icon: 'sparkles-outline' as const },
+                { key: 'tutor', title: 'Asosiy AI Ustoz', detail: 'Erkin savol-javob va shaxsiy yordam', icon: 'sparkles-outline' as const },
                 { key: 'profile', title: 'Profil', detail: 'Hisob va yutuqlar', icon: 'person-outline' as const },
               ].map((item) => (
                 <Pressable key={item.key} style={[styles.drawerCompactItem, { borderBottomColor: borderColor }]} onPress={() => openTab(item.key as Tab)}>
