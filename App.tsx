@@ -417,7 +417,7 @@ function AppContent() {
       <>
         <View style={styles.homeHeader}>
           <Pressable
-            style={[styles.homeMenuButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(225,238,250,0.16)' : '#FFFFFF') : tokens.colors.surfaceElevated, borderColor: isLiquidGlass ? (isDark ? 'rgba(220,236,250,0.34)' : 'rgba(255,255,255,0.95)') : borderColor, ...(isLiquidGlass ? { shadowColor: '#7895AE', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 } : {}) }]}
+            style={[styles.homeMenuButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(225,238,250,0.16)' : '#FFFFFF') : tokens.colors.surfaceElevated, borderColor: isLiquidGlass ? (isDark ? 'rgba(220,236,250,0.34)' : 'rgba(255,255,255,0.95)') : borderColor,  }]}
             onPress={() => setShowNavigationDrawer(true)}
             accessibilityRole="button"
             accessibilityLabel="Yon menyuni ochish"
@@ -895,7 +895,7 @@ function AppContent() {
       <Modal
         visible={showNavigationDrawer}
         transparent
-        animationType="slide"
+        animationType="fade"
         statusBarTranslucent
         onRequestClose={() => setShowNavigationDrawer(false)}
       >
