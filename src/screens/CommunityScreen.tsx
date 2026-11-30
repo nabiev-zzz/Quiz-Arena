@@ -488,7 +488,6 @@ export default function CommunityScreen({ onBack, onDiscoverUsers, onMessages, o
 
   return (
     <View style={{ flex: 1, backgroundColor: activeSection === 'clips' ? '#05060A' : c.background }}>
-      {activeSection !== 'feed' && activeSection !== 'clips' ?  : null}
       {activeSection === 'clips' ? (
         <CommunityReelsFeed clips={clips} loading={clipsLoading} error={clipsError}
           onBack={() => setActiveSection('dashboard')} onUpload={() => void chooseClip()}
