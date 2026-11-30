@@ -15,8 +15,8 @@ export default function SupportHomeScreen({ onBack, onOpenChat }: SupportHomeScr
   const styles = makeStyles(colors);
 
   const openEmail = () => {
-    const subject = encodeURIComponent('ZELQEN CORE — Qo‘llab-quvvatlash');
-    const body = encodeURIComponent('Salom, ZELQEN CORE jamoasi!\n\nMurojaatim:\n');
+    const subject = encodeURIComponent('ZukkoLab — Qo‘llab-quvvatlash');
+    const body = encodeURIComponent('Salom, ZukkoLab jamoasi!\n\nMurojaatim:\n');
     const mailto = `mailto:zelqencoresupport@gmail.com?subject=${subject}&body=${body}`;
     const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=zelqencoresupport%40gmail.com&su=${subject}&body=${body}`;
     void Linking.openURL(Platform.OS === 'web' ? gmail : mailto).catch(() => undefined);
@@ -37,7 +37,7 @@ export default function SupportHomeScreen({ onBack, onOpenChat }: SupportHomeScr
         </Pressable>
         <View style={{ flex: 1 }}>
           <LocalizedText style={styles.headerTitle}>Savol berish va yordam</LocalizedText>
-          <LocalizedText style={styles.headerSubtitle}>ZELQEN CORE yordam markazi</LocalizedText>
+          <LocalizedText style={styles.headerSubtitle}>ZukkoLab yordam markazi</LocalizedText>
         </View>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
