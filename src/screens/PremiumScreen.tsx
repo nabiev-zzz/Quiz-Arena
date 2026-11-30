@@ -87,13 +87,13 @@ export default function PremiumScreen({ onBack }: Props) {
       </View>
       <GlassSurface intensity={isDark ? 42 : 50} style={s.hero}>
         <Ionicons name="diamond" size={34} color="#F3CE75" />
-        <LocalizedText style={s.heroTitle}>Bilimingga ko‘proq imkoniyat</LocalizedText>
-        <LocalizedText style={s.heroText}>Premium bilan o‘qish, musobaqa va profilingni yangi darajaga olib chiq.</LocalizedText>
+        <LocalizedText style={[s.heroTitle,{color:c.text}]} >Bilimingga ko‘proq imkoniyat</LocalizedText>
+        <LocalizedText style={[s.heroText,{color:c.textMuted}]}>Premium bilan o‘qish, musobaqa va profilingni yangi darajaga olib chiq.</LocalizedText>
         {status?.isPremium ? <LocalizedText style={s.active}>{status.tier.replace('_', ' ').toUpperCase()} FAOL · {status.subscription?.expiresAt ? new Date(status.subscription.expiresAt).toLocaleDateString('uz-UZ') + ' gacha' : ''}</LocalizedText> : <LocalizedText style={s.inactive}>Hozirgi tarif: FREE</LocalizedText>}
-        <Pressable onPress={() => void load()} style={s.refresh}><Ionicons name="refresh" size={15} color="#E8E0FF" /><LocalizedText style={s.refreshText}>Obuna holatini yangilash</LocalizedText></Pressable>
+        <Pressable onPress={() => void load()} style={s.refresh}><Ionicons name="refresh" size={15} color="#E8E0FF" /><LocalizedText style={[s.refreshText,{color:c.primary}]}>Obuna holatini yangilash</LocalizedText></Pressable>
       </GlassSurface>
       <LocalizedText style={[s.section, { color: c.text }]}>Obuna tariflari</LocalizedText>
-      {loading ? <ActivityIndicator color={c.primary} style={{ marginTop: 24 }} /> : error ? <GlassSurface intensity={30} style={s.notice}><LocalizedText style={[s.noticeText, { color: c.text }]}>{error}</LocalizedText><Pressable onPress={() => void load()}><LocalizedText style={s.retry}>Qayta urinish</LocalizedText></Pressable></GlassSurface> : plans.map((plan, index) => (
+      {loading ? <ActivityIndicator color={c.primary} style={{ marginTop: 24 }} /> : error ? <GlassSurface intensity={30} style={s.notice}><LocalizedText style={[s.noticeText, { color: c.text }]}>{error}</LocalizedText><Pressable onPress={() => void load()}><LocalizedText style={[s.retry,{color:c.primary}]}>Qayta urinish</LocalizedText></Pressable></GlassSurface> : plans.map((plan, index) => (
         <GlassSurface key={plan.key} intensity={isDark ? 34 : 42} style={[s.plan, index === 1 && s.featured]}>
           <View style={s.planTop}><View><LocalizedText style={[s.planName, { color: c.text }]}>{plan.name} {plan.durationDays === 365 ? 'Yillik' : 'Oylik'}</LocalizedText><LocalizedText style={[s.planDuration, { color: c.textMuted }]}>{plan.durationDays} kunlik obuna</LocalizedText>{plan.durationDays === 365 && plan.price !== null ? (() => { const monthlyPlan = plans.find((item) => item.key === plan.key.replace(/_yearly$/, '_monthly')); if (!monthlyPlan?.price) return null; const saving = Math.round((1 - plan.price / (monthlyPlan.price * 12)) * 100); return <LocalizedText style={[s.planDuration, { color: '#70D7B4' }]}>Oyiga taxminan {money(Math.round(plan.price / 12))} · {saving}% chegirma</LocalizedText>; })() : null}</View><LocalizedText style={s.price}>{money(plan.price)}</LocalizedText></View>
           {planBenefits(plan.key).map((benefit) => <View key={benefit} style={s.benefit}><Ionicons name="checkmark-circle" size={17} color="#70D7B4" /><LocalizedText style={[s.benefitText, { color: c.text }]}>{benefit}</LocalizedText></View>)}
