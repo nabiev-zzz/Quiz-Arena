@@ -40,7 +40,7 @@ export default function GlassModal({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
         />
-        <GlassSurface style={styles.content} intensity={35}>
+        <GlassSurface style={styles.content} intensity={35} shadowed={false}>
           {title ? (
             <LocalizedText style={[styles.title, { color: tokens.colors.text }]}>
               {title}
