@@ -9,6 +9,7 @@ import { LearningWebSession } from './entities/learning-web-session.entity';
 import { LearningPlan } from './entities/learning-plan.entity';
 import { LearningReviewSchedule } from './entities/learning-review.entity';
 import { LearningNote } from './entities/learning-note.entity';
+import { AiTutorTopicProgress } from '../ai/entities/ai-tutor-topic-progress.entity';
 import { LearningController } from './learning.controller';
 import { LearningService } from './learning.service';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
@@ -19,7 +20,7 @@ import { NotificationsModule } from '../users/notifications.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([LearningAttempt, LearningTopic, LearningQuestion, LearningWebSession, LearningPlan, LearningReviewSchedule, LearningNote]),
+    TypeOrmModule.forFeature([LearningAttempt, LearningTopic, LearningQuestion, LearningWebSession, LearningPlan, LearningReviewSchedule, LearningNote, AiTutorTopicProgress]),
     AuthModule,
     AiModule,
     SubscriptionsModule,
