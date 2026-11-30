@@ -27,6 +27,7 @@ describe('ZcStoreService', () => {
       create: jest.fn((value) => value),
       save: jest.fn(async (value) => value),
       find: jest.fn().mockResolvedValue([]),
+      remove: jest.fn(async (value) => value),
     };
     manager = {
       findOne: jest.fn().mockResolvedValue(user),
@@ -34,6 +35,7 @@ describe('ZcStoreService', () => {
         ? itemRepository
         : { create: jest.fn((value) => value) }),
       save: jest.fn(async (_entity, value) => value),
+      remove: jest.fn(async (_entity, value) => value),
       create: jest.fn((_entity, value) => value),
     };
     const dataSource = {
@@ -134,6 +136,26 @@ describe('ZcStoreService', () => {
     expect(result.purchased).toBe(true);
     expect(user.profileFrame).toBe('aurora');
     expect(user.profileBadge).toBeNull();
+  });
+
+
+  it('deletes only the signed-in user inventory item and clears it if equipped', async () => {
+    const ownedItem = { userId: 'user-1', itemId: 'badge_mythic', kind: 'badge', price: 950 };
+    itemRepository.findOne.mockResolvedValue(ownedItem);
+
+    const result = await service.deleteInventoryItem('user-1', 'badge_mythic');
+
+    expect(result).toEqual({ deleted: true, itemId: 'badge_mythic' });
+    expect(user.profileBadge).toBeNull();
+    expect(manager.remove).toHaveBeenCalledWith(expect.anything(), ownedItem);
+  });
+
+  it('does not delete another user item or an item not in inventory', async () => {
+    itemRepository.findOne.mockResolvedValue(null);
+
+    await expect(service.deleteInventoryItem('user-1', 'badge_mythic'))
+      .rejects.toThrow('Sotib olingan mahsulot topilmadi');
+    expect(manager.remove).not.toHaveBeenCalled();
   });
 
   it('does not charge twice for an already owned cosmetic', async () => {
