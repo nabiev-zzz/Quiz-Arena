@@ -7,7 +7,6 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import BookWingsAvatar from '../components/BookWingsAvatar';
 import LaurelWreathAvatar from '../components/LaurelWreathAvatar';
-import ProfileBanner, { PROFILE_BACKGROUNDS } from '../components/ProfileBanner';
 
 export default function ProfileEditScreen({ onBack, onCollectionPress }: { onBack: () => void; onCollectionPress: () => void }) {
   const { user, updateProfile, refreshUser } = useAuth();
@@ -18,13 +17,11 @@ export default function ProfileEditScreen({ onBack, onCollectionPress }: { onBac
   const [username, setUsername] = useState(user?.username ?? '');
   const [bio, setBio] = useState(user?.bio ?? '');
   const [avatar, setAvatar] = useState<string | null>(user?.avatarUrl ?? null);
-  const [profileBackground, setProfileBackground] = useState(user?.profileBackground ?? 'midnight');
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     setName(user?.displayName ?? ''); setUsername(user?.username ?? '');
     setBio(user?.bio ?? ''); setAvatar(user?.avatarUrl ?? null);
-    setProfileBackground(user?.profileBackground ?? 'midnight');
-  }, [user?.id, user?.displayName, user?.username, user?.bio, user?.avatarUrl, user?.profileBackground]);
+  }, [user?.id, user?.displayName, user?.username, user?.bio, user?.avatarUrl]);
   const pickAvatar = async () => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -43,7 +40,7 @@ export default function ProfileEditScreen({ onBack, onCollectionPress }: { onBac
     if (!/^[a-zA-Z0-9_]{3,30}$/.test(username.trim())) { showLocalizedAlert('Xatolik', 'Username 3–30 belgi bo‘lsin. Faqat harf, raqam va _ ishlating.'); return; }
     setSaving(true);
     try {
-      await updateProfile({ displayName: name.trim(), username: username.trim(), bio: bio.trim() || null, profileBackground, ...(avatar !== user.avatarUrl ? { avatarUrl: avatar } : {}) });
+      await updateProfile({ displayName: name.trim(), username: username.trim(), bio: bio.trim() || null, ...(avatar !== user.avatarUrl ? { avatarUrl: avatar } : {}) });
       await refreshUser(); showLocalizedAlert('Saqlandi', 'Profil ma’lumotlari yangilandi.');
     } catch (error) { showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Profilni saqlab bo‘lmadi.'); }
     finally { setSaving(false); }
@@ -54,7 +51,6 @@ export default function ProfileEditScreen({ onBack, onCollectionPress }: { onBac
     username.trim() !== (user?.username ?? '') ||
     bio.trim() !== (user?.bio ?? '') ||
     avatar !== (user?.avatarUrl ?? null) ||
-    profileBackground !== (user?.profileBackground ?? 'midnight')
   );
   const frameStyle = user?.profileFrame === 'aurora' ? s.frameAurora
     : user?.profileFrame === 'royal' ? s.frameRoyal
@@ -89,19 +85,6 @@ export default function ProfileEditScreen({ onBack, onCollectionPress }: { onBac
         {bio.trim() ? <LocalizedText style={s.heroBio} numberOfLines={2}>{bio.trim()}</LocalizedText> : null}
         {user?.profileBadge ? <View style={s.profileBadge}><Ionicons name={user.profileBadge === 'legend' ? 'ribbon' : user.profileBadge === 'champion' ? 'trophy' : user.profileBadge === 'scholar' ? 'book' : 'flame'} size={14} color="#F5D27A" /><LocalizedText style={s.profileBadgeText}>{user.profileBadge.toUpperCase()}</LocalizedText></View> : null}
         <LocalizedText style={s.heroHint}>Profilingiz boshqalarga shunday ko‘rinadi</LocalizedText>
-      </View>
-      <View style={s.sectionHeading}><LocalizedText style={s.sectionTitle}>Profil foni</LocalizedText><LocalizedText style={s.caption}>Bu fon ilovaning umumiy mavzusidan mustaqil saqlanadi</LocalizedText></View>
-      <ProfileBanner value={profileBackground} style={s.bannerPreview} />
-      <View style={s.backgroundGrid}>
-        {PROFILE_BACKGROUNDS.map((background) => (
-          <Pressable key={background.id} onPress={() => setProfileBackground(background.id)} style={[s.backgroundChoice, profileBackground === background.id && s.backgroundChoiceActive]} accessibilityRole="button" accessibilityState={{ selected: profileBackground === background.id }}>
-            <ProfileBanner value={background.id} style={s.backgroundOptionPreview} />
-            <View style={s.backgroundChoiceFooter}>
-              <LocalizedText style={s.backgroundLabel}>{background.label}</LocalizedText>
-              {profileBackground === background.id ? <Ionicons name="checkmark-circle" size={17} color={c.primary} /> : null}
-            </View>
-          </Pressable>
-        ))}
       </View>
       <View style={s.sectionHeading}><LocalizedText style={s.sectionTitle}>Asosiy ma’lumotlar</LocalizedText><LocalizedText style={s.caption}>Istalgan vaqtda yangilashingiz mumkin</LocalizedText></View>
       <View style={s.form}>
