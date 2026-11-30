@@ -62,11 +62,11 @@ export default function GlassSurface({
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
-    borderRadius: 22,
+    borderRadius: 20,
   },
   highlight: {
-    height: '52%',
-    backgroundColor: 'rgba(255,255,255,0.045)',
+    height: '42%',
+    backgroundColor: 'rgba(255,255,255,0.025)',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: 'rgba(255,255,255,0.10)',
   },
