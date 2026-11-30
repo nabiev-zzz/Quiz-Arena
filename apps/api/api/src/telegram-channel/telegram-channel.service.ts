@@ -26,7 +26,7 @@ const SCHEDULED_RECOMMENDATIONS = [
   { message: 'Natija darhol ko‘rinmasa ham, mehnat bekor ketmaydi. Sabr, takror va qat’iyat — muvaffaqiyat kaliti. 🌿', feature: '🔁 Smart Practice’da avval xato qilgan savollaringizni yana mashq qiling.', action: 'Qayta mashq qilish' },
   { message: 'Maqsadingizni eslang. Nima uchun boshlaganingizni unutmang. Bugun ham bir qadam tashlang. 🧭', feature: '📈 O‘z natijalaringizni tekshirib, keyingi kichik maqsadingizni belgilang.', action: 'Natijalarni ko‘rish' },
   { message: 'Har bir chempion bir paytlar boshlovchi bo‘lgan. Sizning navbatingiz — bugun boshlash! 🥇', feature: '📝 O‘zingizga mos mavzudan test tanlang va bilim darajangizni aniqlang.', action: 'Testlarni ko‘rish' },
-  { message: 'Bilim ulashilgan sari ko‘payadi. Do‘stingizni ham chaqiring — birga o‘rganish yanada maroqli! 🤝', feature: '👥 ZELQEN CORE hamjamiyatida do‘stlaringiz bilan birga o‘rganing.', action: 'Hamjamiyatni ochish' },
+  { message: 'Bilim ulashilgan sari ko‘payadi. Do‘stingizni ham chaqiring — birga o‘rganish yanada maroqli! 🤝', feature: '👥 ZukkoLab hamjamiyatida do‘stlaringiz bilan birga o‘rganing.', action: 'Hamjamiyatni ochish' },
   { message: 'Kichik qadamni bugun tashlang. Ertangi ishonchingiz bugungi harakatingizdan boshlanadi. 🌱', feature: '🎨 Profilingizni sozlang, yutuqlaringizni jamlang va o‘z uslubingizni yarating.', action: 'Profilni sozlash' },
 ];
 
@@ -101,7 +101,7 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
       await this.redis.ping();
       this.scheduler = setInterval(() => void this.publishScheduledMotivation(), 60_000);
       this.scheduler.unref?.();
-      this.logger.log('ZELQEN CORE Telegram kanali: 3 soatlik motivatsion jadval tayyor.');
+      this.logger.log('ZukkoLab Telegram kanali: 3 soatlik motivatsion jadval tayyor.');
       void this.publishScheduledMotivation();
     } catch (error) {
       this.enabled = false;
@@ -161,7 +161,7 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
 
       const recommendation = getScheduledRecommendation(slot);
       const text = [
-        '💜 <b>ZELQEN CORE</b>',
+        '💜 <b>ZukkoLab</b>',
         '',
         recommendation.message,
         '',
@@ -178,7 +178,7 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
         const sentAt = Date.now();
         await this.redis.set(sentKey, String(sentAt), 'EX', SENT_TTL_SECONDS);
         await this.redis.set(nextDueKey, String(sentAt + THREE_HOURS_MS), 'EX', NEXT_DUE_TTL_SECONDS);
-        this.logger.log(`ZELQEN CORE Telegram motivatsion posti yuborildi (slot ${slot}); keyingisi 3 soatdan keyin.`);
+        this.logger.log(`ZukkoLab Telegram motivatsion posti yuborildi (slot ${slot}); keyingisi 3 soatdan keyin.`);
       }
     } catch (error) {
       this.logger.warn(`Telegram motivatsion posti yuborilmadi: ${error instanceof Error ? error.message : 'noma’lum xato'}`);
@@ -220,7 +220,7 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
       '',
       formattedBody,
       '',
-      `<a href="${this.appUrl}">ZELQEN CORE ilovasini ochish</a>`,
+      `<a href="${this.appUrl}">ZukkoLab ilovasini ochish</a>`,
     ].join('\n');
     return this.sendMessage(text);
   }
@@ -242,7 +242,7 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
           disable_web_page_preview: false,
           reply_markup: {
             inline_keyboard: [
-              [{ text: '📲 ZELQEN CORE’ni ochish', url: this.appUrl }],
+              [{ text: '📲 ZukkoLab’ni ochish', url: this.appUrl }],
               [{ text: '🎁 Do‘st taklif qilish va mukofot olish', url: 'https://t.me/Zelqencorerefbot' }],
             ],
           },
