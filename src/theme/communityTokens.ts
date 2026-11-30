@@ -49,8 +49,8 @@ export function getCommunityTokens(mode: ThemeMode, isLiquidGlass: boolean): Com
   gradients: {
    ...base.gradients,
    hero: mode === 'dark'
-    ? ['rgba(21,36,59,0.82)', 'rgba(120,158,187,0.58)'] as const
-    : ['rgba(54,94,123,0.70)', 'rgba(182,212,232,0.52)'] as const,
+    ? ['rgba(17,19,24,0.94)', 'rgba(28,52,74,0.82)'] as const
+    : ['rgba(245,246,248,0.96)', 'rgba(220,239,250,0.88)'] as const,
   },
  } as unknown as CommunityTheme;
 }
