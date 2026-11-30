@@ -267,7 +267,7 @@ export class SubscriptionPaymentsService {
     };
     const expectedAccountId = this.googlePlayAccountId(userId);
     if (purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId !== expectedAccountId) {
-      throw new UnauthorizedException('Google Play xaridi ushbu ZELQEN CORE akkauntiga bog‘lanmagan');
+      throw new UnauthorizedException('Google Play xaridi ushbu ZukkoLab akkauntiga bog‘lanmagan');
     }
     const item = purchase.lineItems?.[0];
     const productId = item?.productId;
