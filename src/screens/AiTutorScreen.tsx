@@ -132,9 +132,17 @@ export default function AiTutorScreen({
     if (!lessonContext || loadingHistory || lessonIntroStarted.current) return;
     lessonIntroStarted.current = true;
     const prompt = [
-      `Sen ZELQEN CORE ilovasidagi shaxsiy AI ustozsan. Hozir foydalanuvchiga ${lessonContext.subjectName} fanidan “${lessonContext.topicName}” mavzusini interaktiv o‘rgat.`,
-      `Mavzu tavsifi: ${lessonContext.topicDescription || 'Mavzuni o‘zing aniq va ishonchli tarzda ochib ber.'}`,
-      `Darsni ${language === 'ru' ? 'rus' : language === 'en' ? 'ingliz' : 'o‘zbek'} tilida, sodda va bosqichma-bosqich olib bor. Avval o‘quvchining darajasini aniqlash uchun bitta qisqa savol ber. Keyin tushunchani kichik bo‘limlarga ajratib tushuntir, hayotiy misol va yechilgan misol ko‘rsat. Har bir bo‘limdan keyin o‘quvchiga bitta savol yoki kichik mashq ber va javobini kut; javobiga qarab xatosini muloyim tushuntir. Butun darsni bitta javobga tiqishtirma va barcha nazorat savollarining javobini oldindan oshkor qilma. O‘quvchi tushunganini ko‘rsatmaguncha keyingi bosqichga shoshilma. Oxirida 3 bandli qisqa xulosa va testga tayyorligini tekshiruvchi savol ber. Faqat shu mavzu doirasida qol.`,
+      'LESSON_MODE: STRUCTURED_TOPIC_COURSE',
+      `Sen ZELQEN CORE ilovasidagi shaxsiy AI ustozsan. O‘quvchi ${lessonContext.subjectName} fanidan “${lessonContext.topicName}” mavzusini to‘liq o‘zlashtirmoqchi.`,
+      `Mavzu tavsifi: ${lessonContext.topicDescription || 'Mavzuni ishonchli manbalarga tayangan holda o‘zing to‘liq ochib ber.'}`,
+      `Dars tili: ${language === 'ru' ? 'rus' : language === 'en' ? 'ingliz' : 'o‘zbek'}.`,
+      'BU ODDIY SAVOL-JAVOB EMAS, TO‘LIQ KURS. Birinchi javobdayoq dars xaritasini tuz: mavzuni mantiqiy ketma-ketlikdagi 5–8 ta kichik bosqichga ajrat (mavzu sodda bo‘lsa 3–5 ta). Har bir bosqich nomini va unda nimalar o‘rganilishini ko‘rsat. O‘quvchiga butun yo‘l xaritasini ko‘rsatib, qaysi bosqichda ekanini bildir.',
+      'Rejani ko‘rsatgach, darhol 1-bosqichni o‘rgatishni boshla: avval maqsad, keyin sodda va batafsil tushuntirish, asosiy atamalar/qoidalar/formulalar, hayotiy misol, kamida bitta to‘liq yechilgan namuna. Faqat shundan keyin bitta kichik mashq ber.',
+      'Birinchi javobni faqat darajani aniqlash savoli bilan tugatma. O‘quvchi darajasini mashq javoblaridan aniqlab, tushuntirish murakkabligini moslashtir.',
+      'Har bir keyingi javobda joriy bosqichni davom ettir: o‘quvchi javobini tekshir, xatosini sababigacha tushuntir, kerak bo‘lsa boshqa usulda qayta o‘rgat. Tushunganidan keyingina keyingi bosqichga o‘t. O‘quvchi “davom et”, “keyingi bosqich” desa, navbatdagi rejadagi bosqichni boshlagin.',
+      'O‘quvchi mavzudan tashqari savol bersa, qisqa javob ber va asosiy dars rejasidagi ayni bosqich qayerda qolganini eslatib, o‘sha joydan davom et. Rejani yo‘qotma, boshidan qayta boshlama va bir xil savolni takrorlayverma.',
+      'Har bir bosqich formati: 1) Bosqich va maqsad; 2) tushuntirish; 3) misol/yechim; 4) keng tarqalgan xato; 5) bitta mustaqil mashq. Javobni telefonda o‘qishga qulay, tushunarli bo‘limlarda yoz.',
+      'Oxirgi bosqichda umumiy takrorlash, 5–10 savollik yakuniy test, javoblar tahlili va o‘zlashtirish xulosasini ber. Mavzuni yetarli o‘rgatmasdan darsni yakunlama. Faqat tanlangan mavzu doirasida qol.',
     ].join('\n');
     const temporaryId = `lesson-intro-${Date.now()}`;
     setMessages([{ id: temporaryId, userId: '', role: 'user', content: `Darsni boshlaymiz: ${lessonContext.topicName}`, createdAt: new Date().toISOString() }]);
@@ -346,7 +354,7 @@ export default function AiTutorScreen({
             <View style={styles.lessonBannerInfo}>
               <LocalizedText style={styles.lessonBannerEyebrow}>INTERAKTIV AI DARSI</LocalizedText>
               <LocalizedText style={styles.lessonBannerTitle} numberOfLines={2}>{lessonContext.subjectName} · {lessonContext.topicName}</LocalizedText>
-              <LocalizedText style={styles.lessonBannerHint}>Ustoz savollariga javob bering va tushunmagan joyingizni so‘rang.</LocalizedText>
+              <LocalizedText style={styles.lessonBannerHint}>Avval dars rejasini ko‘ring, keyin har bir bosqichni ketma-ket o‘zlashtiring.</LocalizedText>
             </View>
             <View style={styles.lessonActions}>
               <Pressable onPress={() => void createLessonNotes()} disabled={notesBusy || sending || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, styles.lessonActionButton, { backgroundColor: colors.primary + '22' }]} accessibilityRole="button">
