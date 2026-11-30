@@ -161,7 +161,7 @@ export default function AiTutorScreen({
     if (sending) return;
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 45000);
+    const timeout = setTimeout(() => controller.abort(), 480000);
 
     setSending(true);
     setError('');
@@ -478,7 +478,7 @@ export default function AiTutorScreen({
             value={input}
             onChangeText={setInput}
             multiline
-            maxLength={4000}
+            maxLength={6000}
             editable={!sending}
             blurOnSubmit={false}
             returnKeyType="default"
