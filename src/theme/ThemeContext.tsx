@@ -35,7 +35,7 @@ export function ThemeProvider({
     const base = themeTokens[theme];
     const glassColors = isLiquidGlass ? (theme === 'dark' ? {
       ...base.colors,
-      background: '#09111F',
+      background: '#000000',
       backgroundSecondary: '#101C2D',
       surface: 'rgba(24,38,58,0.48)',
       surfaceElevated: 'rgba(31,48,72,0.62)',
@@ -50,7 +50,7 @@ export function ThemeProvider({
       inputBackground: 'rgba(16,29,47,0.54)',
     } : {
       ...base.colors,
-      background: '#EAF2FA',
+      background: '#FFFFFF',
       backgroundSecondary: '#F4F8FC',
       surface: 'rgba(255,255,255,0.48)',
       surfaceElevated: 'rgba(255,255,255,0.66)',
