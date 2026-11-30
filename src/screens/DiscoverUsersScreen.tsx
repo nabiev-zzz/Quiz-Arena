@@ -37,7 +37,7 @@ export default function DiscoverUsersScreen({ onBack, onUserPress }: Props) {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <Pressable onPress={onBack} style={styles.back}><Ionicons name="arrow-back" size={21} color={colors.text} /><LocalizedText style={styles.backText}>Profilga qaytish</LocalizedText></Pressable>
       <View style={styles.headingBlock}>
-        <LocalizedText style={styles.eyebrow}>ZELQEN HAMJAMIYATI</LocalizedText>
+        <LocalizedText style={styles.eyebrow}>ZukkoLab HAMJAMIYATI</LocalizedText>
         <LocalizedText style={styles.title}>Do‘stlar ortiring</LocalizedText>
         <LocalizedText style={styles.subtitle}>Yangi insonlarni toping va ular bilan bilim almashing.</LocalizedText>
       </View>
