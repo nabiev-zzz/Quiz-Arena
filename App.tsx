@@ -757,7 +757,6 @@ function AppContent() {
         edges={['top', 'bottom']}
       >
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Snowfall />
 
         {authScreen === 'login' ? (
           <LoginScreen
@@ -978,7 +977,6 @@ function AppContent() {
               </Pressable>
             </Animated.ScrollView>
             <LocalizedText style={[styles.drawerFooter, { color: mutedColor }]}>Bilimingni oshir. Bellash. Rivojlan.</LocalizedText>
-            <Snowfall />
           </SafeAreaView>
         </View>
       </Modal>
