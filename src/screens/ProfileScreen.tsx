@@ -320,7 +320,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
           </ProfileEffect>
           <Pressable style={styles.handleRow} onPress={copyUsername} accessibilityRole="button" accessibilityLabel={`Username @${user.username}, nusxalash`}>
             <LocalizedText style={styles.handle} numberOfLines={1} ellipsizeMode="middle">@{user.username}</LocalizedText>
-            <Ionicons name="copy-outline" size={12} color={C.subtle} />
+            <Ionicons name="copy-outline" size={13} color={C.subtle} />
           </Pressable>
           </View>
           <View style={styles.identityInfo}>
@@ -745,8 +745,8 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     decoration: { position: 'absolute', top: 2, left: 1, width: 27, height: 27, borderRadius: 14, backgroundColor: C.surfaceRaised, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
     nameRow: { flexDirection: 'row', alignItems: 'center', width: '100%', minWidth: 0, maxWidth: '100%' },
     displayName: { color: C.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5, flexShrink: 1, minWidth: 0, maxWidth: '100%' },
-    handleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', gap: 7, minWidth: 0, maxWidth: '100%', height: 20, marginTop: -3, paddingHorizontal: 1, overflow: 'hidden' },
-    handle: { color: C.muted, fontSize: 10, lineHeight: 14, flexShrink: 1, minWidth: 0, includeFontPadding: true, textAlign: 'center', textAlignVertical: 'center' },
+    handleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', alignSelf: 'stretch', gap: 7, minWidth: 0, maxWidth: '100%', height: 22, marginTop: 2, marginLeft: -7, paddingHorizontal: 0, overflow: 'hidden' },
+    handle: { color: C.muted, fontSize: 11.5, lineHeight: 16, flexShrink: 1, minWidth: 0, includeFontPadding: true, textAlign: 'left', textAlignVertical: 'center' },
     socialStatsRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12, marginTop: 0 },
     socialStat: { alignItems: 'flex-start', gap: 1 },
     socialStatNumber: { color: C.text, fontSize: 18, fontWeight: '900', lineHeight: 21 },
