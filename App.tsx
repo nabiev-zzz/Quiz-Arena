@@ -70,8 +70,6 @@ import {
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import LiquidDock, { type LiquidDockItem } from './src/components/LiquidDock';
-import Snowfall from './src/components/Snowfall';
-import WinterForestBackdrop from './src/components/WinterForestBackdrop';
 // @ts-ignore Keep the animated splash as the requested plain JavaScript component.
 import AnimatedSplash from './src/components/AnimatedSplash';
 
@@ -744,7 +742,6 @@ function AppContent() {
         edges={['top', 'bottom']}
       >
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Snowfall />
         <ActivityIndicator size="large" color="#A88FFF" />
         <LocalizedText style={[styles.loadingText, { color: mutedColor }]}>
           ZELQEN CORE yuklanmoqda...
@@ -799,8 +796,6 @@ function AppContent() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       {tab !== 'battle' && tab !== 'ranking' && tab !== 'profile' ? (
         <>
-          <WinterForestBackdrop />
-          <Snowfall />
         </>
       ) : null}
 
