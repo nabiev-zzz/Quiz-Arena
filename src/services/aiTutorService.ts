@@ -79,17 +79,37 @@ function waitWithAbort(milliseconds: number, signal?: AbortSignal): Promise<void
 
 async function waitForTutorJob(jobId: string, signal?: AbortSignal): Promise<AiTutorChatResponse> {
   if (!jobId.trim()) throw new Error('AI navbat identifikatori kelmadi. Qayta urinib ko‘ring.');
-  for (let attempt = 0; attempt < 120; attempt += 1) {
+
+  // AI Tutor may use provider fallbacks and queue retries. Keep polling long enough
+  // for those retries, and tolerate short mobile-network interruptions.
+  let consecutivePollErrors = 0;
+  for (let attempt = 0; attempt < 150; attempt += 1) {
     await waitWithAbort(3000, signal);
-    const status = await tutorRequest<{
+    let status: {
       status: 'queued' | 'active' | 'completed' | 'failed';
       result?: AiTutorChatResponse;
       error?: string;
-    }>(`/api/ai/jobs/${encodeURIComponent(jobId)}`, { signal });
+    };
+    try {
+      status = await tutorRequest<{
+        status: 'queued' | 'active' | 'completed' | 'failed';
+        result?: AiTutorChatResponse;
+        error?: string;
+      }>(`/api/ai/jobs/${encodeURIComponent(jobId)}`, { signal });
+      consecutivePollErrors = 0;
+    } catch {
+      if (signal?.aborted) throw new Error('So‘rov bekor qilindi.');
+      consecutivePollErrors += 1;
+      if (consecutivePollErrors > 5) {
+        throw new Error('AI javobini tekshirishda aloqa uzildi. Internetni tekshirib, qayta urinib ko‘ring.');
+      }
+      await waitWithAbort(Math.min(1000 * consecutivePollErrors, 4000), signal);
+      continue;
+    }
     if (status.status === 'completed' && status.result) return status.result;
     if (status.status === 'failed') throw new Error(status.error || 'AI Ustoz javob bera olmadi.');
   }
-  throw new Error('AI Ustoz navbatida kutish vaqti tugadi. Qayta urinib ko‘ring.');
+  throw new Error('AI Ustoz javob tayyorlash uchun ko‘proq vaqt sarfladi. Birozdan keyin tarixni yangilang.');
 }
 
 export async function sendTutorMessage(
