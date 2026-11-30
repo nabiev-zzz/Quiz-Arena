@@ -19,7 +19,7 @@ type AnimatedSplashProps = {
   onFinish: () => void;
 };
 
-const APP_NAME = 'ZELQEN CORE';
+const APP_NAME = 'ZukkoLab';
 const LETTERS = Array.from(APP_NAME);
 
 function PulseRing({ delay }: { delay: number }) {
@@ -163,7 +163,7 @@ export default function AnimatedSplash({ onFinish }: AnimatedSplashProps) {
             />
           ))}
         </View>
-        <Text style={styles.tagline}>BILIM. RIVOJLAN. G'ALABA QOZON.</Text>
+        <Text style={styles.tagline}>BILIM. TAFAKKUR. KELAJAK.</Text>
       </Animated.View>
     </View>
   );

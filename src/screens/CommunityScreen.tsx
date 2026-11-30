@@ -505,7 +505,7 @@ export default function CommunityScreen({ onBack, onDiscoverUsers, onMessages, o
         <View style={styles.header}>
           <Pressable onPress={() => setActiveSection('dashboard')} style={styles.iconButton}><Ionicons name="arrow-back" size={21} color={c.text} /></Pressable>
           <View style={{ flex: 1 }}>
-            <LocalizedText style={styles.eyebrow}>ZELQEN SOCIAL</LocalizedText>
+            <LocalizedText style={styles.eyebrow}>ZukkoLab SOCIAL</LocalizedText>
             <LocalizedText style={styles.title}>Lenta</LocalizedText>
           </View>
           <Pressable onPress={onMessages} style={styles.messagesButton} accessibilityLabel="Xabarlar">

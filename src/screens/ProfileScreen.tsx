@@ -358,7 +358,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                   <Ionicons name="wallet-outline" size={21} color="#D9B65B" />
                 </View>
                 <View style={styles.rowBody}>
-                  <LocalizedText style={styles.cardTitle}>Zelqen Credits</LocalizedText>
+                  <LocalizedText style={styles.cardTitle}>ZukkoLab Credits</LocalizedText>
                   <LocalizedText style={styles.cardSubtitle}>Ilova ichidagi virtual valyuta</LocalizedText>
                 </View>
                 <NativeText style={{ color: '#D9B65B', fontSize: 16, fontWeight: '900' }}>
@@ -472,7 +472,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                     <Ionicons name="wallet" size={22} color="#D9B65B" />
                   </View>
                   <View style={styles.rowBody}>
-                    <LocalizedText style={styles.cardTitle}>Zelqen Credits</LocalizedText>
+                    <LocalizedText style={styles.cardTitle}>ZukkoLab Credits</LocalizedText>
                     <LocalizedText style={styles.cardSubtitle}>Joriy balansingiz</LocalizedText>
                   </View>
                 </View>

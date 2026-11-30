@@ -168,7 +168,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
         </ScrollView>
         <GlassSurface intensity={isDark ? 30 : 38} style={styles.rankCard}>
           <Ionicons name="medal-outline" size={22} color="#EFCB78" />
-          <View style={styles.rankText}><LocalizedText style={styles.rankName}>{profile.rankTier || 'Bronze'} ligasi</LocalizedText><LocalizedText style={styles.rankHint}>ZELQEN CORE rank</LocalizedText></View>
+          <View style={styles.rankText}><LocalizedText style={styles.rankName}>{profile.rankTier || 'Bronze'} ligasi</LocalizedText><LocalizedText style={styles.rankHint}>ZukkoLab rank</LocalizedText></View>
         </GlassSurface>
       </ScrollView>
 

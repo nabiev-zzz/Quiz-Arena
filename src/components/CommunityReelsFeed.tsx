@@ -130,7 +130,7 @@ const Reel = memo(function Reel({ clip, index, active, shouldMountPlayer, preloa
   };
   const shareClip = async () => {
     setShareVisible(false); setShareInProgress(true);
-    try { await Share.share({ message: `${clip.content || 'ZELQEN Lavha'}\n${clip.mediaUrl || ''}` }); }
+    try { await Share.share({ message: `${clip.content || 'ZukkoLab Lavha'}\n${clip.mediaUrl || ''}` }); }
     catch { showLocalizedAlert('Ulashish', 'Lavhani ulashib bo‘lmadi.'); }
     finally { setShareInProgress(false); }
   };
@@ -145,7 +145,7 @@ const Reel = memo(function Reel({ clip, index, active, shouldMountPlayer, preloa
     setSharingToId(userId);
     try {
       const conversation = await startDirectConversation(userId);
-      await sendDirectMessage(conversation.id, `${(clip.content || 'ZELQEN Lavha').slice(0, 300)}\n${clip.mediaUrl}`);
+      await sendDirectMessage(conversation.id, `${(clip.content || 'ZukkoLab Lavha').slice(0, 300)}\n${clip.mediaUrl}`);
       setShareVisible(false); showLocalizedAlert('Yuborildi', 'Lavha xabar orqali yuborildi.');
     } catch (error) { showLocalizedAlert('Xabar yuborilmadi', error instanceof Error ? error.message : 'Qayta urinib ko‘ring'); }
     finally { setSharingToId(null); }
@@ -195,7 +195,7 @@ const Reel = memo(function Reel({ clip, index, active, shouldMountPlayer, preloa
             <View style={styles.shareHandle}/><LocalizedText style={styles.shareTitle}>Lavhani ulashish</LocalizedText>
             <Pressable style={styles.shareOption} onPress={() => void shareClip()}><Ionicons name="share-social-outline" size={22} color="#FFFFFF"/><LocalizedText style={styles.shareOptionText}>Boshqa ilovaga ulashish</LocalizedText></Pressable>
             <Pressable style={styles.shareOption} onPress={() => void copyClipLink()}><Ionicons name="copy-outline" size={22} color="#FFFFFF"/><LocalizedText style={styles.shareOptionText}>Video havolasini nusxalash</LocalizedText></Pressable>
-            <LocalizedText style={styles.shareSection}>ZELQEN ichida yuborish</LocalizedText>
+            <LocalizedText style={styles.shareSection}>ZukkoLab ichida yuborish</LocalizedText>
             {shareLoading ? <ActivityIndicator color="#FFFFFF"/> : shareConversations.length ? shareConversations.slice(0, 5).map((conversation) => <Pressable key={conversation.id} style={styles.shareRecipient} disabled={sharingToId !== null} onPress={() => void sendToUser(conversation.otherUser.id)}>{conversation.otherUser.avatarUrl ? <Image source={{ uri: conversation.otherUser.avatarUrl }} style={styles.shareRecipientAvatar}/> : <View style={styles.shareRecipientFallback}><LocalizedText style={styles.creatorInitial}>{conversation.otherUser.displayName.slice(0,1).toUpperCase()}</LocalizedText></View>}<View style={{ flex: 1 }}><LocalizedText style={styles.shareOptionText}>{conversation.otherUser.displayName}</LocalizedText><LocalizedText style={styles.shareFootnote}>@{conversation.otherUser.username}</LocalizedText></View>{sharingToId === conversation.otherUser.id ? <ActivityIndicator color="#FFFFFF"/> : <Ionicons name="send" size={17} color="#FFFFFF"/>}</Pressable>) : <LocalizedText style={styles.shareFootnote}>Hozircha mavjud suhbatlar topilmadi.</LocalizedText>}
             <LocalizedText style={styles.shareFootnote}>Havola vaqtinchalik media manzilidir.</LocalizedText>
           </View>
@@ -379,7 +379,7 @@ function ReelVideoPlayer({ clipId, player, thumbnailUrl, active, preload, muted,
       <VideoView player={player} style={[StyleSheet.absoluteFill, styles.videoSurface]} contentFit={contentFit ?? 'contain'} nativeControls={false} surfaceType="textureView" onFirstFrameRender={handleFirstFrameRender} />
     </Animated.View>
     {!canRevealVideo ? <Animated.View pointerEvents="none" style={[styles.posterPlaceholder, posterStyle]}>
-      {thumbnailUrl ? <Image source={{ uri: thumbnailUrl }} style={StyleSheet.absoluteFill} resizeMode="contain" /> : <><Ionicons name="play-circle" size={48} color="#FFFFFF"/><LocalizedText style={styles.posterTitle}>ZELQEN</LocalizedText></>}
+      {thumbnailUrl ? <Image source={{ uri: thumbnailUrl }} style={StyleSheet.absoluteFill} resizeMode="contain" /> : <><Ionicons name="play-circle" size={48} color="#FFFFFF"/><LocalizedText style={styles.posterTitle}>ZukkoLab</LocalizedText></>}
       <View style={styles.posterLoading}><ActivityIndicator color="#FFFFFF" /></View>
     </Animated.View> : null}
     {(playbackReady && status === 'error') || playbackRequestError || loadTimedOut ? <View pointerEvents="box-none" style={styles.videoStatus}><Ionicons name="alert-circle-outline" size={36} color="#FFFFFF"/><LocalizedText style={styles.statusText}>{loadTimedOut ? 'Video yuklanishi uzoq davom etdi' : 'Videoni ochib bo‘lmadi'}</LocalizedText><LocalizedText style={styles.statusHint}>Internetni tekshiring yoki qayta urinib ko‘ring.</LocalizedText><View style={styles.errorActions}><Pressable onPress={retry} style={styles.retry}><LocalizedText style={styles.retryText}>Qayta urinish</LocalizedText></Pressable><Pressable onPress={onSkip} style={styles.skipButton}><LocalizedText style={styles.retryText}>Keyingisi</LocalizedText></Pressable></View></View> : null}

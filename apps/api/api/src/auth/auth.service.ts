@@ -250,7 +250,7 @@ export class AuthService {
       .getOne();
     // Keep the response identical whether the account exists or not.
     if (user) await this.otpService.issue(phone, 'password_reset');
-    return { message: 'Agar raqam ZELQEN CORE hisobiga bog‘langan bo‘lsa, kod yuboriladi' };
+    return { message: 'Agar raqam ZukkoLab hisobiga bog‘langan bo‘lsa, kod yuboriladi' };
   }
 
 
@@ -879,7 +879,7 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(configuredPassword, 12);
     const owner = this.userRepository.create({
-      displayName: 'ZELQEN CORE Owner',
+      displayName: 'ZukkoLab Owner',
       username: configuredUsername,
       email: null,
       passwordHash,

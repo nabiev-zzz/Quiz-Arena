@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "ZELQEN CORE",
+    "name": "ZukkoLab",
     "slug": "QUIZ-ARENA",
     "scheme": "quizarena",
-    "version": "1.1.6",
+    "version": "1.1.7",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -20,14 +20,14 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "uz.quizarena.app",
-      "versionCode": 12
+      "versionCode": 13
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "ZELQEN CORE",
-      "shortName": "ZELQEN",
+      "name": "ZukkoLab",
+      "shortName": "ZukkoLab",
       "lang": "uz",
-      "description": "ZELQEN CORE — bilimni o‘rganish, AI ustoz bilan shug‘ullanish va do‘stlar bilan bellashish platformasi."
+      "description": "ZukkoLab — bilimni o‘rganish, AI ustoz bilan shug‘ullanish va do‘stlar bilan bellashish platformasi."
     },
     "plugins": [
       "expo-secure-store",
@@ -44,13 +44,13 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow ZELQEN CORE to access your photos so you can send images in private chats."
+          "photosPermission": "Allow ZukkoLab to access your photos so you can send images in private chats."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow ZELQEN CORE to access your microphone for voice messages."
+          "microphonePermission": "Allow ZukkoLab to access your microphone for voice messages."
         }
       ],
       "expo-asset",

@@ -249,7 +249,7 @@ export default function DocumentQuizScreen({ onBack, language }: Props) {
           <Ionicons name="chevron-back" size={21} color={colors.text} />
         </Pressable>
         <View style={s.headerCopy}>
-          <LocalizedText style={s.eyebrow}>ZELQEN CORE · AI</LocalizedText>
+          <LocalizedText style={s.eyebrow}>ZukkoLab · AI</LocalizedText>
           <LocalizedText style={s.headerTitle}>Hujjatdan test</LocalizedText>
         </View>
         <View style={s.headerIcon}><Ionicons name="document-text" size={21} color="#FFFFFF" /></View>

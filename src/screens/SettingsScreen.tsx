@@ -514,7 +514,7 @@ export default function SettingsScreen({
       </Pressable>
 
       <LocalizedText style={[styles.version, { color: colors.muted }]}>
-        ZELQEN CORE • Sozlamalar
+        ZukkoLab • Sozlamalar
       </LocalizedText>
     </Animated.ScrollView>
   );

@@ -507,7 +507,7 @@ export default function DirectMessagesScreen({ onBack, initialUserId }: Props) {
         ) : (
           <>
             <View style={styles.headerIdentity}>
-              <LocalizedText style={styles.eyebrow}>ZELQEN CORE</LocalizedText>
+              <LocalizedText style={styles.eyebrow}>ZukkoLab</LocalizedText>
               <LocalizedText style={styles.title}>Xabarlar</LocalizedText>
             </View>
             <View style={styles.headerChatMark}><Ionicons name="paper-plane" size={18} color={c.primary} /></View>

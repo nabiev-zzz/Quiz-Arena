@@ -50,7 +50,7 @@ export default function TelegramRegistrationScreen({ onCreateSession, onVerify, 
   return (
     <View style={styles.container}>
       <View style={[styles.card, { backgroundColor: colors.surfaceGlass, borderColor: colors.glassBorder }]}>
-        <LocalizedText style={[styles.brand, { color: colors.text }]}>ZELQEN CORE</LocalizedText>
+        <LocalizedText style={[styles.brand, { color: colors.text }]}>ZukkoLab</LocalizedText>
         {result ? (
           <>
             <LocalizedText style={[styles.title, { color: colors.text }]}>Muvaffaqiyatli tasdiqlandi!</LocalizedText>

@@ -1,4 +1,4 @@
-# ZELQEN CORE release notifications
+# ZukkoLab release notifications
 
 Every successful `main` push that passes the mobile and API CI jobs triggers one release notification.
 

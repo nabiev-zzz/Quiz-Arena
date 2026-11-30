@@ -139,10 +139,10 @@ function AppContent() {
         const result = await Updates.checkForUpdateAsync();
         if (!active || !result.isAvailable) return;
         const copy = language === 'ru'
-          ? { title: 'Доступно обновление', body: 'Для ZELQEN CORE доступна новая версия. Обновить приложение сейчас?', update: 'Обновить', later: 'Позже', downloading: 'Загрузка обновления…', ready: 'Обновление загружено. Перезапустить приложение?', restart: 'Перезапустить', error: 'Не удалось загрузить обновление. Попробуйте позже.' }
+          ? { title: 'Доступно обновление', body: 'Для ZukkoLab доступна новая версия. Обновить приложение сейчас?', update: 'Обновить', later: 'Позже', downloading: 'Загрузка обновления…', ready: 'Обновление загружено. Перезапустить приложение?', restart: 'Перезапустить', error: 'Не удалось загрузить обновление. Попробуйте позже.' }
           : language === 'en'
-            ? { title: 'Update available', body: 'A new ZELQEN CORE update is ready. Would you like to update now?', update: 'Update', later: 'Later', downloading: 'Downloading update…', ready: 'Update downloaded. Restart the app now?', restart: 'Restart now', error: 'Could not download the update. Please try again later.' }
-            : { title: 'Yangi versiya mavjud', body: 'ZELQEN CORE uchun sinov yangilanishi tayyor. Yangilash tugmasi orqali o‘rnating.', update: 'Yangilash', later: 'Keyinroq', downloading: 'Yangilanish yuklanmoqda…', ready: 'Yangilanish yuklandi. Ilovani qayta ochamizmi?', restart: 'Hozir qayta ochish', error: 'Yangilanishni yuklab bo‘lmadi. Keyinroq urinib ko‘ring.' };
+            ? { title: 'Update available', body: 'A new ZukkoLab update is ready. Would you like to update now?', update: 'Update', later: 'Later', downloading: 'Downloading update…', ready: 'Update downloaded. Restart the app now?', restart: 'Restart now', error: 'Could not download the update. Please try again later.' }
+            : { title: 'Yangi versiya mavjud', body: 'ZukkoLab uchun sinov yangilanishi tayyor. Yangilash tugmasi orqali o‘rnating.', update: 'Yangilash', later: 'Keyinroq', downloading: 'Yangilanish yuklanmoqda…', ready: 'Yangilanish yuklandi. Ilovani qayta ochamizmi?', restart: 'Hozir qayta ochish', error: 'Yangilanishni yuklab bo‘lmadi. Keyinroq urinib ko‘ring.' };
 
         Alert.alert(copy.title, copy.body, [
           { text: copy.later, style: 'cancel' },
@@ -428,7 +428,7 @@ function AppContent() {
           <View style={styles.homeBrand}>
             <View style={styles.homeBrandIcon}><LocalizedText style={styles.homeBrandLetter}>Z</LocalizedText></View>
             <View style={styles.homeBrandText}>
-              <LocalizedText style={[styles.homeEyebrow, { color: mutedColor }]}>ZELQEN CORE</LocalizedText>
+              <LocalizedText style={[styles.homeEyebrow, { color: mutedColor }]}>ZukkoLab</LocalizedText>
               <LocalizedText style={[styles.homeGreeting, { color: textColor }]}>Salom, {user?.displayName || 'Bilimdon'}!</LocalizedText>
             </View>
           </View>
@@ -786,7 +786,7 @@ function AppContent() {
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <ActivityIndicator size="large" color="#A88FFF" />
         <LocalizedText style={[styles.loadingText, { color: mutedColor }]}>
-          ZELQEN CORE yuklanmoqda...
+          ZukkoLab yuklanmoqda...
         </LocalizedText>
       </SafeAreaView>
     );
@@ -879,7 +879,7 @@ function AppContent() {
               {language === 'ru' ? 'Присоединяйтесь к Telegram!' : language === 'en' ? 'Join us on Telegram!' : 'Telegram kanalimizga qo‘shiling!'}
             </LocalizedText>
             <LocalizedText style={[styles.telegramWelcomeBody, { color: mutedColor }]}>
-              {language === 'ru' ? 'Получайте полезные советы, новости и важные обновления ZELQEN CORE.' : language === 'en' ? 'Get useful tips, news and important ZELQEN CORE updates.' : 'Foydali maslahatlar, yangiliklar va ZELQEN CORE yangilanishlarini birinchilardan bo‘lib oling.'}
+              {language === 'ru' ? 'Получайте полезные советы, новости и важные обновления ZukkoLab.' : language === 'en' ? 'Get useful tips, news and important ZukkoLab updates.' : 'Foydali maslahatlar, yangiliklar va ZukkoLab yangilanishlarini birinchilardan bo‘lib oling.'}
             </LocalizedText>
             <Pressable style={styles.telegramWelcomeButton} onPress={openTelegramChannel} accessibilityRole="button">
               <Ionicons name="paper-plane" size={17} color="#FFFFFF" />
@@ -912,7 +912,7 @@ function AppContent() {
           >
             {isLiquidGlass && Platform.OS !== 'android' ? <BlurView pointerEvents="none" intensity={60} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
             <View style={styles.drawerTopRow}>
-              <LocalizedText style={[styles.drawerBrand, { color: textColor }]}>ZELQEN CORE</LocalizedText>
+              <LocalizedText style={[styles.drawerBrand, { color: textColor }]}>ZukkoLab</LocalizedText>
               <Pressable onPress={() => setShowNavigationDrawer(false)} style={styles.drawerClose} accessibilityRole="button" accessibilityLabel="Yopish">
                 <Ionicons name="close" size={22} color={mutedColor} />
               </Pressable>

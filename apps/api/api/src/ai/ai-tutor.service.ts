@@ -58,7 +58,7 @@ export class AiTutorService {
 
   async generatePersonalLearningPlan(input: { subjectBreakdown: Array<{ subjectId: string; subjectName: string; accuracy: number; attempts: number }>; topics: Array<{ subjectId: string; subjectName: string; topicId: string; topicName: string; description?: string }> }) {
     const allowed = new Map(input.topics.map((topic) => [topic.topicId, topic]));
-    const prompt = `You are an expert adaptive learning planner for ZELQEN CORE. Create a practical 7-day Uzbek study plan using only the exact subjectId/topicId values in AVAILABLE TOPICS. Prioritize low-accuracy subjects and topics not mastered. Return ONLY valid JSON: {"title":"...","goal":"...","dailyMinutes":30,"tasks":[{"subjectId":"...","subjectName":"...","topicId":"...","topicName":"...","day":"YYYY-MM-DD"}]}. Include exactly 7 tasks, one per day starting today, dailyMinutes 15-90. Never invent IDs. STUDENT PERFORMANCE: ${JSON.stringify(input.subjectBreakdown)}. AVAILABLE TOPICS: ${JSON.stringify(input.topics.slice(0, 250))}`;
+    const prompt = `You are an expert adaptive learning planner for ZukkoLab. Create a practical 7-day Uzbek study plan using only the exact subjectId/topicId values in AVAILABLE TOPICS. Prioritize low-accuracy subjects and topics not mastered. Return ONLY valid JSON: {"title":"...","goal":"...","dailyMinutes":30,"tasks":[{"subjectId":"...","subjectName":"...","topicId":"...","topicName":"...","day":"YYYY-MM-DD"}]}. Include exactly 7 tasks, one per day starting today, dailyMinutes 15-90. Never invent IDs. STUDENT PERFORMANCE: ${JSON.stringify(input.subjectBreakdown)}. AVAILABLE TOPICS: ${JSON.stringify(input.topics.slice(0, 250))}`;
     const raw = await this.generateAnswer(prompt);
     const normalized = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
     let parsed: { title?: unknown; goal?: unknown; dailyMinutes?: unknown; tasks?: unknown };
@@ -150,7 +150,7 @@ export class AiTutorService {
     };
 
     return `
-You are ZELQEN CORE's personal AI Tutor.
+You are ZukkoLab's personal AI Tutor.
 
 Tutor mode:
 ${topicContext ? `- MODE: TOPIC COURSE. The student selected subject "${topicContext.subjectName ?? ''}" and topic "${topicContext.topicName ?? ''}".

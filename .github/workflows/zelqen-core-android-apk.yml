@@ -1,4 +1,4 @@
-name: ZELQEN CORE Android APK
+name: ZukkoLab Android APK
 # Trigger the release APK workflow when a verified feature release is merged to main.
 
 on:
@@ -62,7 +62,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ZELQEN-CORE-v${{ steps.app.outputs.version }}-(${{ steps.app.outputs.version_code }})-${{ github.run_number }}
+          name: ZukkoLab-v${{ steps.app.outputs.version }}-(${{ steps.app.outputs.version_code }})-${{ github.run_number }}
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

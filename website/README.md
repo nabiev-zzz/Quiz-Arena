@@ -1,4 +1,4 @@
-# ZELQEN CORE official landing page
+# ZukkoLab official landing page
 
 A lightweight, responsive static product website in Uzbek, Russian and English.
 

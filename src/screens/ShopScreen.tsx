@@ -109,7 +109,7 @@ export default function ShopScreen({ onBack }: Props) {
       <View style={styles.header}>
         <Pressable style={styles.backButton} onPress={onBack}><Ionicons name="arrow-back" size={22} color={c.text} /></Pressable>
         <View style={styles.headerTitleWrap}>
-          <LocalizedText style={styles.eyebrow}>ZELQEN CORE</LocalizedText>
+          <LocalizedText style={styles.eyebrow}>ZukkoLab</LocalizedText>
           <LocalizedText style={styles.title}>ZC SHOP</LocalizedText>
         </View>
         <View style={styles.balance}><LocalizedText style={styles.balanceValue}>{Number(user.zcBalance ?? 0).toLocaleString('en-US')}</LocalizedText><LocalizedText style={styles.balanceLabel}>ZC</LocalizedText></View>

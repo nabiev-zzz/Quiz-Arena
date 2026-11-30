@@ -135,7 +135,7 @@ export default function AiTutorScreen({
     lessonIntroStarted.current = true;
     const prompt = [
       'LESSON_MODE: STRUCTURED_TOPIC_COURSE',
-      `Sen ZELQEN CORE ilovasidagi shaxsiy AI ustozsan. O‘quvchi ${lessonContext.subjectName} fanidan “${lessonContext.topicName}” mavzusini to‘liq o‘zlashtirmoqchi.`,
+      `Sen ZukkoLab ilovasidagi shaxsiy AI ustozsan. O‘quvchi ${lessonContext.subjectName} fanidan “${lessonContext.topicName}” mavzusini to‘liq o‘zlashtirmoqchi.`,
       `Mavzu tavsifi: ${lessonContext.topicDescription || 'Mavzuni ishonchli manbalarga tayangan holda o‘zing to‘liq ochib ber.'}`,
       `Dars tili: ${language === 'ru' ? 'rus' : language === 'en' ? 'ingliz' : 'o‘zbek'}.`,
       'BU ODDIY SAVOL-JAVOB EMAS, TO‘LIQ KURS. Birinchi javobdayoq dars xaritasini tuz: mavzuni mantiqiy ketma-ketlikdagi 5–8 ta kichik bosqichga ajrat (mavzu sodda bo‘lsa 3–5 ta). Har bir bosqich nomini va unda nimalar o‘rganilishini ko‘rsat. O‘quvchiga butun yo‘l xaritasini ko‘rsatib, qaysi bosqichda ekanini bildir.',

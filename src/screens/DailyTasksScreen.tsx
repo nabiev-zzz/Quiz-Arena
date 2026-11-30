@@ -69,7 +69,7 @@ export default function DailyTasksScreen({ onBack }: Props) {
           <Ionicons name="arrow-back" size={21} color={C.text} />
         </Pressable>
         <View style={styles.headerCopy}>
-          <LocalizedText style={[styles.eyebrow, { color: C.muted }]}>ZELQEN CORE</LocalizedText>
+          <LocalizedText style={[styles.eyebrow, { color: C.muted }]}>ZukkoLab</LocalizedText>
           <LocalizedText style={[styles.title, { color: C.text }]}>Kunlik vazifalar</LocalizedText>
         </View>
         <View style={styles.todayPill}><LocalizedText style={styles.todayText}>BUGUN</LocalizedText></View>

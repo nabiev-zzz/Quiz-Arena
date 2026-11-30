@@ -88,7 +88,7 @@ export default function CosmeticCollectionScreen({ onBack }: { onBack: () => voi
   return <View style={styles.screen}>
     <View style={styles.header}>
       <Pressable style={({ pressed }) => [styles.back, pressed && styles.controlPressed]} onPress={onBack}><Ionicons name="arrow-back" size={22} color={c.text} /></Pressable>
-      <View style={{ flex: 1 }}><LocalizedText style={styles.eyebrow}>ZELQEN CORE</LocalizedText><LocalizedText style={styles.title}>Mening kolleksiyam</LocalizedText></View>
+      <View style={{ flex: 1 }}><LocalizedText style={styles.eyebrow}>ZukkoLab</LocalizedText><LocalizedText style={styles.title}>Mening kolleksiyam</LocalizedText></View>
       <View style={styles.count}><LocalizedText style={styles.countText}>{items.length}</LocalizedText><LocalizedText style={styles.countCaption}>BUYUM</LocalizedText></View>
     </View>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>

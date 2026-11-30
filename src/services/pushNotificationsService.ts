@@ -23,7 +23,7 @@ export async function syncPushNotifications(enabled: boolean): Promise<void> {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'ZELQEN CORE', importance: Notifications.AndroidImportance.MAX, sound: 'default',
+      name: 'ZukkoLab', importance: Notifications.AndroidImportance.MAX, sound: 'default',
       vibrationPattern: [0, 250, 250, 250], lightColor: '#8B5CF6',
     });
   }
