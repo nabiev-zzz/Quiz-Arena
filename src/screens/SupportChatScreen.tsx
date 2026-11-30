@@ -76,8 +76,8 @@ export default function SupportChatScreen({
   const listRef = useRef<FlatList<SupportChatMessage>>(null);
 
   const openSupportEmail = () => {
-    const subject = encodeURIComponent('ZELQEN CORE — Qo‘llab-quvvatlash');
-    const body = encodeURIComponent('Salom, ZELQEN CORE jamoasi!\n\nMurojaatim:\n');
+    const subject = encodeURIComponent('ZukkoLab — Qo‘llab-quvvatlash');
+    const body = encodeURIComponent('Salom, ZukkoLab jamoasi!\n\nMurojaatim:\n');
     const mailtoUrl = `mailto:zelqencoresupport@gmail.com?subject=${subject}&body=${body}`;
     const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=zelqencoresupport%40gmail.com&su=${subject}&body=${body}`;
     const url = Platform.OS === 'web' ? gmailUrl : mailtoUrl;
@@ -217,7 +217,7 @@ export default function SupportChatScreen({
             <LocalizedText style={styles.headerTitle}>Yordam chati</LocalizedText>
             <View style={styles.onlineRow}>
               <View style={styles.onlineDot} />
-              <LocalizedText style={styles.onlineText}>Mustaqil ZELQEN CORE Support AI</LocalizedText>
+              <LocalizedText style={styles.onlineText}>Mustaqil ZukkoLab Support AI</LocalizedText>
             </View>
           </View>
           <Pressable
@@ -254,7 +254,7 @@ export default function SupportChatScreen({
                 </View>
 
                 <LocalizedText style={styles.welcomeTitle}>
-                  Salom! Men ZELQEN CORE AI yordamchisiman.
+                  Salom! Men ZukkoLab AI yordamchisiman.
                 </LocalizedText>
 
                 <LocalizedText style={styles.welcomeDescription}>
