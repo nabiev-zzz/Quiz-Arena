@@ -318,13 +318,13 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
           </View>
           </ProfileEffect>
           <View style={styles.identityInfo}>
-            <Pressable style={styles.handleRow} onPress={copyUsername}>
-              <LocalizedText style={styles.handle} numberOfLines={1} ellipsizeMode="tail">@{user.username}</LocalizedText>
+            <View style={styles.nameRow}>
+              <LocalizedText style={styles.displayName} numberOfLines={1} ellipsizeMode="tail">{user.displayName}</LocalizedText>
+            </View>
+            <Pressable style={styles.handleRow} onPress={copyUsername} accessibilityRole="button" accessibilityLabel={`Username @${user.username}, nusxalash`}>
+              <LocalizedText style={styles.handle} numberOfLines={1} ellipsizeMode="middle">@{user.username}</LocalizedText>
               <Ionicons name="copy-outline" size={12} color={C.subtle} />
             </Pressable>
-            <View style={styles.nameRow}>
-              <LocalizedText style={styles.displayName} numberOfLines={2}>{user.displayName}</LocalizedText>
-            </View>
             <View style={styles.socialStatsRow}>
               <View style={styles.socialStat}>
                 <NativeText style={styles.socialStatNumber}>{(socialProfile?.followersCount ?? 0).toLocaleString('en-US')}</NativeText>
@@ -740,9 +740,9 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     avatarInitials: { color: C.text, fontSize: 46, fontWeight: '800' },
     cameraButton: { position: 'absolute', right: 4, bottom: 5, width: 39, height: 39, borderRadius: 20, backgroundColor: C.purple, borderWidth: 3, borderColor: C.background, alignItems: 'center', justifyContent: 'center' },
     decoration: { position: 'absolute', top: 2, left: 1, width: 27, height: 27, borderRadius: 14, backgroundColor: C.surfaceRaised, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-    nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
-    displayName: { color: C.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.5, maxWidth: '90%' },
-    handleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 7, marginTop: 0, minWidth: 0, maxWidth: '100%', height: 18, paddingHorizontal: 1, overflow: 'hidden' },
+    nameRow: { flexDirection: 'row', alignItems: 'center', width: '100%', minWidth: 0, maxWidth: '100%' },
+    displayName: { color: C.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5, flexShrink: 1, minWidth: 0, maxWidth: '100%' },
+    handleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', gap: 7, minWidth: 0, maxWidth: '100%', height: 20, paddingHorizontal: 1, overflow: 'hidden' },
     handle: { color: C.muted, fontSize: 10, lineHeight: 14, flexShrink: 1, minWidth: 0, includeFontPadding: true, textAlignVertical: 'center' },
     socialStatsRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12, marginTop: 0 },
     socialStat: { alignItems: 'flex-start', gap: 1 },
