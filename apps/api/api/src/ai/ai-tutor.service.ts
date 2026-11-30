@@ -472,12 +472,17 @@ Answer the student's new message in the requested language.
         },
       });
       if (tutorMode === 'topic') {
-        await this.recordTopicActivity(userId, {
-          subjectId: context.subjectId!.trim(),
-          subjectName: context.subjectName!.trim(),
-          topicId: context.topicId!.trim(),
-          topicName: context.topicName!.trim(),
-        });
+        try {
+          await this.recordTopicActivity(userId, {
+            subjectId: context.subjectId!.trim(),
+            subjectName: context.subjectName!.trim(),
+            topicId: context.topicId!.trim(),
+            topicName: context.topicName!.trim(),
+          });
+        } catch (progressError) {
+          // A progress-counter failure must not discard an already queued tutor reply.
+          console.error('AI Tutor topic progress save failed:', progressError);
+        }
       }
       return {
         status: queued.status,
