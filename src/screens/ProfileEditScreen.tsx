@@ -50,7 +50,7 @@ export default function ProfileEditScreen({ onBack, onCollectionPress }: { onBac
     name.trim() !== (user?.displayName ?? '') ||
     username.trim() !== (user?.username ?? '') ||
     bio.trim() !== (user?.bio ?? '') ||
-    avatar !== (user?.avatarUrl ?? null) ||
+    avatar !== (user?.avatarUrl ?? null)
   );
   const frameStyle = user?.profileFrame === 'aurora' ? s.frameAurora
     : user?.profileFrame === 'royal' ? s.frameRoyal
