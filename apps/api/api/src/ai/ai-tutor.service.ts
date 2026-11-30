@@ -120,6 +120,29 @@ export class AiTutorService {
       role: item.role,
       content: item.content.slice(0, 900),
     }));
+    const compactProgress = {
+      level: progress.level,
+      xp: progress.xp,
+      rankPoints: progress.rankPoints,
+      finishedBattles: progress.finishedBattles,
+      wins: progress.wins,
+      losses: progress.losses,
+      draws: progress.draws,
+      winRate: progress.winRate,
+      learningStats: {
+        accuracy: progress.learningStats.accuracy,
+        analyzedAttempts: progress.learningStats.analyzedAttempts,
+        totalQuestions: progress.learningStats.totalQuestions,
+        correctAnswers: progress.learningStats.correctAnswers,
+        weakTopics: progress.learningStats.weakTopics?.slice(0, 4),
+        recentMistakes: progress.learningStats.recentMistakes?.slice(0, 3).map((item) => ({
+          subjectName: item.subjectName,
+          topicName: item.topicName,
+          question: item.question.slice(0, 180),
+          explanation: item.explanation.slice(0, 180),
+        })),
+      },
+    };
 
     return `
 You are ZELQEN CORE's personal AI Tutor.
@@ -171,13 +194,13 @@ Your task:
 Response language: ${languageNames[language]}.
 
 Verified student progress data:
-${JSON.stringify(progress)}
+${JSON.stringify(compactProgress)}
 
 Previous conversation:
 ${JSON.stringify(conversation)}
 
 Student's new message:
-${message}
+${message.slice(0, 4000)}
 
 Answer the student's new message in the requested language.
 `;
