@@ -39,7 +39,7 @@ export default function LeaderboardScreen({ leaderboard, currentUserId, loading 
       <View style={s.header}>
         <View style={s.headerIcon}><Ionicons name="trophy" size={23} color={c.primaryLight} /></View>
         <View style={s.headerCopy}>
-          <LocalizedText style={s.eyebrow}>ZELQEN CORE  /  NATIJALAR</LocalizedText>
+          <LocalizedText style={s.eyebrow}>ZukkoLab  /  NATIJALAR</LocalizedText>
           <LocalizedText style={s.title}>Reyting</LocalizedText>
           <LocalizedText style={s.subtitle}>Eng kuchli bilimdonlar va ularning natijalari</LocalizedText>
         </View>
