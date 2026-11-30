@@ -8,6 +8,7 @@ import {
   HttpStatus,
   Post,
   Param,
+  Query,
   Request,
   UseGuards,
   UploadedFile,
@@ -79,7 +80,25 @@ export class AiController {
       request.user.id,
       body.message,
       body.language ?? 'uz',
+      {
+        tutorMode: body.tutorMode ?? 'general',
+        subjectId: body.subjectId,
+        subjectName: body.subjectName,
+        topicId: body.topicId,
+        topicName: body.topicName,
+        topicDescription: body.topicDescription,
+      },
     );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('tutor/topic/complete')
+  async completeTutorTopic(
+    @Request() request: AuthenticatedRequest,
+    @Body() body: { subjectId?: string; topicId?: string },
+  ) {
+    return this.aiTutorService.completeTopicLesson(request.user.id, body.subjectId, body.topicId);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -111,7 +130,10 @@ export class AiController {
   @Get('tutor/history')
   async getTutorHistory(
     @Request() request: AuthenticatedRequest,
+    @Query('mode') mode?: 'general' | 'topic',
+    @Query('subjectId') subjectId?: string,
+    @Query('topicId') topicId?: string,
   ) {
-    return this.aiTutorService.getHistory(request.user.id);
+    return this.aiTutorService.getHistory(request.user.id, { mode, subjectId, topicId });
   }
 }
