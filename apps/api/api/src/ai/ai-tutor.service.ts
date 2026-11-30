@@ -241,7 +241,7 @@ Answer the student's new message in the requested language.
         },
       ],
       temperature: 0.5,
-      max_completion_tokens: 900,
+      max_completion_tokens: 2200,
     });
 
     const answer = response.choices[0]?.message?.content;
@@ -272,7 +272,7 @@ Answer the student's new message in the requested language.
         { role: 'user', content: prompt },
       ],
       temperature: 0.5,
-      max_completion_tokens: 1200,
+      max_completion_tokens: 2200,
     });
 
     const answer = response.choices[0]?.message?.content;
@@ -298,6 +298,7 @@ Answer the student's new message in the requested language.
       contents: prompt,
       config: {
         temperature: 0.5,
+        maxOutputTokens: 2200,
       },
     });
 
