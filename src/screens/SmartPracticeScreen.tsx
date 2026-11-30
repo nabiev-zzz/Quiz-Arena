@@ -108,7 +108,7 @@ export default function SmartPracticeScreen({ onBack, language }: Props) {
       <View style={s.header}>
         <Pressable onPress={onBack} style={s.back}><Ionicons name="chevron-back" size={21} color={colors.text} /></Pressable>
         <View style={{ flex: 1 }}>
-          <LocalizedText style={s.eyebrow}>ZELQEN CORE · SMART LEARNING</LocalizedText>
+          <LocalizedText style={s.eyebrow}>ZukkoLab · SMART LEARNING</LocalizedText>
           <LocalizedText style={s.title}>Smart Practice</LocalizedText>
         </View>
         <View style={s.headerIcon}><Ionicons name="bulb-outline" size={21} color="#FFFFFF" /></View>
@@ -120,7 +120,7 @@ export default function SmartPracticeScreen({ onBack, language }: Props) {
             <View style={s.hero}>
               <View style={s.heroIcon}><Ionicons name="refresh-circle" size={34} color="#FFFFFF" /></View>
               <LocalizedText style={s.heroTitle}>Xatolaringizdan kuchliroq bo‘ling</LocalizedText>
-              <LocalizedText style={s.heroText}>ZELQEN CORE avvalgi testlaringizdagi noto‘g‘ri javoblarni topadi va aynan qiynalayotgan mavzularingiz bo‘yicha mashq tayyorlaydi.</LocalizedText>
+              <LocalizedText style={s.heroText}>ZukkoLab avvalgi testlaringizdagi noto‘g‘ri javoblarni topadi va aynan qiynalayotgan mavzularingiz bo‘yicha mashq tayyorlaydi.</LocalizedText>
               <View style={s.featureRow}><Ionicons name="checkmark-circle" size={16} color="#7DE3BD" /><LocalizedText style={s.featureText}>Saqlangan xatolar asosida</LocalizedText></View>
               <View style={s.featureRow}><Ionicons name="sparkles" size={16} color="#D7C8FF" /><LocalizedText style={s.featureText}>PREMIUM PRO va LEGENDA+ uchun yangi AI savollar</LocalizedText></View>
             </View>
