@@ -47,7 +47,7 @@ export default function GlassButton({
         styles.wrapper,
         {
           minHeight: tokens.component.buttonHeight,
-          borderRadius: tokens.radius.lg,
+          borderRadius: tokens.radius.md,
           opacity: inactive ? tokens.opacity.disabled : 1,
           transform: [{ scale: pressed && !inactive ? 0.985 : 1 }],
           borderWidth: variant === 'outline' ? 1 : 0,
@@ -104,8 +104,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: {
-    fontSize: 15,
-    letterSpacing: 0.15,
+    fontSize: 14,
+    letterSpacing: 0.1,
     fontWeight: '800',
   },
 });

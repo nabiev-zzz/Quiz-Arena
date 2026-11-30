@@ -76,18 +76,18 @@ export default function DailyTasksScreen({ onBack }: Props) {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Animated.View entering={FadeInDown.duration(420)} style={styles.hero}>
-          <View style={styles.heroIcon}><Ionicons name="flash" size={25} color="#FFFFFF" /></View>
-          <LocalizedText style={styles.heroTitle}>Bugungi maqsadlaringiz</LocalizedText>
-          <LocalizedText style={styles.heroDescription}>Vazifalarni bajaring, tajriba orttiring va ZC mukofotlarini qo‘lga kiriting.</LocalizedText>
+        <Animated.View entering={FadeInDown.duration(420)} style={[styles.hero,{backgroundColor:C.surface,borderColor:C.border,borderWidth:1}]}>
+          <View style={[styles.heroIcon,{backgroundColor:C.primary}]}><Ionicons name="flash" size={25} color="#FFFFFF" /></View>
+          <LocalizedText style={[styles.heroTitle,{color:C.text}]}>Bugungi maqsadlaringiz</LocalizedText>
+          <LocalizedText style={[styles.heroDescription,{color:C.muted}]}>Vazifalarni bajaring, tajriba orttiring va ZC mukofotlarini qo‘lga kiriting.</LocalizedText>
           <View style={styles.summaryRow}>
-            <View style={styles.summaryItem}><LocalizedText style={styles.summaryValue}>{completed}/{tasks.length}</LocalizedText><LocalizedText style={styles.summaryLabel}>Bajarildi</LocalizedText></View>
+            <View style={styles.summaryItem}><LocalizedText style={[styles.summaryValue,{color:C.text}]}>{completed}/{tasks.length}</LocalizedText><LocalizedText style={[styles.summaryLabel,{color:C.muted}]}>Bajarildi</LocalizedText></View>
             <View style={styles.summaryDivider} />
-            <View style={styles.summaryItem}><LocalizedText style={styles.summaryValue}>{claimed}</LocalizedText><LocalizedText style={styles.summaryLabel}>Mukofot olindi</LocalizedText></View>
+            <View style={styles.summaryItem}><LocalizedText style={[styles.summaryValue,{color:C.text}]}>{claimed}</LocalizedText><LocalizedText style={[styles.summaryLabel,{color:C.muted}]}>Mukofot olindi</LocalizedText></View>
             <View style={styles.summaryDivider} />
-            <View style={styles.summaryItem}><LocalizedText style={styles.summaryValue}>{totalProgress}%</LocalizedText><LocalizedText style={styles.summaryLabel}>Umumiy progress</LocalizedText></View>
+            <View style={styles.summaryItem}><LocalizedText style={[styles.summaryValue,{color:C.text}]}>{totalProgress}%</LocalizedText><LocalizedText style={[styles.summaryLabel,{color:C.muted}]}>Umumiy progress</LocalizedText></View>
           </View>
-          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${totalProgress}%` }]} /></View>
+          <View style={[styles.progressTrack,{backgroundColor:C.border}]}><View style={[styles.progressFill, { width: `${totalProgress}%`,backgroundColor:C.primary }]} /></View>
         </Animated.View>
 
         <View style={styles.sectionHeading}>
@@ -96,7 +96,7 @@ export default function DailyTasksScreen({ onBack }: Props) {
         </View>
 
         {loading ? <View style={styles.stateBox}><ActivityIndicator color={C.primary} /><LocalizedText style={[styles.stateText, { color: C.muted }]}>Vazifalar yuklanmoqda...</LocalizedText></View> :
-          error ? <View style={styles.stateBox}><Ionicons name="cloud-offline-outline" size={25} color={C.muted} /><LocalizedText style={[styles.stateText, { color: C.muted }]}>{error}</LocalizedText><Pressable style={styles.retry} onPress={() => { setLoading(true); void load(); }}><LocalizedText style={styles.retryText}>Qayta urinish</LocalizedText></Pressable></View> :
+          error ? <View style={styles.stateBox}><Ionicons name="cloud-offline-outline" size={25} color={C.muted} /><LocalizedText style={[styles.stateText, { color: C.muted }]}>{error}</LocalizedText><Pressable style={[styles.retry,{backgroundColor:C.primary}]} onPress={() => { setLoading(true); void load(); }}><LocalizedText style={styles.retryText}>Qayta urinish</LocalizedText></Pressable></View> :
           tasks.length === 0 ? <View style={styles.stateBox}><Ionicons name="checkmark-done-circle-outline" size={28} color={C.muted} /><LocalizedText style={[styles.stateText, { color: C.muted }]}>Hozircha kunlik vazifalar mavjud emas.</LocalizedText></View> :
           tasks.map((task, index) => {
             const progress = Math.min(100, Math.round(task.progress / Math.max(1, task.target) * 100));
@@ -127,10 +127,10 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.8 },
   title: { fontSize: 19, fontWeight: '900' },
   todayPill: { backgroundColor: 'rgba(39,185,138,0.16)', paddingHorizontal: 11, paddingVertical: 7, borderRadius: 20 },
-  todayText: { color: '#27B98A', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  todayText: { color: '#247DB8', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
   content: { padding: 20, paddingBottom: 48 },
-  hero: { padding: 22, borderRadius: 26, backgroundColor: '#292044', gap: 10, overflow: 'hidden' },
-  heroIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: '#27B98A', alignItems: 'center', justifyContent: 'center' },
+  hero: { padding: 22, borderRadius: 26, backgroundColor: '#FFFFFF', gap: 10, overflow: 'hidden' },
+  heroIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: '#247DB8', alignItems: 'center', justifyContent: 'center' },
   heroTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '900', marginTop: 3 },
   heroDescription: { color: 'rgba(255,255,255,0.72)', fontSize: 12, lineHeight: 18 },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 9 },
@@ -139,18 +139,18 @@ const styles = StyleSheet.create({
   summaryLabel: { color: 'rgba(255,255,255,0.66)', fontSize: 9, fontWeight: '700', textAlign: 'center' },
   summaryDivider: { width: 1, height: 30, backgroundColor: 'rgba(255,255,255,0.16)' },
   progressTrack: { height: 7, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 9, overflow: 'hidden', marginTop: 5 },
-  progressFill: { height: '100%', backgroundColor: '#27B98A', borderRadius: 9 },
+  progressFill: { height: '100%', backgroundColor: '#247DB8', borderRadius: 9 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 12 },
   sectionTitle: { fontSize: 16, fontWeight: '900' },
   sectionMeta: { fontSize: 10, fontWeight: '700' },
   stateBox: { minHeight: 140, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20, borderRadius: 18 },
   stateText: { fontSize: 12, textAlign: 'center', lineHeight: 18 },
-  retry: { paddingHorizontal: 17, paddingVertical: 10, borderRadius: 12, backgroundColor: '#7657E8' },
+  retry: { paddingHorizontal: 17, paddingVertical: 10, borderRadius: 12, backgroundColor: '#247DB8' },
   retryText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   taskCard: { padding: 15, borderRadius: 21, borderWidth: 1, marginBottom: 13, gap: 12 },
   taskTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   check: { width: 28, height: 28, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(140,130,170,0.4)', alignItems: 'center', justifyContent: 'center' },
-  checkDone: { backgroundColor: '#27B98A', borderColor: '#27B98A' },
+  checkDone: { backgroundColor: '#247DB8', borderColor: '#27B98A' },
   taskCopy: { flex: 1, gap: 4 },
   taskTitle: { fontSize: 13, fontWeight: '800', lineHeight: 18 },
   taskDescription: { fontSize: 10, lineHeight: 15 },
@@ -158,13 +158,13 @@ const styles = StyleSheet.create({
   rewardText: { color: '#D6B66A', fontSize: 10, fontWeight: '900' },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   taskTrack: { flex: 1, height: 6, borderRadius: 8, overflow: 'hidden' },
-  taskFill: { height: '100%', borderRadius: 8, backgroundColor: '#27B98A' },
+  taskFill: { height: '100%', borderRadius: 8, backgroundColor: '#247DB8' },
   progressText: { fontSize: 10, fontWeight: '800', minWidth: 34, textAlign: 'right' },
-  claimButton: { minHeight: 48, borderRadius: 15, backgroundColor: '#7657E8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  claimButton: { minHeight: 48, borderRadius: 15, backgroundColor: '#247DB8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   claimText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
   disabled: { opacity: 0.65 },
   claimed: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 2 },
-  claimedText: { color: '#27B98A', fontSize: 11, fontWeight: '800' },
+  claimedText: { color: '#247DB8', fontSize: 11, fontWeight: '800' },
   hint: { fontSize: 10, paddingTop: 1 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 9, borderWidth: 1, borderRadius: 14, padding: 13, marginTop: 8 },
   footerText: { flex: 1, fontSize: 10, lineHeight: 15 },

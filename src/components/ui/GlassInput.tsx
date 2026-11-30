@@ -28,7 +28,7 @@ export default function GlassInput({
         styles.container,
         {
           minHeight: tokens.component.inputHeight,
-          borderRadius: tokens.radius.md,
+          borderRadius: tokens.radius.lg,
           backgroundColor: tokens.colors.inputBackground,
           borderColor: tokens.colors.glassBorder,
           opacity: editable ? 1 : tokens.opacity.disabled,

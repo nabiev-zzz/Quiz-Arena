@@ -12,7 +12,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { LocalizedText, LocalizedTextInput as TextInput, showLocalizedAlert } from '../i18n/LocalizedText';
 import { useTheme } from '../theme/ThemeContext';
 import { getCommunityTokens, type CommunityColors } from '../theme/communityTokens';
-import Snowfall from '../components/Snowfall';
 import {
   addCommunityComment, createCommunityPost, createCommunityStory, getCommunityComments,
   getCommunityFeed, getCommunityStories, getCommunityClips, createCommunityClip, likeCommunityPost, markCommunityStoryViewed,
@@ -489,7 +488,6 @@ export default function CommunityScreen({ onBack, onDiscoverUsers, onMessages, o
 
   return (
     <View style={{ flex: 1, backgroundColor: activeSection === 'clips' ? '#05060A' : c.background }}>
-      {activeSection !== 'feed' && activeSection !== 'clips' ? <Snowfall /> : null}
       {activeSection === 'clips' ? (
         <CommunityReelsFeed clips={clips} loading={clipsLoading} error={clipsError}
           onBack={() => setActiveSection('dashboard')} onUpload={() => void chooseClip()}

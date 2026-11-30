@@ -341,7 +341,7 @@ export default function QuizScreen({
                 <View style={styles.reviewTopRow}>
                   <LocalizedText style={styles.reviewNumber}>{`SAVOL ${String(index + 1).padStart(2, '0')}`}</LocalizedText>
                   <View style={[styles.reviewStatus, isCorrect ? styles.reviewStatusCorrect : styles.reviewStatusWrong]}>
-                    <LocalizedText style={[styles.reviewStatusText, { color: isCorrect ? '#35C995' : colors.danger }]}>{isCorrect ? 'To‘g‘ri' : 'Xato'}</LocalizedText>
+                    <LocalizedText style={[styles.reviewStatusText, { color: isCorrect ? colors.success : colors.danger }]}>{isCorrect ? 'To‘g‘ri' : 'Xato'}</LocalizedText>
                   </View>
                 </View>
                 <LocalizedText style={styles.reviewQuestion}>{question.question}</LocalizedText>
@@ -573,11 +573,11 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     padding: 25,
     gap: 14,
   },
-  battlePromoCard: { width: '100%', padding: 17, borderRadius: 20, backgroundColor: '#4D3A91', gap: 9, marginTop: 4 },
-  battlePromoIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
-  battlePromoTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
-  battlePromoText: { color: 'rgba(255,255,255,0.82)', fontSize: 12, lineHeight: 18 },
-  battlePromoButton: { minHeight: 43, borderRadius: 12, paddingHorizontal: 13, backgroundColor: '#8067E8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 3 },
+  battlePromoCard: { width: '100%', padding: 17, borderRadius: 20, backgroundColor: colors.surface, gap: 9, marginTop: 4 },
+  battlePromoIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.primary + '18', alignItems: 'center', justifyContent: 'center' },
+  battlePromoTitle: { color: colors.text, fontSize: 16, fontWeight: '900' },
+  battlePromoText: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+  battlePromoButton: { minHeight: 43, borderRadius: 12, paddingHorizontal: 13, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 3 },
   battlePromoButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   exportPanel: { width: '100%', gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   exportError: { color: colors.danger, fontSize: 11, lineHeight: 16 },
@@ -727,7 +727,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     lineHeight: 20,
   },
   correctOption: {
-    borderColor: '#36C98F',
+    borderColor: colors.success,
     backgroundColor: colors.successSurface,
   },
   wrongOption: {

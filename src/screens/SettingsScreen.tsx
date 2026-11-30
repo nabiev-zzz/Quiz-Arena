@@ -224,7 +224,7 @@ export default function SettingsScreen({
                 setTheme(value ? 'dark' : 'light'),
               )
             }
-            trackColor={{ false: '#AAB2C5', true: '#8B5CF6' }}
+            trackColor={{ false: '#AAB2C5', true: colors.accent }}
             thumbColor="#FFFFFF"
           />
         </View>
@@ -370,7 +370,7 @@ export default function SettingsScreen({
             onValueChange={(value) =>
               void handleChange(() => setNotifications(value))
             }
-            trackColor={{ false: '#AAB2C5', true: '#8B5CF6' }}
+            trackColor={{ false: '#AAB2C5', true: colors.accent }}
             thumbColor="#FFFFFF"
           />
         }
@@ -387,7 +387,7 @@ export default function SettingsScreen({
             onValueChange={(value) =>
               void handleChange(() => setSound(value))
             }
-            trackColor={{ false: '#AAB2C5', true: '#8B5CF6' }}
+            trackColor={{ false: '#AAB2C5', true: colors.accent }}
             thumbColor="#FFFFFF"
           />
         }
@@ -404,7 +404,7 @@ export default function SettingsScreen({
             onValueChange={(value) =>
               void handleChange(() => setVibration(value))
             }
-            trackColor={{ false: '#AAB2C5', true: '#8B5CF6' }}
+            trackColor={{ false: '#AAB2C5', true: colors.accent }}
             thumbColor="#FFFFFF"
           />
         }
@@ -603,7 +603,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  selectedVisualStyle: { backgroundColor: 'rgba(130,190,225,0.10)', borderRadius: 14 },
+  selectedVisualStyle: { backgroundColor: 'rgba(80,160,220,0.10)', borderRadius: 14 },
   row: {
     minHeight: 72,
     flexDirection: 'row',
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 14,
-    backgroundColor: 'rgba(139,92,246,0.13)',
+    backgroundColor: 'rgba(80,160,220,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },

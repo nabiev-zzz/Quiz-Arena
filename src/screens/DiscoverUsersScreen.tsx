@@ -76,7 +76,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors'], isD
     eyebrow: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 1.7, marginBottom: 6 },
     title: { color: colors.text, fontSize: 29, fontWeight: '900', letterSpacing: -0.8 },
     subtitle: { color: colors.textMuted, fontSize: 12, lineHeight: 18, marginTop: 6, maxWidth: 300 },
-    person: { padding: 13, borderRadius: 21, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: isDark ? 'rgba(35,31,57,0.46)' : 'rgba(255,255,255,0.66)', marginBottom: 11, gap: 12 },
+    person: { padding: 13, borderRadius: 21, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.surface, marginBottom: 11, gap: 12 },
     identity: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 11 },
     avatar: { width: 55, height: 55, borderRadius: 19, backgroundColor: colors.surfaceElevated },
     avatarFallback: { width: 55, height: 55, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceElevated },

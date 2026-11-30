@@ -657,7 +657,7 @@ function makeStyles(c: CommunityColors, isDark: boolean) {
     myRow: { justifyContent: 'flex-end' },
     theirRow: { justifyContent: 'flex-start' },
     bubble: { maxWidth: '86%', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, borderRadius: 18 },
-    myBubble: { backgroundColor: isDark ? '#6650B8' : '#DCEFFA', borderBottomRightRadius: 5 },
+    myBubble: { backgroundColor: isDark ? '#155B8E' : '#DCEFFA', borderBottomRightRadius: 5 },
     theirBubble: { backgroundColor: c.surfaceElevated, borderWidth: 1, borderColor: c.border, borderBottomLeftRadius: 5 },
     messageText: { color: c.text, fontSize: 16, lineHeight: 22 },
     deletedMessageText: { fontStyle: 'italic', opacity: 0.8 },

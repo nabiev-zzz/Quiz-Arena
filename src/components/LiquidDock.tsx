@@ -86,7 +86,7 @@ function DockItem({
       <Animated.View style={[styles.itemInner, animatedStyle]}>
         <Ionicons
           name={active ? item.activeIcon : item.icon}
-          size={24}
+          size={22}
           color={active ? colors.primary : colors.textMuted}
         />
         <LocalizedText
@@ -155,11 +155,11 @@ export default function LiquidDock({
               styles.liquidPill,
               {
                 backgroundColor: isDark
-                  ? 'rgba(229,185,92,0.20)'
-                  : 'rgba(168,50,75,0.10)',
+                  ? 'rgba(139,203,255,0.16)'
+                  : 'rgba(36,125,184,0.10)',
                 borderColor: isDark
-                  ? 'rgba(244,217,143,0.38)'
-                  : 'rgba(168,50,75,0.22)',
+                  ? 'rgba(139,203,255,0.30)'
+                  : 'rgba(36,125,184,0.20)',
               },
               indicatorStyle,
             ]}
@@ -186,13 +186,13 @@ export default function LiquidDock({
 const styles = StyleSheet.create({
   position: {
     position: 'absolute',
-    left: 18,
-    right: 18,
+    left: 16,
+    right: 16,
     zIndex: 100,
   },
   dock: {
-    height: 76,
-    borderRadius: 28,
+    height: 72,
+    borderRadius: 24,
     borderWidth: 1,
     overflow: 'hidden',
     flexDirection: 'row',
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     top: 6,
     bottom: 6,
     left: 4,
-    borderRadius: 21,
+    borderRadius: 19,
     borderWidth: 1,
     zIndex: 1,
   },
@@ -231,8 +231,8 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   label: {
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 9,
+    lineHeight: 13,
     fontWeight: '600',
     textAlign: 'center',
   },
