@@ -44,6 +44,7 @@ export default function GlassBottomSheet({
         />
         <GlassSurface
           intensity={35}
+          shadowed={false}
           style={[
             styles.sheet,
             {
