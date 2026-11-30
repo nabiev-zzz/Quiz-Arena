@@ -1,6 +1,6 @@
 export const leaderboardTheme = {
-  ocean: ['#17112F', '#30205C', '#111A36'] as const,
-  cyan: '#62D8D0', indigo: '#9B83FF', teal: '#56D7B2',
+  ocean: ['#0B0C0F', '#111318', '#1C344A'] as const,
+  cyan: '#8BCBFF', indigo: '#247DB8', teal: '#4A9BD8',
   gold: '#F8D477', silver: '#D7E5F5', bronze: '#D99A70',
   success: '#4ADE80', muted: 'rgba(255,255,255,0.66)',
   glass: 'rgba(255,255,255,0.09)',
