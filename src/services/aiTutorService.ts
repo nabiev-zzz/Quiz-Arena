@@ -85,24 +85,29 @@ async function waitForTutorJob(jobId: string, signal?: AbortSignal): Promise<AiT
   let consecutivePollErrors = 0;
   for (let attempt = 0; attempt < 150; attempt += 1) {
     await waitWithAbort(3000, signal);
+    let status: {
+      status: 'queued' | 'active' | 'completed' | 'failed';
+      result?: AiTutorChatResponse;
+      error?: string;
+    };
     try {
-      const status = await tutorRequest<{
+      status = await tutorRequest<{
         status: 'queued' | 'active' | 'completed' | 'failed';
         result?: AiTutorChatResponse;
         error?: string;
       }>(`/api/ai/jobs/${encodeURIComponent(jobId)}`, { signal });
       consecutivePollErrors = 0;
-      if (status.status === 'completed' && status.result) return status.result;
-      if (status.status === 'failed') throw new Error(status.error || 'AI Ustoz javob bera olmadi.');
-    } catch (error) {
+    } catch {
       if (signal?.aborted) throw new Error('So‘rov bekor qilindi.');
-      if (error instanceof Error && /AI Ustoz javob bera olmadi|navbat identifikatori/.test(error.message)) throw error;
       consecutivePollErrors += 1;
       if (consecutivePollErrors > 5) {
         throw new Error('AI javobini tekshirishda aloqa uzildi. Internetni tekshirib, qayta urinib ko‘ring.');
       }
       await waitWithAbort(Math.min(1000 * consecutivePollErrors, 4000), signal);
+      continue;
     }
+    if (status.status === 'completed' && status.result) return status.result;
+    if (status.status === 'failed') throw new Error(status.error || 'AI Ustoz javob bera olmadi.');
   }
   throw new Error('AI Ustoz javob tayyorlash uchun ko‘proq vaqt sarfladi. Birozdan keyin tarixni yangilang.');
 }
