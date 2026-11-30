@@ -167,7 +167,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
               <LocalizedText style={[styles.largeIcon, { color: selectedSubject.color }]}>{selectedSubject.icon}</LocalizedText>
             </View>
             <View style={styles.detailCopy}>
-              <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  FANLAR</LocalizedText>
+              <LocalizedText style={styles.eyebrow}>ZukkoLab  /  FANLAR</LocalizedText>
               <LocalizedText style={styles.title}>{selectedSubject.name}</LocalizedText>
               <LocalizedText style={styles.subtitle}>{selectedSubject.description}</LocalizedText>
             </View>
@@ -216,7 +216,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
           {activeSection === 'statistics' ? (
             <>
               <View style={styles.header}>
-                <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  TA'LIM</LocalizedText>
+                <LocalizedText style={styles.eyebrow}>ZukkoLab  /  TA'LIM</LocalizedText>
                 <LocalizedText style={styles.title}>Ta’lim statistikasi</LocalizedText>
                 <LocalizedText style={styles.subtitle}>Faqat darslar va testlardagi natijalaringiz. Battle natijalari bu yerga qo‘shilmaydi.</LocalizedText>
               </View>
@@ -274,7 +274,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
           {activeSection === 'my-learning' ? (
             <>
               <View style={styles.header}>
-                <LocalizedText style={styles.eyebrow}>ZELQEN CORE  /  TA'LIM</LocalizedText>
+                <LocalizedText style={styles.eyebrow}>ZukkoLab  /  TA'LIM</LocalizedText>
                 <LocalizedText style={styles.title}>Mening ta’limim</LocalizedText>
                 <LocalizedText style={styles.subtitle}>Rejangiz, takrorlash va saqlangan o‘quv materiallaringiz bir joyda.</LocalizedText>
               </View>
