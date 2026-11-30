@@ -4,6 +4,7 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Vie
 import { Ionicons } from '@expo/vector-icons';
 import ProfileEffect from '../components/ProfileEffect';
 import ProfileAtmosphere from '../components/ProfileAtmosphere';
+import { GlassSurface } from '../components/ui';
 import { useTheme } from '../theme/ThemeContext';
 import {
   followUser, getPublicUserProfile, getUserFollowers, getUserFollowing, unfollowUser,
