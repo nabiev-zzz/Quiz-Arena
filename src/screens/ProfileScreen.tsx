@@ -7,9 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import BookWingsAvatar from '../components/BookWingsAvatar';
 import LaurelWreathAvatar from '../components/LaurelWreathAvatar';
-import AnimatedBadge from '../components/AnimatedBadge';
 import ProfileEffect from '../components/ProfileEffect';
-import { RankBadge3D } from '../components/RankBadge3D';
 import ProfileAtmosphere from '../components/ProfileAtmosphere';
 
 import { useAuth } from '../context/AuthContext';
@@ -320,13 +318,13 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
           </View>
           </ProfileEffect>
           <View style={styles.identityInfo}>
-            <View style={styles.nameRow}>
-              <LocalizedText style={styles.displayName} numberOfLines={2}>{user.displayName}</LocalizedText>
-            </View>
             <Pressable style={styles.handleRow} onPress={copyUsername}>
               <LocalizedText style={styles.handle} numberOfLines={1} ellipsizeMode="tail">@{user.username}</LocalizedText>
               <Ionicons name="copy-outline" size={12} color={C.subtle} />
             </Pressable>
+            <View style={styles.nameRow}>
+              <LocalizedText style={styles.displayName} numberOfLines={2}>{user.displayName}</LocalizedText>
+            </View>
             <View style={styles.socialStatsRow}>
               <View style={styles.socialStat}>
                 <NativeText style={styles.socialStatNumber}>{(socialProfile?.followersCount ?? 0).toLocaleString('en-US')}</NativeText>
@@ -337,10 +335,6 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                 <NativeText style={styles.socialStatNumber}>{(socialProfile?.followingCount ?? 0).toLocaleString('en-US')}</NativeText>
                 <LocalizedText style={styles.socialStatLabel}>Kuzatilayotganlar</LocalizedText>
               </View>
-            </View>
-            <View style={styles.badges}>
-              <RankBadge3D tier={rankInfo.name} compact />
-              {user.profileBadge ? <View style={styles.profileBadgeChip}><AnimatedBadge value={user.profileBadge} size={34} /><LocalizedText style={styles.profileBadgeText}>{user.profileBadge.toUpperCase()}</LocalizedText></View> : null}
             </View>
           </View>
         </View>
@@ -706,7 +700,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     headerTitle: { color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 2 },
     identity: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 12, marginHorizontal: -2, marginBottom: 12, width: 'auto' },
     avatarEffectStage: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: [{ translateX: -23 }] },
-    identityInfo: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
+    identityInfo: { flex: 1, minWidth: 0, height: 116, justifyContent: 'space-between', paddingVertical: 0 },
     avatarWrap: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center' },
     avatarWrapLaurel: { width: 132, height: 132 },
     avatarFrame: { width: 116, height: 116, borderRadius: 58, padding: 3, backgroundColor: C.purple, borderWidth: 2, borderColor: '#8B68E5' },
@@ -717,8 +711,6 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     frameInferno3d: { backgroundColor: '#EA580C', borderColor: '#FDBA74', borderWidth: 5, shadowColor: '#F97316', shadowOpacity: 0.95, shadowRadius: 16, shadowOffset: { width: 0, height: 0 }, elevation: 14 },
     frameFrost3d: { backgroundColor: '#0284C7', borderColor: '#BAE6FD', borderWidth: 5, shadowColor: '#38BDF8', shadowOpacity: 0.95, shadowRadius: 16, shadowOffset: { width: 0, height: 0 }, elevation: 14 },
     frameGalaxy3d: { backgroundColor: '#4338CA', borderColor: '#C4B5FD', borderWidth: 5, shadowColor: '#818CF8', shadowOpacity: 0.95, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 16 },
-    profileBadgeChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(214,182,106,0.14)', borderWidth: 1, borderColor: '#B88F45' },
-    profileBadgeText: { color: '#D6B66A', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
     shopHero: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 17, borderRadius: 25, backgroundColor: C.surfaceRaised, borderWidth: 1, borderColor: C.border, marginBottom: 13 },
     shopHeroIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.purple },
     shopHeroTitle: { color: C.text, fontSize: 15, fontWeight: '900', letterSpacing: 1 },
@@ -750,9 +742,9 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     decoration: { position: 'absolute', top: 2, left: 1, width: 27, height: 27, borderRadius: 14, backgroundColor: C.surfaceRaised, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
     displayName: { color: C.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.5, maxWidth: '90%' },
-    handleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 7, marginTop: 3, minWidth: 0, maxWidth: '100%', height: 19, paddingHorizontal: 1, overflow: 'hidden' },
+    handleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 7, marginTop: 0, minWidth: 0, maxWidth: '100%', height: 18, paddingHorizontal: 1, overflow: 'hidden' },
     handle: { color: C.muted, fontSize: 10, lineHeight: 14, flexShrink: 1, minWidth: 0, includeFontPadding: true, textAlignVertical: 'center' },
-    socialStatsRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12, marginTop: 8 },
+    socialStatsRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12, marginTop: 0 },
     socialStat: { alignItems: 'flex-start', gap: 1 },
     socialStatNumber: { color: C.text, fontSize: 18, fontWeight: '900', lineHeight: 21 },
     socialStatLabel: { color: C.muted, fontSize: 9, fontWeight: '700' },
