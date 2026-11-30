@@ -18,9 +18,9 @@ describe('ZcStoreService', () => {
   beforeEach(() => {
     Object.assign(user, {
       zcBalance: 1000,
-      profileFrame: null,
+      profileFrame: 'galaxy3d',
       avatarDecoration: null,
-      profileBadge: null,
+      profileBadge: 'mythic',
     });
     itemRepository = {
       findOne: jest.fn().mockResolvedValue(null),
@@ -43,12 +43,13 @@ describe('ZcStoreService', () => {
     service = new ZcStoreService(dataSource as any);
   });
 
-  it('saves a purchased profile badge to the account and deducts ZC', async () => {
+  it('purchases a badge without equipping it and clears the existing effect and badge', async () => {
     const result = await service.purchase('user-1', 'badge_legend');
 
     expect(result.purchased).toBe(true);
     expect(user.zcBalance).toBe(300);
-    expect(user.profileBadge).toBe('legend');
+    expect(user.profileFrame).toBeNull();
+    expect(user.profileBadge).toBeNull();
     expect(itemRepository.save).toHaveBeenCalledWith(expect.objectContaining({
       userId: 'user-1',
       itemId: 'badge_legend',
@@ -63,7 +64,8 @@ describe('ZcStoreService', () => {
     expect(result.purchased).toBe(true);
     expect(result.item).toEqual(expect.objectContaining({ id: 'badge_mythic', kind: 'badge', value: 'mythic', price: 950 }));
     expect(user.zcBalance).toBe(50);
-    expect(user.profileBadge).toBe('mythic');
+    expect(user.profileFrame).toBeNull();
+    expect(user.profileBadge).toBeNull();
     expect(itemRepository.save).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-1', itemId: 'badge_mythic', kind: 'badge', price: 950 }));
   });
 
@@ -79,6 +81,8 @@ describe('ZcStoreService', () => {
     }));
     expect(user.zcBalance).toBe(150);
     expect(user.avatarDecoration).toBe('book_wings');
+    expect(user.profileFrame).toBeNull();
+    expect(user.profileBadge).toBeNull();
     expect(itemRepository.save).toHaveBeenCalledWith(expect.objectContaining({
       userId: 'user-1',
       itemId: 'decoration_book_wings',
@@ -99,12 +103,37 @@ describe('ZcStoreService', () => {
     }));
     expect(user.zcBalance).toBe(350);
     expect(user.avatarDecoration).toBe('laurel_wreath');
+    expect(user.profileFrame).toBeNull();
+    expect(user.profileBadge).toBeNull();
     expect(itemRepository.save).toHaveBeenCalledWith(expect.objectContaining({
       userId: 'user-1',
       itemId: 'decoration_laurel_wreath',
       kind: 'decoration',
       price: 650,
     }));
+  });
+
+  it('does not auto-equip a purchased 3D effect and clears the profile badge', async () => {
+    const result = await service.purchase('user-1', 'effect_neon3d');
+
+    expect(result.purchased).toBe(true);
+    expect(user.profileFrame).toBeNull();
+    expect(user.profileBadge).toBeNull();
+    expect(user.zcBalance).toBe(550);
+    expect(itemRepository.save).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'user-1',
+      itemId: 'effect_neon3d',
+      kind: 'frame',
+      price: 450,
+    }));
+  });
+
+  it('equips a standard frame but clears the existing effect and profile badge', async () => {
+    const result = await service.purchase('user-1', 'frame_aurora');
+
+    expect(result.purchased).toBe(true);
+    expect(user.profileFrame).toBe('aurora');
+    expect(user.profileBadge).toBeNull();
   });
 
   it('does not charge twice for an already owned cosmetic', async () => {
