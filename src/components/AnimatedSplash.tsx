@@ -19,7 +19,7 @@ type AnimatedSplashProps = {
   onFinish: () => void;
 };
 
-const APP_NAME = 'ZELQEN CORE';
+const APP_NAME = 'ZukkoLab';
 const LETTERS = Array.from(APP_NAME);
 
 function PulseRing({ delay }: { delay: number }) {
