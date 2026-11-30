@@ -46,3 +46,7 @@ export function purchaseZcStoreItem(itemId: string): Promise<{
 }> {
   return storeRequest('/api/store/zc/purchase', 'POST', { itemId });
 }
+
+export function deleteZcStoreInventoryItem(itemId: string): Promise<{ deleted: boolean; itemId: string }> {
+  return storeRequest(`/api/store/zc/inventory/${encodeURIComponent(itemId)}`, 'DELETE');
+}
