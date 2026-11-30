@@ -51,6 +51,27 @@ export class ZcStoreService {
     });
   }
 
+  async deleteInventoryItem(userId: string, itemId: string) {
+    const itemRepo = this.dataSource.getRepository(ZcStoreItem);
+    const ownedItem = await itemRepo.findOne({ where: { userId, itemId } });
+    if (!ownedItem) throw new NotFoundException('Sotib olingan mahsulot topilmadi');
+
+    await this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOne(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } });
+      if (!user) throw new NotFoundException('Foydalanuvchi topilmadi');
+
+      const product = PRODUCTS.find((entry) => entry.id === ownedItem.itemId);
+      if (product?.kind === 'frame' && user.profileFrame === product.value) user.profileFrame = null;
+      if (product?.kind === 'decoration' && user.avatarDecoration === product.value) user.avatarDecoration = null;
+      if (product?.kind === 'badge' && user.profileBadge === product.value) user.profileBadge = null;
+
+      await manager.save(User, user);
+      await manager.remove(ZcStoreItem, ownedItem);
+    });
+
+    return { deleted: true, itemId };
+  }
+
   async purchase(userId: string, itemId: string) {
     const product = PRODUCTS.find((item) => item.id === itemId);
     if (!product) throw new NotFoundException('Do‘kon mahsuloti topilmadi');
