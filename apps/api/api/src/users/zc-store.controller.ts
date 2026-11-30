@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ZcStoreService } from './zc-store.service';
 
@@ -17,6 +17,11 @@ export class ZcStoreController {
   @Get('inventory')
   inventory(@Request() request: AuthRequest) {
     return this.store.inventory(request.user.id);
+  }
+
+  @Delete('inventory/:itemId')
+  deleteInventoryItem(@Request() request: AuthRequest, @Param('itemId') itemId: string) {
+    return this.store.deleteInventoryItem(request.user.id, itemId);
   }
 
   @Post('purchase')
