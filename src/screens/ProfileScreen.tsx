@@ -1,7 +1,7 @@
 import { LocalizedText, LocalizedTextInput, showLocalizedAlert } from '../i18n/LocalizedText';
 import React, { useEffect, useState } from 'react';
 import Animated, { useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
-import { ActivityIndicator, AppState, Image, Modal, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Image, Modal, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
@@ -17,6 +17,7 @@ import { getProfileAchievements } from '../utils/profileAchievements';
 import { getLearningHistory, getLearningHistoryItem, type LearningHistoryItem, type LearningHistorySummary } from '../services/learningService';
 import { getDailyTasks, claimDailyTask, type DailyTask } from '../services/dailyTasksService';
 import { getCommunityUserPosts, type CommunityPost } from '../services/communityService';
+import { deleteZcStoreInventoryItem, getZcStoreCatalog, getZcStoreInventory, type ZcStoreInventoryItem } from '../services/zcStoreService';
 
 interface ProfileScreenProps {
   onClosePress?: () => void;
@@ -93,6 +94,10 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
   const [dailyTasks, setDailyTasks] = useState<DailyTask[]>([]);
   const [dailyTasksLoading, setDailyTasksLoading] = useState(false);
   const [claimingTaskId, setClaimingTaskId] = useState<string | null>(null);
+  const [shopInventory, setShopInventory] = useState<ZcStoreInventoryItem[]>([]);
+  const [shopProductNames, setShopProductNames] = useState<Record<string, string>>({});
+  const [shopInventoryLoading, setShopInventoryLoading] = useState(false);
+  const [deletingShopItemId, setDeletingShopItemId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -106,6 +111,45 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
       .catch(() => { if (active) setMyCommunityPosts([]); });
     return () => { active = false; };
   }, [user?.id]);
+
+
+  useEffect(() => {
+    if (activeTab !== 'wallet') return;
+    let active = true;
+    setShopInventoryLoading(true);
+    Promise.all([getZcStoreInventory(), getZcStoreCatalog()])
+      .then(([inventory, catalog]) => {
+        if (!active) return;
+        setShopInventory(inventory);
+        setShopProductNames(Object.fromEntries(catalog.items.map((item) => [item.id, item.name])));
+      })
+      .catch((error) => {
+        if (active) showLocalizedAlert('Shop inventari', error instanceof Error ? error.message : 'Inventarni yuklab bo‘lmadi');
+      })
+      .finally(() => { if (active) setShopInventoryLoading(false); });
+    return () => { active = false; };
+  }, [activeTab]);
+
+  const confirmDeleteShopItem = (item: ZcStoreInventoryItem) => {
+    Alert.alert(
+      'Mahsulotni o‘chirish',
+      'Bu mahsulot inventaringizdan butunlay o‘chadi. ZC qaytarilmaydi. Davom etasizmi?',
+      [
+        { text: 'Bekor qilish', style: 'cancel' },
+        { text: 'O‘chirish', style: 'destructive', onPress: () => {
+          setDeletingShopItemId(item.itemId);
+          deleteZcStoreInventoryItem(item.itemId)
+            .then(() => {
+              setShopInventory((current) => current.filter((entry) => entry.itemId !== item.itemId));
+              showLocalizedAlert('O‘chirildi', 'Mahsulot inventardan olib tashlandi.');
+              void refreshUser();
+            })
+            .catch((error) => showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Mahsulotni o‘chirib bo‘lmadi'))
+            .finally(() => setDeletingShopItemId(null));
+        } },
+      ],
+    );
+  };
 
   useEffect(() => {
     if (activeTab !== 'activity') return;
@@ -491,6 +535,40 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                 <Ionicons name="chevron-forward" size={19} color={C.muted} />
               </Pressable>,
             )}
+
+            <View style={{ marginTop: 8, gap: 10 }}>
+              <View style={styles.sectionHeader}>
+                <LocalizedText style={styles.sectionTitle}>Sotib olingan mahsulotlar</LocalizedText>
+                <LocalizedText style={styles.cardSubtitle}>{shopInventory.length} ta</LocalizedText>
+              </View>
+              {shopInventoryLoading ? (
+                <ActivityIndicator color={C.purple} style={{ marginVertical: 12 }} />
+              ) : shopInventory.length === 0 ? (
+                <View style={styles.historyEmpty}>
+                  <Ionicons name="cube-outline" size={26} color={C.muted} />
+                  <LocalizedText style={styles.cardSubtitle}>Inventaringiz hozircha bo‘sh.</LocalizedText>
+                </View>
+              ) : shopInventory.map((item) => (
+                <View key={item.id} style={[styles.row, { padding: 12, borderRadius: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border }]}>
+                  <View style={styles.iconTile}>
+                    <Ionicons name={item.kind === 'badge' ? 'ribbon-outline' : item.kind === 'frame' ? 'sparkles-outline' : 'person-circle-outline'} size={20} color={C.purple} />
+                  </View>
+                  <View style={styles.rowBody}>
+                    <LocalizedText style={styles.cardTitle}>{shopProductNames[item.itemId] ?? item.itemId}</LocalizedText>
+                    <LocalizedText style={styles.cardSubtitle}>{item.price.toLocaleString('en-US')} ZC · {new Date(item.purchasedAt).toLocaleDateString()}</LocalizedText>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Mahsulotni inventardan o‘chirish"
+                    disabled={deletingShopItemId === item.itemId}
+                    onPress={() => confirmDeleteShopItem(item)}
+                    style={{ padding: 9, borderRadius: 11, backgroundColor: 'rgba(224, 75, 91, 0.12)' }}
+                  >
+                    {deletingShopItemId === item.itemId ? <ActivityIndicator size="small" color="#E45D6D" /> : <Ionicons name="trash-outline" size={18} color="#E45D6D" />}
+                  </Pressable>
+                </View>
+              ))}
+            </View>
           </>
         ) : null}
 
