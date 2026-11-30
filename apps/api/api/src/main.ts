@@ -58,7 +58,7 @@ async function bootstrap() {
 
   await app.listen(port, '0.0.0.0');
 
-  console.log(`ZELQEN CORE API: http://0.0.0.0:${port}`);
+  console.log(`ZukkoLab API: http://0.0.0.0:${port}`);
 }
 
 void bootstrap();
