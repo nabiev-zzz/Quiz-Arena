@@ -52,8 +52,8 @@ jobs:
           curl --fail --silent --dump-header "$RUNNER_TEMP/app.headers" http://127.0.0.1:8080/app/ > "$RUNNER_TEMP/app.html"
           grep -qi "content-type: text/html; charset=utf-8" "$RUNNER_TEMP/landing.headers"
           grep -qi "content-type: text/html; charset=utf-8" "$RUNNER_TEMP/app.headers"
-          grep -q "ZELQEN CORE" "$RUNNER_TEMP/landing.html"
-          grep -q "<title>ZELQEN CORE</title>" "$RUNNER_TEMP/app.html"
+          grep -q "ZukkoLab" "$RUNNER_TEMP/landing.html"
+          grep -q "<title>ZukkoLab</title>" "$RUNNER_TEMP/app.html"
           grep -q "/app/_expo/" "$RUNNER_TEMP/app.html"
 
       - name: Expo dependency validation
