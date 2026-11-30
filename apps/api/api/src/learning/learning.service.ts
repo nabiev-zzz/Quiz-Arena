@@ -971,6 +971,26 @@ export class LearningService {
     const topicTutorRows = this.tutorTopicProgress
       ? await this.tutorTopicProgress.find({ where: { userId }, order: { lastActivityAt: 'DESC' }, take: 100 })
       : [];
+    const topicAttemptRows = await this.attempts.createQueryBuilder('attempt')
+      .select('attempt.subjectId', 'subjectId')
+      .addSelect('attempt.topicId', 'topicId')
+      .addSelect('COUNT(attempt.id)', 'attempts')
+      .addSelect('SUM(attempt.totalQuestions)', 'totalQuestions')
+      .addSelect('SUM(attempt.correctAnswers)', 'correctAnswers')
+      .addSelect('MAX(attempt.accuracy)', 'bestAccuracy')
+      .where('attempt.userId = :userId', { userId })
+      .groupBy('attempt.subjectId')
+      .addGroupBy('attempt.topicId')
+      .getRawMany();
+    const topicAttemptMap = new Map(topicAttemptRows.map((row) => [
+      String(row.subjectId) + ':' + String(row.topicId),
+      {
+        attempts: Number(row.attempts) || 0,
+        totalQuestions: Number(row.totalQuestions) || 0,
+        correctAnswers: Number(row.correctAnswers) || 0,
+        bestAccuracy: Number(row.bestAccuracy) || 0,
+      },
+    ]));
 
     return {
       totalAttempts,
@@ -1012,6 +1032,10 @@ export class LearningService {
           startedAt: item.startedAt,
           lastActivityAt: item.lastActivityAt,
           completedAt: item.completedAt,
+          tests: topicAttemptMap.get(item.subjectId + ':' + item.topicId)?.attempts ?? 0,
+          totalQuestions: topicAttemptMap.get(item.subjectId + ':' + item.topicId)?.totalQuestions ?? 0,
+          correctAnswers: topicAttemptMap.get(item.subjectId + ':' + item.topicId)?.correctAnswers ?? 0,
+          bestAccuracy: topicAttemptMap.get(item.subjectId + ':' + item.topicId)?.bestAccuracy ?? 0,
         })),
       },
     };
