@@ -82,6 +82,26 @@ export interface LearningStats {
     accuracy: number;
     completedAt: string;
   }>;
+  topicTutorStats?: {
+    startedTopics: number;
+    completedTopics: number;
+    totalMessages: number;
+    topics: Array<{
+      subjectId: string;
+      subjectName: string;
+      topicId: string;
+      topicName: string;
+      status: 'started' | 'completed';
+      messageCount: number;
+      startedAt: string;
+      lastActivityAt: string;
+      completedAt: string | null;
+      tests: number;
+      totalQuestions: number;
+      correctAnswers: number;
+      bestAccuracy: number;
+    }>;
+  };
 }
 
 async function learningRequest<T>(
