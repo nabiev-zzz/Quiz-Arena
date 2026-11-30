@@ -98,7 +98,7 @@ export class AiTutorService {
     const messages = await this.messageRepository.find({
       where: { userId },
       order: { createdAt: 'DESC' },
-      take: 24,
+      take: 12,
     });
 
     return messages.reverse();
@@ -116,10 +116,33 @@ export class AiTutorService {
       en: 'English',
     };
 
-    const conversation = history.map((item) => ({
+    const conversation = history.slice(-6).map((item) => ({
       role: item.role,
-      content: item.content,
+      content: item.content.slice(0, 900),
     }));
+    const compactProgress = {
+      level: progress.level,
+      xp: progress.xp,
+      rankPoints: progress.rankPoints,
+      finishedBattles: progress.finishedBattles,
+      wins: progress.wins,
+      losses: progress.losses,
+      draws: progress.draws,
+      winRate: progress.winRate,
+      learningStats: {
+        accuracy: progress.learningStats.accuracy,
+        analyzedAttempts: progress.learningStats.analyzedAttempts,
+        totalQuestions: progress.learningStats.totalQuestions,
+        correctAnswers: progress.learningStats.correctAnswers,
+        weakTopics: progress.learningStats.weakTopics?.slice(0, 4),
+        recentMistakes: progress.learningStats.recentMistakes?.slice(0, 3).map((item) => ({
+          subjectName: item.subjectName,
+          topicName: item.topicName,
+          question: item.question.slice(0, 180),
+          explanation: item.explanation.slice(0, 180),
+        })),
+      },
+    };
 
     return `
 You are ZELQEN CORE's personal AI Tutor.
@@ -171,13 +194,13 @@ Your task:
 Response language: ${languageNames[language]}.
 
 Verified student progress data:
-${JSON.stringify(progress)}
+${JSON.stringify(compactProgress)}
 
 Previous conversation:
 ${JSON.stringify(conversation)}
 
 Student's new message:
-${message}
+${message.slice(0, 4000)}
 
 Answer the student's new message in the requested language.
 `;
@@ -210,6 +233,7 @@ Answer the student's new message in the requested language.
         },
       ],
       temperature: 0.5,
+      max_completion_tokens: 900,
     });
 
     const answer = response.choices[0]?.message?.content;
@@ -218,6 +242,33 @@ Answer the student's new message in the requested language.
       throw new Error('Groq bo‘sh javob qaytardi');
     }
 
+    return answer.trim();
+  }
+
+  private async askOpenAI(prompt: string): Promise<string> {
+    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
+    if (!apiKey) throw new Error('OpenAI API kaliti sozlanmagan');
+
+    const client = new OpenAI({ apiKey, timeout: 45_000, maxRetries: 1 });
+    const model =
+      this.configService.get<string>('AI_TUTOR_OPENAI_MODEL') ||
+      'gpt-4o-mini';
+
+    const response = await client.chat.completions.create({
+      model,
+      messages: [
+        {
+          role: 'system',
+          content: 'You are a helpful, accurate and patient educational AI tutor. Answer in the language requested by the student.',
+        },
+        { role: 'user', content: prompt },
+      ],
+      temperature: 0.5,
+      max_completion_tokens: 1200,
+    });
+
+    const answer = response.choices[0]?.message?.content;
+    if (!answer || !answer.trim()) throw new Error('OpenAI bo‘sh javob qaytardi');
     return answer.trim();
   }
 
@@ -251,22 +302,36 @@ Answer the student's new message in the requested language.
 
   private async generateAnswer(prompt: string): Promise<string> {
     try {
-      console.log('AI Tutor: asosiy provayder Groq');
-
+      console.log('AI Tutor: Groq provayderi sinab ko‘rilmoqda');
       return await this.askGroq(prompt);
     } catch (groqError) {
-      console.error('AI Tutor: Groq ishlamadi, Gemini sinab ko‘riladi.');
+      console.warn(
+        'AI Tutor Groq xatosi:',
+        groqError instanceof Error ? groqError.message : String(groqError),
+      );
+    }
 
-      try {
-        return await this.askGemini(prompt);
-      } catch (geminiError) {
-        console.error('AI Tutor Groq xatosi:', groqError);
-        console.error('AI Tutor Gemini xatosi:', geminiError);
+    try {
+      console.log('AI Tutor: OpenAI zaxira provayderi sinab ko‘rilmoqda');
+      return await this.askOpenAI(prompt);
+    } catch (openAiError) {
+      console.warn(
+        'AI Tutor OpenAI xatosi:',
+        openAiError instanceof Error ? openAiError.message : String(openAiError),
+      );
+    }
 
-        throw new ServiceUnavailableException(
-          'AI Ustoz hozircha javob bera olmayapti. Keyinroq urinib ko‘ring.',
-        );
-      }
+    try {
+      console.log('AI Tutor: Gemini zaxira provayderi sinab ko‘rilmoqda');
+      return await this.askGemini(prompt);
+    } catch (geminiError) {
+      console.error(
+        'AI Tutor barcha provayderlari ishlamadi:',
+        geminiError instanceof Error ? geminiError.message : String(geminiError),
+      );
+      throw new ServiceUnavailableException(
+        'AI Ustoz hozircha javob bera olmayapti. Birozdan keyin qayta urinib ko‘ring.',
+      );
     }
   }
 
