@@ -325,7 +325,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
           </View>
           <View style={styles.identityInfo}>
             <View style={styles.nameRow}>
-              <LocalizedText style={styles.displayName} numberOfLines={1} ellipsizeMode="tail">{user.displayName}</LocalizedText>
+              <LocalizedText style={styles.displayName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} allowFontScaling>{user.displayName}</LocalizedText>
             </View>
             <View style={styles.socialStatsRow}>
               <View style={styles.socialStat}>
