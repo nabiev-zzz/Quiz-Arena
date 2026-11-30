@@ -6,7 +6,6 @@ import {LocalizedText,LocalizedTextInput as TextInput,showLocalizedAlert} from '
 import {useTheme} from '../theme/ThemeContext';
 import {getCommunityTokens,type CommunityColors} from '../theme/communityTokens';
 import {CommunityBottomNavigation,type CommunitySectionKey} from './CommunityDashboardScreen';
-import Snowfall from '../components/Snowfall';
 import {uploadCommunityMedia,getLearningGroups,createLearningGroup,joinLearningGroup,getLearningQuestions,createLearningQuestion,getLearningAnswers,answerLearningQuestion,acceptLearningAnswer,getLearningResources,createLearningResource,saveLearningResource,getLearningResourceDownload,rateLearningResource,getLearningGroupMessages,sendLearningGroupMessage,getLearningGroupTasks,createLearningGroupTask,completeLearningGroupTask,getLearningResourceComments,addLearningResourceComment,type LearningResourceComment,getLearningPortfolio,createLearningPortfolioItem,getLearningMentors,becomeLearningMentor,requestLearningMentor,getLearningMentorRequests,respondLearningMentorRequest,getLearningMarathons,createLearningMarathon,joinLearningMarathon,updateLearningMarathonProgress,type LearningPortfolioItem,type LearningMentor,type LearningMentorRequest,type LearningMarathon,type LearningGroup,type LearningQuestion,type LearningAnswer,type LearningResource,type LearningGroupMessage,type LearningGroupTask} from '../services/communityService';
 type Section='groups'|'questions'|'library'|'portfolio'|'mentors'|'marathons';
 export default function CommunityLearningHubScreen({onBack,initialSection='groups',onNavigate}:{onBack:()=>void;initialSection?:Section;onNavigate?:(section:CommunitySectionKey|'home')=>void}){
@@ -33,7 +32,7 @@ export default function CommunityLearningHubScreen({onBack,initialSection='group
  const toggleAnswers=async(q:LearningQuestion)=>{if(expanded===q.id){setExpanded(null);return}setExpanded(q.id);try{const loaded=await getLearningAnswers(q.id);setAnswers(v=>({...v,[q.id]:loaded}))}catch(e){showLocalizedAlert('Javoblar',e instanceof Error?e.message:'Yuklanmadi')}};
  const styles=makeStyles(c);
  if(activeGroup)return <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0}>
-  <Snowfall />
+  
   <View style={[styles.header,{padding:17}]}>
    <Pressable onPress={()=>{setActiveGroup(null);setGroupMessages([]);setGroupSection('chat')}} style={styles.back}><Ionicons name="arrow-back" size={20} color={c.text}/></Pressable>
    <View style={{flex:1}}><LocalizedText style={styles.heading}>{activeGroup.name}</LocalizedText><LocalizedText style={styles.meta}>{activeGroup.subject} • Guruh</LocalizedText></View>
