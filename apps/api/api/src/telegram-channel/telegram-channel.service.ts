@@ -240,7 +240,12 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
           text,
           parse_mode: 'HTML',
           disable_web_page_preview: false,
-          reply_markup: { inline_keyboard: [\n            [{ text: '📲 ZELQEN CORE’ni ochish', url: this.appUrl }],\n            [{ text: '🎁 Do‘st taklif qilish va mukofot olish', url: 'https://t.me/Zelqencorerefbot' }],\n          ] },
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: '📲 ZELQEN CORE’ni ochish', url: this.appUrl }],
+              [{ text: '🎁 Do‘st taklif qilish va mukofot olish', url: 'https://t.me/Zelqencorerefbot' }],
+            ],
+          },
         }),
         signal: AbortSignal.timeout(12_000),
       });
