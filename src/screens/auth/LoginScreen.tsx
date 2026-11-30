@@ -34,7 +34,7 @@ export default function LoginScreen({ onLogin, onRegisterPress, onGoogleLogin, o
     try {
       setLoading(true);
       await action();
-      if (success) showLocalizedAlert('ZELQEN CORE', success);
+      if (success) showLocalizedAlert('ZukkoLab', success);
     } catch (error) {
       showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Xatolik yuz berdi');
     } finally {
@@ -65,7 +65,7 @@ export default function LoginScreen({ onLogin, onRegisterPress, onGoogleLogin, o
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.brandRow}>
           <View style={styles.brandMark}><LocalizedText style={styles.brandMarkText}>Z</LocalizedText></View>
-          <View><LocalizedText style={styles.logo}>ZELQEN CORE</LocalizedText><LocalizedText style={styles.brandCaption}>BILIM · RAQOBAT · NATIJA</LocalizedText></View>
+          <View><LocalizedText style={styles.logo}>ZukkoLab</LocalizedText><LocalizedText style={styles.brandCaption}>BILIM · RAQOBAT · NATIJA</LocalizedText></View>
         </View>
         <View style={styles.hero}>
           <LocalizedText style={styles.eyebrow}>SIZNI QAYTA KO‘RGANIMIZDAN XURSANDMIZ</LocalizedText>
