@@ -445,8 +445,8 @@ Answer the student's new message in the requested language.
       subjectName: context.subjectName!.trim(),
       topicId: context.topicId!.trim(),
       topicName: context.topicName!.trim(),
-      topicDescription: context.topicDescription?.slice(0, 1000) ?? '',
     } : {};
+    const topicDescription = tutorMode === 'topic' ? context.topicDescription?.slice(0, 1000) ?? '' : '';
     const userMessage = this.messageRepository.create({
       userId,
       role: 'user' as AiTutorMessageRole,
@@ -468,9 +468,17 @@ Answer the student's new message in the requested language.
           language,
           tutorMode,
           ...topicMetadata,
+          topicDescription,
         },
       });
-      if (tutorMode === 'topic') await this.recordTopicActivity(userId, topicMetadata);
+      if (tutorMode === 'topic') {
+        await this.recordTopicActivity(userId, {
+          subjectId: context.subjectId!.trim(),
+          subjectName: context.subjectName!.trim(),
+          topicId: context.topicId!.trim(),
+          topicName: context.topicName!.trim(),
+        });
+      }
       return {
         status: queued.status,
         jobId: queued.jobId,
