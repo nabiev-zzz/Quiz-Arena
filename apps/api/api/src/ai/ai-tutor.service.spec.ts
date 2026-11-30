@@ -5,6 +5,7 @@ import { AiTutorService } from './ai-tutor.service';
 describe('AiTutorService tier-aware progress context', () => {
   const config = { get: jest.fn() };
   const messages = { find: jest.fn(), create: jest.fn(), save: jest.fn(), delete: jest.fn(), findOne: jest.fn() };
+  const topicProgress = { findOne: jest.fn(), create: jest.fn(), save: jest.fn() };
   const users = { findOne: jest.fn() };
   const battles = { find: jest.fn() };
   const attempts = { find: jest.fn() };
@@ -13,6 +14,7 @@ describe('AiTutorService tier-aware progress context', () => {
   const service = new AiTutorService(
     config as never,
     messages as never,
+    topicProgress as never,
     users as never,
     battles as never,
     attempts as never,
