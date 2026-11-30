@@ -2,7 +2,6 @@ import { LocalizedText, LocalizedTextInput, showLocalizedAlert } from '../i18n/L
 import React, { useEffect, useState } from 'react';
 import Animated, { useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { ActivityIndicator, AppState, Image, Modal, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
@@ -55,7 +54,6 @@ function getAvatarUrl(style: string, seed: string) {
 export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPress, onPremiumPress, onShopPress, onTransactionsPress, onUserPress, dockStretch }: ProfileScreenProps) {
   const { user, updateProfile, refreshUser, logout } = useAuth();
   const { tokens, isDark } = useTheme();
-  const insets = useSafeAreaInsets();
   const C = {
     background: tokens.colors.background,
     surface: tokens.colors.surface,
@@ -290,32 +288,20 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
   );
 
   return (
-    <View style={[styles.screen, { marginTop: -insets.top, marginLeft: -insets.left, marginRight: -insets.right }]}>
+    <View style={styles.screen}>
       <ProfileAtmosphere value={user.profileFrame} />
-      <Animated.ScrollView onScroll={dockScrollHandler} scrollEventThrottle={16} style={styles.container} contentContainerStyle={[styles.content, { paddingTop: 0 }]} showsVerticalScrollIndicator={false}>
-        <View style={{ height: 164 + insets.top, marginHorizontal: -18, marginBottom: 15, position: 'relative' }}>
-          <ProfileBanner
-            value={user.profileBackground}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              borderBottomLeftRadius: 24,
-              borderBottomRightRadius: 24,
-            }}
-          />
-          <View style={[styles.header, { position: 'absolute', top: insets.top + 8, left: 18, right: 18, marginBottom: 0 }]}>
-            <Pressable style={styles.headerButton} onPress={onClosePress} accessibilityRole="button" accessibilityLabel="Profilni yopish">
-              <Ionicons name="close" size={22} color={C.text} />
-            </Pressable>
-            <LocalizedText style={styles.headerTitle}>PROFIL</LocalizedText>
-            <Pressable style={styles.headerButton} onPress={onSettingsPress} accessibilityRole="button" accessibilityLabel="Sozlamalar">
-              <Ionicons name="settings-outline" size={21} color={C.text} />
-            </Pressable>
-          </View>
+      <Animated.ScrollView onScroll={dockScrollHandler} scrollEventThrottle={16} style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Pressable style={styles.headerButton} onPress={onClosePress} accessibilityRole="button" accessibilityLabel="Profilni yopish">
+            <Ionicons name="close" size={22} color={C.text} />
+          </Pressable>
+          <LocalizedText style={styles.headerTitle}>PROFIL</LocalizedText>
+          <Pressable style={styles.headerButton} onPress={onSettingsPress} accessibilityRole="button" accessibilityLabel="Sozlamalar">
+            <Ionicons name="settings-outline" size={21} color={C.text} />
+          </Pressable>
         </View>
+
+        <ProfileBanner value={user.profileBackground} style={{ height: 116, borderRadius: 22, marginBottom: 15 }} />
 
         <View style={styles.identity}>
           <ProfileEffect value={user.profileFrame} variant="hero" style={styles.avatarEffectStage}>
