@@ -367,6 +367,11 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
         [key],
       );
     }
+    // Also remove unattached uploads that never made it into a content row.
+    await manager.query(
+      'INSERT INTO account_deletion_media_cleanup ("mediaKey", "isPrefix") VALUES ($1, true) ON CONFLICT ("mediaKey") DO UPDATE SET "isPrefix" = true',
+      ['community/' + userId + '/'],
+    );
   }
 
   private async processPendingMediaCleanup() {
@@ -374,12 +379,13 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     this.cleanupBusy = true;
     try {
       const jobs = await this.dataSource.query(
-        `SELECT id, "mediaKey", attempts FROM account_deletion_media_cleanup
+        `SELECT id, "mediaKey", attempts, "isPrefix" FROM account_deletion_media_cleanup
          WHERE "nextAttemptAt" <= now() ORDER BY "createdAt" ASC LIMIT 25`,
-      ) as Array<{ id: string; mediaKey: string; attempts: number }>;
+      ) as Array<{ id: string; mediaKey: string; attempts: number; isPrefix: boolean }>;
       for (const job of jobs) {
         try {
-          await this.storage.delete(job.mediaKey);
+          if (job.isPrefix) await this.storage.deleteUserMediaPrefix(job.mediaKey);
+          else await this.storage.delete(job.mediaKey);
           await this.dataSource.query('DELETE FROM account_deletion_media_cleanup WHERE id = $1', [job.id]);
         } catch {
           await this.dataSource.query(
