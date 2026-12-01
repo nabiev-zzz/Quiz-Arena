@@ -17,6 +17,8 @@ import { AuthOtpService } from './auth-otp.service';
 import { EmailAuthService } from './email-auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { NotificationsModule } from '../users/notifications.module';
+import { CommunityStorageService } from '../users/community-storage.service';
+import { AccountDeletionService } from './account-deletion.service';
 
 @Module({
   imports: [
@@ -32,7 +34,7 @@ import { NotificationsModule } from '../users/notifications.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AuthOtpService, EmailAuthService, TelegramBotService, JwtStrategy],
+  providers: [AuthService, AuthOtpService, EmailAuthService, TelegramBotService, JwtStrategy, CommunityStorageService, AccountDeletionService],
   exports: [AuthService, JwtModule, PassportModule],
 })
 export class AuthModule {}
