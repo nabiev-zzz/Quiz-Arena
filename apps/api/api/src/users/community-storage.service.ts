@@ -47,7 +47,7 @@ export class CommunityStorageService {
     return `${base.protocol}//${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
   }
   async delete(mediaKey: string) {
-    if (!/^community\/[A-Za-z0-9_-]{1,128}\/[a-f0-9-]{36}(?:\.playable)?\.(?:jpg|png|webp|mp4|mov|webm|pdf|doc|docx|m4a)$/i.test(mediaKey)) {
+    if (!/^community\/[A-Za-z0-9_-]{1,128}\/[a-f0-9-]{36}(?:\.(?:playable|poster))?\.(?:jpg|png|webp|mp4|mov|webm|pdf|doc|docx|m4a)$/i.test(mediaKey)) {
       throw new BadRequestException('Media fayl kaliti noto‘g‘ri');
     }
     const response = await fetch(this.sign('DELETE', mediaKey, 300), { method: 'DELETE' });
