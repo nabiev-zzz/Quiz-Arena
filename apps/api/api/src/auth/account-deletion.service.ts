@@ -265,7 +265,24 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       await manager.query('DELETE FROM learning_notes WHERE "userId" = $1', [userId]);
       await manager.query('DELETE FROM ai_tutor_messages WHERE "userId" = $1', [userId]);
       await manager.query('DELETE FROM ai_tutor_topic_progress WHERE "userId" = $1', [userId]);
-      await manager.query('DELETE FROM ai_generation_jobs WHERE "userId" = $1', [userId]);
+      // Keep a non-personal failed-job tombstone so BullMQ workers cannot
+      // resurrect queued results after deletion; erase prompts and uploaded files.
+      await manager.query(`
+        UPDATE ai_generation_jobs SET
+          "userId" = NULL,
+          status = 'failed',
+          payload = '{}'::jsonb,
+          result = NULL,
+          error = 'Akkaunt o‘chirildi',
+          "fileBuffer" = NULL,
+          "quotaFeature" = NULL,
+          "quotaConsumed" = false,
+          "quotaRefunded" = true,
+          "idempotencyKey" = NULL,
+          "completedAt" = now(),
+          "updatedAt" = now()
+        WHERE "userId" = $1
+      `, [userId]);
       await manager.query('DELETE FROM feature_usage WHERE "userId" = $1', [userId]);
       await manager.query('DELETE FROM auth_oauth_codes WHERE "userId" = $1', [userId]);
       await manager.query('DELETE FROM auth_email_codes WHERE email = $1', [user!.email ?? '']);
