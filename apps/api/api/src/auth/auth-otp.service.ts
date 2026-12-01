@@ -67,9 +67,11 @@ export class AuthOtpService {
     return this.eskizToken;
   }
 
-  private async sendSms(phone: string, code: string): Promise<void> {
-    const template = this.config.get<string>('ESKIZ_OTP_TEMPLATE')
-      ?? 'ZukkoLab tasdiqlash kodi: {code}. Kod 5 daqiqa amal qiladi. Uni hech kimga bermang.';
+  private async sendSms(phone: string, code: string, purpose: AuthOtpPurpose): Promise<void> {
+    const defaultTemplate = purpose === 'account_deletion'
+      ? 'ZukkoLab akkauntingizni o‘chirish kodi: {code}. Kod 5 daqiqa amal qiladi. Uni hech kimga bermang.'
+      : 'ZukkoLab tasdiqlash kodi: {code}. Kod 5 daqiqa amal qiladi. Uni hech kimga bermang.';
+    const template = this.config.get<string>('ESKIZ_OTP_TEMPLATE') ?? defaultTemplate;
     if (!template.includes('{code}')) {
       throw new ServiceUnavailableException('Eskiz SMS shablonida {code} belgisi bo‘lishi kerak');
     }
@@ -137,7 +139,7 @@ export class AuthOtpService {
 
     // Persist the challenge before sending; the code itself is never stored or logged.
     await this.otpRepository.save(otp);
-    await this.sendSms(phone, code);
+    await this.sendSms(phone, code, purpose);
   }
 
   async verify(phoneInput: string, purpose: AuthOtpPurpose, code: string): Promise<string> {
