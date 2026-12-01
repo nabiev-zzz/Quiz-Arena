@@ -33,6 +33,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
+    if (process.env.AI_WORKER_PROCESS === 'true') return;
     this.cleanupTimer = setInterval(() => void this.processPendingMediaCleanup(), 60_000);
     this.cleanupTimer.unref?.();
     void this.processPendingMediaCleanup();
