@@ -324,6 +324,18 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
         [user!.telegramSubject ?? '', user!.phoneNumber ?? ''],
       );
 
+      const financialYears = await manager.query(`
+        SELECT MAX(financial_year)::int AS last_year FROM (
+          SELECT EXTRACT(YEAR FROM "createdAt")::int AS financial_year FROM subscription_payments WHERE "userId" = $1
+          UNION ALL SELECT EXTRACT(YEAR FROM "createdAt")::int FROM zc_transactions WHERE "userId" = $1
+          UNION ALL SELECT EXTRACT(YEAR FROM "purchasedAt")::int FROM zc_store_items WHERE "userId" = $1
+          UNION ALL SELECT EXTRACT(YEAR FROM "createdAt")::int FROM user_subscriptions WHERE "userId" = $1
+          UNION ALL SELECT CASE WHEN $2::integer > 0 THEN EXTRACT(YEAR FROM now())::int ELSE NULL END
+        ) financial_records
+      `, [userId, Number(locked[0].zcBalance ?? 0)]) as Array<{ last_year: number | null }>;
+      const lastFinancialYear = Number(financialYears[0]?.last_year ?? 0);
+      // Keep accounting records through five full years after their reporting year.
+      const retentionUntil = lastFinancialYear ? new Date(Date.UTC(lastFinancialYear + 6, 0, 1)) : new Date();
       // Create a fresh, non-login tombstone identity for retained audit rows.
       // The original user ID is then removed so stale JWTs and in-flight writes
       // that still carry it cannot attach new records to the deleted account.
@@ -333,13 +345,13 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
           "phoneVerifiedAt", "googleSubject", "telegramSubject", "passwordHash",
           role, status, xp, "rankPoints", "zcBalance", level, "avatarUrl", bio,
           "profileFrame", "profileBackground", "avatarDecoration", "profileBadge",
-          "createdAt", "updatedAt"
+          "createdAt", "updatedAt", "accountDeletedAt", "accountRetentionUntil"
         ) VALUES (
           $1, 'O‘chirilgan akkaunt', $2, NULL, NULL, NULL,
           NULL, NULL, NULL, $3, 'user', 'deleted', 0, 0, $4, 1, NULL, NULL,
-          NULL, NULL, NULL, NULL, $5, now()
+          NULL, NULL, NULL, NULL, $5, now(), now(), $6
         )
-      `, [tombstoneId, tombstoneUsername, unusablePasswordHash, user!.zcBalance ?? 0, user!.createdAt]);
+      `, [tombstoneId, tombstoneUsername, unusablePasswordHash, Number(locked[0].zcBalance ?? 0), user!.createdAt, retentionUntil]);
 
       // Preserve non-personal virtual wallet and subscription audit rows under
       // the tombstone identity. Their entitlements are no longer accessible.
@@ -396,6 +408,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     });
 
     void this.processPendingMediaCleanup();
+    void this.processExpiredRetention();
     return {
       deleted: true,
       message: 'Akkauntingiz o‘chirildi. Qonuniy moliyaviy va audit yozuvlari shaxssizlantirilgan holda saqlanishi mumkin.',
