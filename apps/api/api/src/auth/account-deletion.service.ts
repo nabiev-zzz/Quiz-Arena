@@ -279,6 +279,8 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       // Preserve aggregate Battle history without retaining this account's score payload.
       await manager.query(`
         UPDATE battle_matches SET
+          status = CASE WHEN status IN ('waiting', 'matched', 'active') THEN 'cancelled' ELSE status END,
+          "finishedAt" = CASE WHEN status IN ('waiting', 'matched', 'active') THEN now() ELSE "finishedAt" END,
           "winnerId" = CASE WHEN "winnerId" = $1 THEN NULL ELSE "winnerId" END,
           scores = COALESCE(scores, '{}'::jsonb) - $1,
           "rankChanges" = COALESCE("rankChanges", '{}'::jsonb) - $1,
