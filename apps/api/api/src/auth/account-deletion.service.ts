@@ -460,7 +460,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     void this.processExpiredRetention();
     return {
       deleted: true,
-      message: 'Akkauntingiz o‘chirildi. Qonuniy moliyaviy va audit yozuvlari shaxssizlantirilgan holda saqlanishi mumkin.',
+      message: 'Akkauntingiz o‘chirildi. Qonuniy moliyaviy va audit yozuvlari psevdonimlashtirilgan holda saqlanishi mumkin.',
     };
   }
 
