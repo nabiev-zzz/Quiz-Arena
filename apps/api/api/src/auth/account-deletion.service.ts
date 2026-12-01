@@ -118,9 +118,11 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       } else {
         return generic;
       }
-    } catch (error) {
-      if (error instanceof ConflictException || error instanceof ForbiddenException || error instanceof UnauthorizedException) return generic;
-      throw error;
+    } catch {
+      // Keep the public response identical for missing, ineligible, rate-limited,
+      // and delivery-failure cases to avoid account enumeration.
+      this.logger.warn('External account deletion code request could not be completed.');
+      return generic;
     }
     return generic;
   }
