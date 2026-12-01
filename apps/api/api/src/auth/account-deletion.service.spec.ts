@@ -1,0 +1,86 @@
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { AccountDeletionService } from './account-deletion.service';
+
+describe('AccountDeletionService', () => {
+  const user = {
+    id: 'user-1',
+    status: 'active',
+    role: 'user',
+    email: 'person@example.com',
+    emailVerifiedAt: new Date(),
+    phoneNumber: null,
+    phoneVerifiedAt: null,
+    telegramSubject: null,
+  } as any;
+
+  let service: AccountDeletionService;
+  let users: any;
+  let dataSource: any;
+  let manager: any;
+  let emailAuth: any;
+  let otp: any;
+  let storage: any;
+
+  beforeEach(() => {
+    users = { findOne: jest.fn().mockResolvedValue({ ...user }) };
+    manager = {
+      query: jest.fn(async (sql: string) => {
+        if (sql.includes('SELECT id, status, role FROM users')) {
+          return [{ id: 'user-1', status: 'active', role: 'user' }];
+        }
+        if (sql.includes('COUNT(*)::int AS count')) return [{ count: 0 }];
+        if (sql.includes('SELECT "mediaKey" AS key')) return [{ key: 'community/user-1/123e4567-e89b-12d3-a456-426614174000.jpg' }];
+        return [];
+      }),
+    };
+    dataSource = {
+      query: jest.fn().mockResolvedValue([]),
+      transaction: jest.fn(async (callback: (manager: unknown) => Promise<unknown>) => callback(manager)),
+    };
+    emailAuth = {
+      issueAccountDeletionCode: jest.fn().mockResolvedValue(undefined),
+      verifyAccountDeletionCode: jest.fn().mockResolvedValue('person@example.com'),
+    };
+    otp = { issue: jest.fn().mockResolvedValue(undefined), verify: jest.fn().mockResolvedValue('998901234567') };
+    storage = { delete: jest.fn().mockResolvedValue({ deleted: true }), deleteUserMediaPrefix: jest.fn().mockResolvedValue(undefined) };
+    service = new AccountDeletionService(users, dataSource, emailAuth, otp, storage);
+  });
+
+  it('sends the code only to the account email that is already verified', async () => {
+    await expect(service.requestCode('user-1')).resolves.toMatchObject({
+      channel: 'email',
+      destination: 'p***@example.com',
+      expiresInSeconds: 600,
+    });
+    expect(emailAuth.issueAccountDeletionCode).toHaveBeenCalledWith('person@example.com');
+    expect(otp.issue).not.toHaveBeenCalled();
+  });
+
+  it('refuses deletion when the account has no verified email or phone', async () => {
+    users.findOne.mockResolvedValue({ ...user, emailVerifiedAt: null, phoneNumber: null, phoneVerifiedAt: null });
+    await expect(service.requestCode('user-1')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(emailAuth.issueAccountDeletionCode).not.toHaveBeenCalled();
+  });
+
+  it('verifies the one-time code, clears account content, and anonymizes the account record', async () => {
+    const result = await service.confirmAndDelete('user-1', '123456');
+
+    expect(result.deleted).toBe(true);
+    expect(emailAuth.verifyAccountDeletionCode).toHaveBeenCalledWith('person@example.com', '123456');
+    expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+    const sql = manager.query.mock.calls.map((call: unknown[]) => String(call[0])).join('\n');
+    expect(sql).toContain('DELETE FROM community_posts');
+    expect(sql).toContain('DELETE FROM direct_messages');
+    expect(sql).toContain('DELETE FROM ai_tutor_messages');
+    expect(sql).toContain('UPDATE subscription_payments SET "providerPayload" = NULL');
+    expect(sql).toContain("status = 'deleted'");
+    expect(sql).toContain('account_deletion_media_cleanup');
+  });
+
+  it('rejects an already deleted account before sending a code', async () => {
+    users.findOne.mockResolvedValue({ ...user, status: 'deleted' });
+    await expect(service.requestCode('user-1')).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(emailAuth.issueAccountDeletionCode).not.toHaveBeenCalled();
+  });
+});
