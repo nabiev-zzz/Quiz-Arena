@@ -330,7 +330,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
         ) VALUES (
           $1, 'O‘chirilgan akkaunt', $2, NULL, NULL, NULL,
           NULL, NULL, NULL, $3, 'user', 'deleted', 0, 0, $4, 1, NULL, NULL,
-          NULL, NULL, NULL, NULL, $4, now()
+          NULL, NULL, NULL, NULL, $5, now()
         )
       `, [tombstoneId, tombstoneUsername, unusablePasswordHash, user!.zcBalance ?? 0, user!.createdAt]);
 
