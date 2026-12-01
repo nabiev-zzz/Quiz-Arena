@@ -23,7 +23,7 @@ export class CommunityStorageService {
   }
   private hmac(key: Buffer | string, value: string) { return createHmac('sha256', key).update(value).digest(); }
   createKey(userId: string, extension: string) { return `community/${userId}/${randomUUID()}.${extension}`; }
-  sign(method: 'GET' | 'PUT' | 'HEAD' | 'DELETE', key: string, expiresSeconds = 900) {
+  sign(method: 'GET' | 'PUT' | 'HEAD' | 'DELETE', key: string, expiresSeconds = 900, extraQuery: Record<string, string> = {}) {
     const { endpoint, bucket, region, accessKey, secretKey } = this.config();
     const base = new URL(endpoint);
     const canonicalUri = `${base.pathname.replace(/\/$/, '')}/${key.split('/').map((part) => this.encode(part)).join('/')}`;
@@ -36,6 +36,7 @@ export class CommunityStorageService {
       'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': `${accessKey}/${scope}`,
       'X-Amz-Date': amzDate, 'X-Amz-Expires': String(expiresSeconds), 'X-Amz-SignedHeaders': 'host',
     };
+    Object.assign(params, extraQuery);
     const canonicalQuery = Object.keys(params).sort().map((name) => `${this.encode(name)}=${this.encode(params[name])}`).join('&');
     const canonicalRequest = [method, canonicalUri, canonicalQuery, `host:${host}`, '', 'host', 'UNSIGNED-PAYLOAD'].join('\n');
     const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, createHash('sha256').update(canonicalRequest).digest('hex')].join('\n');
@@ -45,6 +46,33 @@ export class CommunityStorageService {
     const kSigning = this.hmac(kService, 'aws4_request');
     const signature = createHmac('sha256', kSigning).update(stringToSign).digest('hex');
     return `${base.protocol}//${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+  }
+  async deleteUserMediaPrefix(prefix: string) {
+    if (!/^community\\/[A-Za-z0-9_-]{1,128}\\/$/.test(prefix)) {
+      throw new BadRequestException('Media papkasi noto‘g‘ri');
+    }
+    let continuationToken: string | undefined;
+    do {
+      const query: Record<string, string> = { 'list-type': '2', prefix };
+      if (continuationToken) query['continuation-token'] = continuationToken;
+      const response = await fetch(this.sign('GET', '', 300, query));
+      if (!response.ok) throw new InternalServerErrorException('Media fayllari ro‘yxatini olish amalga oshmadi');
+      const xml = await response.text();
+      const keys = [...xml.matchAll(/<Key>([\\s\\S]*?)<\\/Key>/g)].map((match) =>
+        match[1].replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&apos;', "'").replaceAll('&amp;', '&'),
+      );
+      for (let index = 0; index < keys.length; index += 20) {
+        await Promise.all(keys.slice(index, index + 20).map((key) => this.delete(key)));
+      }
+      const truncated = /<IsTruncated>true<\\/IsTruncated>/.test(xml);
+      const tokenMatch = xml.match(/<NextContinuationToken>([\\s\\S]*?)<\\/NextContinuationToken>/);
+      continuationToken = truncated && tokenMatch
+        ? tokenMatch[1].replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>')
+        : undefined;
+      if (truncated && !continuationToken) {
+        throw new InternalServerErrorException('Media ro‘yxatining keyingi sahifasi topilmadi');
+      }
+    } while (continuationToken);
   }
   async delete(mediaKey: string) {
     if (!/^community\/[A-Za-z0-9_-]{1,128}\/[a-f0-9-]{36}(?:\.(?:playable|poster))?\.(?:jpg|png|webp|mp4|mov|webm|pdf|doc|docx|m4a)$/i.test(mediaKey)) {
