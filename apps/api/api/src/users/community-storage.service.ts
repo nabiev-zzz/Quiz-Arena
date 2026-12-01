@@ -65,7 +65,12 @@ export class CommunityStorageService {
         match[1].replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&apos;', "'").replaceAll('&amp;', '&'),
       );
       for (let index = 0; index < keys.length; index += 20) {
-        await Promise.all(keys.slice(index, index + 20).map((key) => this.delete(key)));
+        await Promise.all(keys.slice(index, index + 20).map((key) => {
+          if (!key.startsWith(prefix) || key === prefix || key.includes(String.fromCharCode(0))) {
+            throw new BadRequestException('Media fayl yo‘li papkaga mos emas');
+          }
+          return this.deleteObjectKey(key);
+        }));
       }
       const truncated = /<IsTruncated>true<\/IsTruncated>/.test(xml);
       const tokenMatch = xml.match(/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/);
@@ -77,15 +82,19 @@ export class CommunityStorageService {
       }
     } while (continuationToken);
   }
-  async delete(mediaKey: string) {
-    if (!/^community\/[A-Za-z0-9_-]{1,128}\/[a-f0-9-]{36}(?:\.(?:playable|poster))?\.(?:jpg|png|webp|mp4|mov|webm|pdf|doc|docx|m4a)$/i.test(mediaKey)) {
-      throw new BadRequestException('Media fayl kaliti noto‘g‘ri');
-    }
+  private async deleteObjectKey(mediaKey: string) {
     const response = await fetch(this.sign('DELETE', mediaKey, 300), { method: 'DELETE' });
     if (!response.ok && response.status !== 404) {
       throw new InternalServerErrorException('O‘chirilgan media faylni saqlash joyidan bekor qilib bo‘lmadi');
     }
     return { deleted: response.status !== 404 };
+  }
+
+  async delete(mediaKey: string) {
+    if (!/^community\/[A-Za-z0-9_-]{1,128}\/[a-f0-9-]{36}(?:\.(?:playable|poster))?\.(?:jpg|png|webp|mp4|mov|webm|pdf|doc|docx|m4a)$/i.test(mediaKey)) {
+      throw new BadRequestException('Media fayl kaliti noto‘g‘ri');
+    }
+    return this.deleteObjectKey(mediaKey);
   }
 
   async verify(userId: string, mediaKey: string, contentType: string, expectedSize: number) {
