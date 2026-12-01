@@ -1,17 +1,22 @@
+import { useState } from 'react';
 import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
 
 import Animated, { useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import {
+  ActivityIndicator,
   Alert,
   Linking,
+  Modal,
   Pressable,
   StyleSheet,
   Switch,
+  TextInput,
   Text as NativeText,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import { deleteAccountPermanently, requestAccountDeletionCode } from '../services/authService';
 import { useTheme } from '../theme/ThemeContext';
 
 import {
@@ -80,7 +85,12 @@ export default function SettingsScreen({
   onHelp,
   dockStretch,
 }: SettingsScreenProps) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const [deletionModalVisible, setDeletionModalVisible] = useState(false);
+  const [deletionCode, setDeletionCode] = useState('');
+  const [deletionDestination, setDeletionDestination] = useState('');
+  const [deletionError, setDeletionError] = useState('');
+  const [deletionBusy, setDeletionBusy] = useState(false);
   const { tokens, isLiquidGlass } = useTheme();
 
   const {
@@ -178,30 +188,85 @@ export default function SettingsScreen({
 
   const requestAccountDeletion = () => {
     Alert.alert(
-      'Akkauntni o‘chirish',
-      'Bu amal akkauntdan chiqishdan farq qiladi. Akkauntni o‘chirish so‘rovi email orqali yuboriladi; xatni tekshirib, o‘zingiz yuborasiz. So‘rov tasdiqlanmaguncha akkaunt o‘chirilmaydi.',
+      'Akkauntni butunlay o‘chirish',
+      'Bu amal qaytarilmaydi. Profil, postlar, izohlar, shaxsiy xabarlar, AI suhbatlar, o‘quv natijalari va akkauntga tegishli media fayllar o‘chiriladi. Qonuniy moliyaviy/audit yozuvlari anonim holatda saqlanishi mumkin. Avtomatik yangilanadigan Google Play obunasi bo‘lsa, avval uni Play Store’da bekor qiling — akkauntni o‘chirish tashqi obunani bekor qilmaydi.',
       [
         { text: 'Bekor qilish', style: 'cancel' },
         {
-          text: 'So‘rov yuborish',
+          text: 'Tasdiqlash kodini olish',
           style: 'destructive',
           onPress: () => {
-            const subject = encodeURIComponent('ZukkoLab akkauntini o‘chirish so‘rovi');
-            const body = encodeURIComponent(
-              `Salom, ZukkoLab jamoasi.\n\nZukkoLab akkauntimni va tegishli shaxsiy ma’lumotlarimni o‘chirishni so‘rayman.\nUsername: ${user?.username ?? ''}\nEmail: ${user?.email ?? ''}\n\nIltimos, shaxsimni tasdiqlash va so‘rov holati bo‘yicha ko‘rsatma yuboring.`
-            );
-            void Linking.openURL(`mailto:nabijonovfaxriyor007@gmail.com?subject=${subject}&body=${body}`).catch(() => {
-              void openLegalPage('delete-account.html');
-            });
+            void (async () => {
+              setDeletionBusy(true);
+              setDeletionError('');
+              try {
+                const challenge = await requestAccountDeletionCode();
+                setDeletionDestination(challenge.destination);
+                setDeletionCode('');
+                setDeletionModalVisible(true);
+              } catch (error) {
+                showLocalizedAlert('Kod yuborilmadi', error instanceof Error ? error.message : 'Qayta urinib ko‘ring.');
+              } finally {
+                setDeletionBusy(false);
+              }
+            })();
           },
         },
       ],
     );
   };
 
-
+  const confirmAccountDeletion = async () => {
+    if (!/^\\d{6}$/.test(deletionCode)) {
+      setDeletionError('6 xonali tasdiqlash kodini kiriting.');
+      return;
+    }
+    setDeletionBusy(true);
+    setDeletionError('');
+    try {
+      const result = await deleteAccountPermanently(deletionCode);
+      setDeletionModalVisible(false);
+      await logout();
+      showLocalizedAlert('Akkaunt o‘chirildi', result.message);
+    } catch (error) {
+      setDeletionError(error instanceof Error ? error.message : 'Akkauntni o‘chirib bo‘lmadi. Qayta urinib ko‘ring.');
+    } finally {
+      setDeletionBusy(false);
+    }
+  };
 
   return (
+    <>
+    <Modal visible={deletionModalVisible} transparent animationType="fade" onRequestClose={() => setDeletionModalVisible(false)}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'center', padding: 22 }}>
+        <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 24, padding: 22, gap: 13 }}>
+          <LocalizedText style={{ color: colors.text, fontSize: 20, fontWeight: '900' }}>Akkauntni tasdiqlash</LocalizedText>
+          <LocalizedText style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>
+            6 xonali kod {deletionDestination} manziliga yuborildi. Kodni kiriting.
+          </LocalizedText>
+          <TextInput
+            value={deletionCode}
+            onChangeText={(value) => { setDeletionCode(value.replace(/\\D/g, '').slice(0, 6)); setDeletionError(''); }}
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            maxLength={6}
+            placeholder="000000"
+            placeholderTextColor={colors.muted}
+            editable={!deletionBusy}
+            style={{ minHeight: 54, borderWidth: 1, borderColor: colors.border, borderRadius: 14, color: colors.text, backgroundColor: colors.background, textAlign: 'center', fontSize: 24, fontWeight: '800', letterSpacing: 8 }}
+          />
+          {!!deletionError && <LocalizedText style={{ color: '#EF4444', fontSize: 12 }}>{deletionError}</LocalizedText>}
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+            <Pressable onPress={() => setDeletionModalVisible(false)} disabled={deletionBusy} style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
+              <LocalizedText style={{ color: colors.text, fontWeight: '800' }}>Bekor qilish</LocalizedText>
+            </Pressable>
+            <Pressable onPress={() => void confirmAccountDeletion()} disabled={deletionBusy || deletionCode.length !== 6} style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: deletionBusy || deletionCode.length !== 6 ? colors.muted : '#DC2626' }}>
+              {deletionBusy ? <ActivityIndicator color="#FFFFFF" /> : <LocalizedText style={{ color: '#FFFFFF', fontWeight: '900' }}>Butunlay o‘chirish</LocalizedText>}
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
     <Animated.ScrollView
       onScroll={dockScrollHandler}
       scrollEventThrottle={16}
@@ -550,6 +615,7 @@ export default function SettingsScreen({
         ZukkoLab • Sozlamalar
       </LocalizedText>
     </Animated.ScrollView>
+    </>
   );
 }
 
