@@ -89,7 +89,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
   private parseDeletionContact(identifier: string): { channel: DeletionChannel; value: string } {
     const trimmed = identifier.trim();
     if (trimmed.includes('@')) return { channel: 'email', value: trimmed.toLowerCase() };
-    const digits = trimmed.replace(/\\D/g, '');
+    const digits = trimmed.replace(/\D/g, '');
     const phone = digits.startsWith('998') ? '+' + digits : digits.length === 9 ? '+998' + digits : '+' + digits;
     return { channel: 'phone', value: phone };
   }
