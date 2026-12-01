@@ -982,10 +982,11 @@ export class AuthService {
       .where('user.username = :username', { username })
       .getOne();
 
-    if (!user) throw new UnauthorizedException('Username yoki parol noto‘g‘ri');
+    if (!user || user.status !== 'active') {
+      throw new UnauthorizedException('Username yoki parol noto‘g‘ri');
+    }
     const passwordMatches = await bcrypt.compare(dto.password, user.passwordHash);
     if (!passwordMatches) throw new UnauthorizedException('Username yoki parol noto‘g‘ri');
-    if (user.status !== 'active') throw new UnauthorizedException('Hisobingiz bloklangan');
     return { accessToken: await this.createToken(user), user: this.getSafeUser(user) };
   }
 }
