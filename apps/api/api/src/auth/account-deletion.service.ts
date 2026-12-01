@@ -8,7 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import { DataSource, Repository } from 'typeorm';
 import { User } from '../users/entities/user.entity';
@@ -121,6 +121,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       throw new ForbiddenException('Akkauntni o‘chirish uchun tasdiqlangan aloqa manzili kerak.');
     }
 
+    const tombstoneId = randomUUID();
     const tombstoneUsername = `deleted_${randomBytes(10).toString('hex')}`;
     const unusablePasswordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
 
@@ -317,34 +318,62 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       );
       await manager.query('DELETE FROM user_subscriptions WHERE "userId" = $1', [userId]);
 
-      // A tombstone is required by retained payment ledgers and historical references.
-      // It cannot authenticate, appear as an active profile, or be re-registered.
+      // Create a fresh, non-login tombstone identity for retained audit rows.
+      // The original user ID is then removed so stale JWTs and in-flight writes
+      // that still carry it cannot attach new records to the deleted account.
       await manager.query(`
-        UPDATE users SET
-          "displayName" = 'O‘chirilgan akkaunt',
-          username = $2,
-          email = NULL,
-          "emailVerifiedAt" = NULL,
-          "phoneNumber" = NULL,
-          "phoneVerifiedAt" = NULL,
-          "googleSubject" = NULL,
-          "telegramSubject" = NULL,
-          "passwordHash" = $3,
-          role = 'user',
-          status = 'deleted',
-          xp = 0,
-          "rankPoints" = 0,
-          "zcBalance" = 0,
-          level = 1,
-          "avatarUrl" = NULL,
-          bio = NULL,
-          "profileFrame" = NULL,
-          "profileBackground" = NULL,
-          "avatarDecoration" = NULL,
-          "profileBadge" = NULL,
-          "updatedAt" = now()
-        WHERE id = $1
-      `, [userId, tombstoneUsername, unusablePasswordHash]);
+        INSERT INTO users (
+          id, "displayName", username, email, "emailVerifiedAt", "phoneNumber",
+          "phoneVerifiedAt", "googleSubject", "telegramSubject", "passwordHash",
+          role, status, xp, "rankPoints", "zcBalance", level, "avatarUrl", bio,
+          "profileFrame", "profileBackground", "avatarDecoration", "profileBadge",
+          "createdAt", "updatedAt"
+        ) VALUES (
+          $1, 'O‘chirilgan akkaunt', $2, NULL, NULL, NULL,
+          NULL, NULL, NULL, $3, 'user', 'deleted', 0, 0, 0, 1, NULL, NULL,
+          NULL, NULL, NULL, NULL, $4, now()
+        )
+      `, [tombstoneId, tombstoneUsername, unusablePasswordHash, user!.createdAt]);
+
+      // Preserve only the minimum pseudonymous audit links.
+      await manager.query('UPDATE subscription_payments SET "userId" = $2 WHERE "userId" = $1', [userId, tombstoneId]);
+      await manager.query('UPDATE zc_transactions SET "userId" = $2 WHERE "userId" = $1', [userId, tombstoneId]);
+      await manager.query(`
+        UPDATE battle_matches SET
+          "playerOneId" = CASE WHEN "playerOneId" = $1 THEN $2 ELSE "playerOneId" END,
+          "playerTwoId" = CASE WHEN "playerTwoId" = $1 THEN $2 ELSE "playerTwoId" END,
+          "winnerId" = CASE WHEN "winnerId" = $1 THEN $2 ELSE "winnerId" END
+        WHERE "playerOneId" = $1 OR "playerTwoId" = $1 OR "winnerId" = $1
+      `, [userId, tombstoneId]);
+
+      // Discover every FK that still points at users. If any unhandled personal
+      // row remains, abort the whole transaction rather than leave partial data.
+      const references = await manager.query(`
+        SELECT ns.nspname AS schema_name, rel.relname AS table_name,
+               array_agg(att.attname ORDER BY key_column.ordinality) AS columns
+        FROM pg_constraint fk
+        JOIN pg_class rel ON rel.oid = fk.conrelid
+        JOIN pg_namespace ns ON ns.oid = rel.relnamespace
+        JOIN LATERAL unnest(fk.conkey) WITH ORDINALITY AS key_column(attnum, ordinality) ON TRUE
+        JOIN pg_attribute att ON att.attrelid = rel.oid AND att.attnum = key_column.attnum
+        WHERE fk.contype = 'f' AND fk.confrelid = 'public.users'::regclass
+          AND ns.nspname = 'public'
+        GROUP BY ns.nspname, rel.relname
+      `) as Array<{ schema_name: string; table_name: string; columns: string[] }>;
+      const quoteIdentifier = (value: string) => '"' + value.replaceAll('"', '""') + '"';
+      for (const reference of references) {
+        const predicates = reference.columns.map((column) => quoteIdentifier(column) + ' = $1').join(' OR ');
+        const remaining = await manager.query(
+          'SELECT COUNT(*)::int AS count FROM ' + quoteIdentifier(reference.schema_name) + '.' + quoteIdentifier(reference.table_name) + ' WHERE ' + predicates,
+          [userId],
+        ) as Array<{ count: number }>;
+        if (Number(remaining[0]?.count ?? 0) > 0) {
+          this.logger.error('Account deletion blocked by an unhandled user foreign-key reference: ' + reference.table_name);
+          throw new ConflictException('Akkauntga bog‘langan ayrim ma’lumotlar xavfsiz o‘chirilmagan. So‘rov bekor qilindi; yordam xizmatiga murojaat qiling.');
+        }
+      }
+
+      await manager.query('DELETE FROM users WHERE id = $1', [userId]);
     });
 
     void this.processPendingMediaCleanup();
