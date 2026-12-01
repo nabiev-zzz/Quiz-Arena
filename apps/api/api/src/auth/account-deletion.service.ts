@@ -459,6 +459,45 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async processExpiredRetention() {
+    if (this.retentionBusy || process.env.AI_WORKER_PROCESS === 'true') return;
+    this.retentionBusy = true;
+    try {
+      const expired = await this.dataSource.query(
+        "SELECT id FROM users WHERE id <> $1 AND status = $2 AND \"accountRetentionUntil\" IS NOT NULL AND \"accountRetentionUntil\" <= now() ORDER BY \"accountRetentionUntil\" ASC LIMIT 25",
+        [GLOBAL_DELETED_USER_ID, 'deleted'],
+      ) as Array<{ id: string }>;
+      for (const item of expired) {
+        try {
+          await this.dataSource.transaction(async (manager) => {
+            const locked = await manager.query(
+              "SELECT id FROM users WHERE id = $1 AND status = $2 AND \"accountRetentionUntil\" <= now() FOR UPDATE",
+              [item.id, 'deleted'],
+            ) as Array<{ id: string }>;
+            if (!locked.length) return;
+            // Retain other players' Battle rows with a shared, non-personal identity.
+            await manager.query(
+              "UPDATE battle_matches SET \"playerOneId\" = CASE WHEN \"playerOneId\" = $1 THEN $2 ELSE \"playerOneId\" END, \"playerTwoId\" = CASE WHEN \"playerTwoId\" = $1 THEN $2 ELSE \"playerTwoId\" END, \"winnerId\" = CASE WHEN \"winnerId\" = $1 THEN NULL ELSE \"winnerId\" END, scores = COALESCE(scores, '{}'::jsonb) - $1::text, \"rankChanges\" = COALESCE(\"rankChanges\", '{}'::jsonb) - $1::text, \"questionResults\" = CASE WHEN \"playerOneId\" = $1 OR \"playerTwoId\" = $1 THEN '[]'::jsonb ELSE \"questionResults\" END WHERE \"playerOneId\" = $1 OR \"playerTwoId\" = $1 OR \"winnerId\" = $1",
+              [item.id, GLOBAL_DELETED_USER_ID],
+            );
+            await manager.query("DELETE FROM subscription_payments WHERE \"userId\" = $1", [item.id]);
+            await manager.query("DELETE FROM zc_transactions WHERE \"userId\" = $1", [item.id]);
+            await manager.query("DELETE FROM zc_store_items WHERE \"userId\" = $1", [item.id]);
+            await manager.query("DELETE FROM user_subscriptions WHERE \"userId\" = $1", [item.id]);
+            // FK constraints are the final safety check; any missed dependency rolls back.
+            await manager.query("DELETE FROM users WHERE id = $1", [item.id]);
+          });
+        } catch {
+          this.logger.warn('Muddati tugagan akkaunt audit yozuvlarini tozalash keyingi davrga qoldirildi.');
+        }
+      }
+    } catch {
+      this.logger.warn('Akkaunt audit ma’lumotlari saqlash muddatini tekshirib bo‘lmadi.');
+    } finally {
+      this.retentionBusy = false;
+    }
+  }
+
   private async processPendingMediaCleanup() {
     if (this.cleanupBusy) return;
     this.cleanupBusy = true;
