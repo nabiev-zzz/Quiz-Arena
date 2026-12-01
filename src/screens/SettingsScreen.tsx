@@ -189,7 +189,7 @@ export default function SettingsScreen({
   const requestAccountDeletion = () => {
     Alert.alert(
       'Akkauntni butunlay o‘chirish',
-      'Bu amal qaytarilmaydi. Profil, postlar, izohlar, shaxsiy xabarlar, AI suhbatlar, o‘quv natijalari va akkauntga tegishli media fayllar o‘chiriladi. Qonuniy moliyaviy/audit yozuvlari anonim holatda saqlanishi mumkin. Avtomatik yangilanadigan Google Play obunasi bo‘lsa, avval uni Play Store’da bekor qiling — akkauntni o‘chirish tashqi obunani bekor qilmaydi.',
+      'Bu amal qaytarilmaydi. Profil, postlar, izohlar, shaxsiy xabarlar, AI suhbatlar, o‘quv natijalari va akkauntga tegishli media fayllar o‘chiriladi. ZC balansi, virtual buyumlar va obuna yozuvlaridan akkaunt o‘chirilgach foydalana olmaysiz; ularning minimal moliyaviy/audit qismi shaxssiz holatda saqlanishi mumkin. Avtomatik yangilanadigan Google Play obunasi bo‘lsa, avval uni Play Store’da bekor qiling — akkauntni o‘chirish tashqi obunani bekor qilmaydi.',
       [
         { text: 'Bekor qilish', style: 'cancel' },
         {
