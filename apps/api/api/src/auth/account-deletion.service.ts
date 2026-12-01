@@ -47,6 +47,28 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     if (user.role !== 'user') throw new ForbiddenException('Administrator akkauntini ilova orqali o‘chirib bo‘lmaydi. Yordam xizmatiga murojaat qiling.');
   }
 
+  private async assertBillingAllowsDeletion(userId: string) {
+    const [renewals, payments] = await Promise.all([
+      this.dataSource.query(
+        `SELECT COUNT(*)::int AS count FROM user_subscriptions
+         WHERE "userId" = $1 AND status = 'active' AND "autoRenew" = true
+           AND ("expiresAt" IS NULL OR "expiresAt" > now())`,
+        [userId],
+      ) as Promise<Array<{ count: number }>>,
+      this.dataSource.query(
+        `SELECT COUNT(*)::int AS count FROM subscription_payments
+         WHERE "userId" = $1 AND status = 'pending'`,
+        [userId],
+      ) as Promise<Array<{ count: number }>>,
+    ]);
+    if (Number(renewals[0]?.count ?? 0) > 0) {
+      throw new ConflictException('Akkauntni o‘chirishdan oldin avtomatik yangilanadigan obunani Google Play yoki tegishli to‘lov xizmatida bekor qiling. Akkauntni o‘chirish tashqi obunani bekor qilmaydi.');
+    }
+    if (Number(payments[0]?.count ?? 0) > 0) {
+      throw new ConflictException('Hisobingizda yakunlanmagan to‘lov bor. To‘lov yakunlangach yoki bekor qilingach qayta urinib ko‘ring.');
+    }
+  }
+
   private maskEmail(value: string) {
     const [name, domain] = value.split('@');
     return `${name.slice(0, 1)}***@${domain}`;
@@ -59,6 +81,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
   async requestCode(userId: string) {
     const user = await this.users.findOne({ where: { id: userId } });
     this.assertDeletableUser(user as User);
+    await this.assertBillingAllowsDeletion(userId);
 
     if (user!.email && user!.emailVerifiedAt) {
       await this.emailAuth.issueAccountDeletionCode(user!.email);
@@ -86,6 +109,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
   async confirmAndDelete(userId: string, code: string) {
     const user = await this.users.findOne({ where: { id: userId } });
     this.assertDeletableUser(user as User);
+    await this.assertBillingAllowsDeletion(userId);
 
     if (user!.email && user!.emailVerifiedAt) {
       const verifiedEmail = await this.emailAuth.verifyAccountDeletionCode(user!.email, code);
@@ -171,6 +195,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
 
       // Direct-message content and attachments involving this account are erased.
       await manager.query('DELETE FROM direct_messages WHERE "senderId" = $1 OR "recipientId" = $1', [userId]);
+      await manager.query('DELETE FROM direct_conversations WHERE "participantOneId" = $1 OR "participantTwoId" = $1', [userId]);
 
       // Group content owned by the account is removed; other groups remain intact.
       await manager.query(`
@@ -194,6 +219,10 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       `, [userId]);
       await manager.query('DELETE FROM community_groups WHERE owner_id = $1', [userId]);
 
+      await manager.query(`
+        UPDATE community_questions SET best_answer_id = NULL
+        WHERE best_answer_id IN (SELECT id FROM community_answers WHERE author_id = $1)
+      `, [userId]);
       await manager.query(`
         DELETE FROM community_answers
         WHERE author_id = $1 OR question_id IN (SELECT id FROM community_questions WHERE author_id = $1)
