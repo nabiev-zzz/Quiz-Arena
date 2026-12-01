@@ -31,10 +31,10 @@ jobs:
 
       - name: Generate Android and app icons from SVG sources
         run: |
-          npx --yes sharp-cli -i assets/zukkolab-icon.svg -o assets/icon.png resize 512 512
-          npx --yes sharp-cli -i assets/zukkolab-foreground.svg -o assets/android-icon-foreground.png resize 512 512
-          npx --yes sharp-cli -i assets/zukkolab-background.svg -o assets/android-icon-background.png resize 512 512
-          npx --yes sharp-cli -i assets/zukkolab-monochrome.svg -o assets/android-icon-monochrome.png resize 512 512
+          npx --yes sharp-cli -i assets/zukkolab-icon.svg -o assets/icon.png -f png resize 512 512
+          npx --yes sharp-cli -i assets/zukkolab-foreground.svg -o assets/android-icon-foreground.png -f png resize 512 512
+          npx --yes sharp-cli -i assets/zukkolab-background.svg -o assets/android-icon-background.png -f png resize 512 512
+          npx --yes sharp-cli -i assets/zukkolab-monochrome.svg -o assets/android-icon-monochrome.png -f png resize 512 512
 
       - name: Validate Expo app configuration
         id: app
