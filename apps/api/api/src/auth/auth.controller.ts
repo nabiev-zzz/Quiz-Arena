@@ -16,6 +16,7 @@ import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { AccountDeletionService } from './account-deletion.service';
 import { AccountDeletionCodeDto } from './dto/account-deletion-code.dto';
+import { AccountDeletionWebConfirmDto, AccountDeletionWebRequestDto } from './dto/account-deletion-web.dto';
 import { TelegramBotVerifyDto } from './dto/telegram-bot-verify.dto';
 import { TelegramBotService } from './telegram-bot.service';
 import { EmailAuthService } from './email-auth.service';
@@ -194,6 +195,16 @@ export class AuthController {
   @Post('google')
   loginWithGoogle(@Body() dto: GoogleAuthDto) {
     return this.authService.loginWithGoogle(dto.idToken);
+  }
+
+  @Post('account-deletion/web-code')
+  requestAccountDeletionWebCode(@Body() dto: AccountDeletionWebRequestDto) {
+    return this.accountDeletion.requestCodeForContact(dto.identifier);
+  }
+
+  @Delete('account-deletion/web')
+  deleteAccountFromWeb(@Body() dto: AccountDeletionWebConfirmDto) {
+    return this.accountDeletion.confirmAndDeleteForContact(dto.identifier, dto.code);
   }
 
   @UseGuards(JwtAuthGuard)
