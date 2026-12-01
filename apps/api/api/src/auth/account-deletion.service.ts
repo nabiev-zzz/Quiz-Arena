@@ -282,7 +282,6 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       await manager.query('DELETE FROM user_follows WHERE "followerId" = $1 OR "followedId" = $1', [userId]);
       await manager.query('DELETE FROM user_notifications WHERE "userId" = $1', [userId]);
       await manager.query('DELETE FROM push_devices WHERE "userId" = $1', [userId]);
-      await manager.query('DELETE FROM zc_store_items WHERE "userId" = $1', [userId]);
       await manager.query('DELETE FROM daily_task_progress WHERE "userId" = $1', [userId]);
       await manager.query('DELETE FROM learning_attempts WHERE "userId" = $1', [userId]);
       await manager.query('DELETE FROM learning_web_sessions WHERE "userId" = $1', [userId]);
@@ -317,7 +316,6 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
         'DELETE FROM telegram_bot_auth_sessions WHERE "telegramUserId" = $1 OR "phoneNumber" = $2',
         [user!.telegramSubject ?? '', user!.phoneNumber ?? ''],
       );
-      await manager.query('DELETE FROM user_subscriptions WHERE "userId" = $1', [userId]);
 
       // Create a fresh, non-login tombstone identity for retained audit rows.
       // The original user ID is then removed so stale JWTs and in-flight writes
@@ -331,10 +329,23 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
           "createdAt", "updatedAt"
         ) VALUES (
           $1, 'O‘chirilgan akkaunt', $2, NULL, NULL, NULL,
-          NULL, NULL, NULL, $3, 'user', 'deleted', 0, 0, 0, 1, NULL, NULL,
+          NULL, NULL, NULL, $3, 'user', 'deleted', 0, 0, $4, 1, NULL, NULL,
           NULL, NULL, NULL, NULL, $4, now()
         )
-      `, [tombstoneId, tombstoneUsername, unusablePasswordHash, user!.createdAt]);
+      `, [tombstoneId, tombstoneUsername, unusablePasswordHash, user!.zcBalance ?? 0, user!.createdAt]);
+
+      // Preserve non-personal virtual wallet and subscription audit rows under
+      // the tombstone identity. Their entitlements are no longer accessible.
+      await manager.query('UPDATE zc_store_items SET "userId" = $2 WHERE "userId" = $1', [userId, tombstoneId]);
+      await manager.query(`
+        UPDATE user_subscriptions SET
+          "userId" = $2,
+          status = CASE WHEN status IN ('active', 'pending') THEN 'expired' ELSE status END,
+          "autoRenew" = false,
+          "expiresAt" = CASE WHEN "expiresAt" IS NULL OR "expiresAt" > now() THEN now() ELSE "expiresAt" END,
+          "updatedAt" = now()
+        WHERE "userId" = $1
+      `, [userId, tombstoneId]);
 
       // Preserve only the minimum pseudonymous audit links.
       await manager.query('UPDATE subscription_payments SET "userId" = $2 WHERE "userId" = $1', [userId, tombstoneId]);
