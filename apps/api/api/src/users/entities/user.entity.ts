@@ -48,7 +48,7 @@ export class User {
   role: 'user' | 'admin';
 
   @Column({ type: 'varchar', length: 20, default: 'active' })
-  status: 'active' | 'blocked';
+  status: 'active' | 'blocked' | 'deleted';
 
   @Column({ type: 'integer', default: 0 })
   xp: number;
