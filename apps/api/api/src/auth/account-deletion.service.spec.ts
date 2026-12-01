@@ -44,7 +44,7 @@ describe('AccountDeletionService', () => {
       issueAccountDeletionCode: jest.fn().mockResolvedValue(undefined),
       verifyAccountDeletionCode: jest.fn().mockResolvedValue('person@example.com'),
     };
-    otp = { issue: jest.fn().mockResolvedValue(undefined), verify: jest.fn().mockResolvedValue('998901234567') };
+    otp = { issue: jest.fn().mockResolvedValue(undefined), verify: jest.fn().mockResolvedValue('+998901234567') };
     storage = { delete: jest.fn().mockResolvedValue({ deleted: true }), deleteUserMediaPrefix: jest.fn().mockResolvedValue(undefined) };
     service = new AccountDeletionService(users, dataSource, emailAuth, otp, storage);
   });
@@ -57,6 +57,28 @@ describe('AccountDeletionService', () => {
     });
     expect(emailAuth.issueAccountDeletionCode).toHaveBeenCalledWith('person@example.com');
     expect(otp.issue).not.toHaveBeenCalled();
+  });
+
+  it('supports the external web request without revealing whether an account exists', async () => {
+    const response = await service.requestCodeForContact('PERSON@example.com');
+    expect(response.accepted).toBe(true);
+    expect(emailAuth.issueAccountDeletionCode).toHaveBeenCalledWith('person@example.com');
+
+    users.findOne.mockResolvedValue(null);
+    const missing = await service.requestCodeForContact('missing@example.com');
+    expect(missing).toEqual(response);
+  });
+
+  it('sends and verifies a web deletion code through the exact verified phone supplied', async () => {
+    const phoneUser = { ...user, emailVerifiedAt: new Date(), phoneNumber: '+998901234567', phoneVerifiedAt: new Date() };
+    users.findOne.mockResolvedValue(phoneUser);
+    await service.requestCodeForContact('90 123 45 67');
+    expect(otp.issue).toHaveBeenCalledWith('+998901234567', 'account_deletion');
+
+    const result = await service.confirmAndDeleteForContact('90 123 45 67', '123456');
+    expect(result.deleted).toBe(true);
+    expect(otp.verify).toHaveBeenCalledWith('+998901234567', 'account_deletion', '123456');
+    expect(emailAuth.verifyAccountDeletionCode).not.toHaveBeenCalled();
   });
 
   it('refuses deletion when the account has no verified email or phone', async () => {
