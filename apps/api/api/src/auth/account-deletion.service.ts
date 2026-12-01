@@ -17,12 +17,15 @@ import { AuthOtpService } from './auth-otp.service';
 import { EmailAuthService } from './email-auth.service';
 
 type DeletionChannel = 'email' | 'phone';
+const GLOBAL_DELETED_USER_ID = '00000000-0000-4000-8000-000000000001';
 
 @Injectable()
 export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AccountDeletionService.name);
   private cleanupTimer: ReturnType<typeof setInterval> | undefined;
+  private retentionTimer: ReturnType<typeof setInterval> | undefined;
   private cleanupBusy = false;
+  private retentionBusy = false;
 
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
@@ -36,11 +39,15 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     if (process.env.AI_WORKER_PROCESS === 'true') return;
     this.cleanupTimer = setInterval(() => void this.processPendingMediaCleanup(), 60_000);
     this.cleanupTimer.unref?.();
+    this.retentionTimer = setInterval(() => void this.processExpiredRetention(), 6 * 60 * 60 * 1000);
+    this.retentionTimer.unref?.();
     void this.processPendingMediaCleanup();
+    void this.processExpiredRetention();
   }
 
   onModuleDestroy() {
     if (this.cleanupTimer) clearInterval(this.cleanupTimer);
+    if (this.retentionTimer) clearInterval(this.retentionTimer);
   }
 
   private assertDeletableUser(user: User) {
@@ -152,9 +159,9 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       );
 
       const locked = await manager.query(
-        'SELECT id, status, role FROM users WHERE id = $1 FOR UPDATE',
+        'SELECT id, status, role, "zcBalance" FROM users WHERE id = $1 FOR UPDATE',
         [userId],
-      ) as Array<{ id: string; status: string; role: string }>;
+      ) as Array<{ id: string; status: string; role: string; zcBalance: number | string }>;
       if (!locked.length || locked[0].status !== 'active') {
         throw new UnauthorizedException('Akkaunt avval o‘chirilgan yoki faol emas.');
       }
