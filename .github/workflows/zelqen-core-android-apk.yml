@@ -1,5 +1,5 @@
-name: ZukkoLab Android APK
-# Build the release APK with the current launcher icon and publish a draft GitHub Release.
+name: ZukkoLab Android APK and AAB
+# Build upload-key-signed APK and Android App Bundle for GitHub Releases / Google Play.
 
 on:
   workflow_dispatch:
@@ -18,16 +18,16 @@ permissions:
   contents: write
 
 concurrency:
-  group: zelqen-core-apk-${{ github.ref }}
+  group: zukkolab-android-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-android-apk:
-    name: Build Android APK and prepare GitHub Release
+  build-android:
+    name: Build and sign ZukkoLab APK and AAB
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
-      - name: Checkout main
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -56,11 +56,78 @@ jobs:
       - name: Generate Android native project
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Build release APK
+      - name: Restore upload keystore from GitHub Secrets
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
+            echo "::error::Missing GitHub Secret: ANDROID_UPLOAD_KEYSTORE_BASE64"
+            exit 1
+          fi
+          mkdir -p android/app
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          test -s android/app/upload-keystore.jks
+          chmod 600 android/app/upload-keystore.jks
+
+      - name: Configure Gradle release signing
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle_file = Path("android/app/build.gradle")
+          if not gradle_file.is_file():
+              raise SystemExit("Expected Expo-generated android/app/build.gradle was not found.")
+
+          content = gradle_file.read_text(encoding="utf-8")
+          marker = "signingConfigs {"
+          if content.count(marker) != 1:
+              raise SystemExit("Could not safely identify the signingConfigs block; refusing to modify Gradle file.")
+
+          upload_config = """signingConfigs {
+                  releaseUpload {
+                      storeFile file(System.getenv("ANDROID_UPLOAD_KEYSTORE_PATH"))
+                      storePassword System.getenv("ANDROID_UPLOAD_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_UPLOAD_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")
+                  }"""
+
+          content = content.replace(marker, upload_config, 1)
+
+          signing_line = "signingConfig signingConfigs.debug"
+          if signing_line not in content:
+              raise SystemExit("Could not find Expo's default release signing line; refusing to build an incorrectly signed release.")
+
+          # The final occurrence is the release build type; keep debug signing unchanged.
+          position = content.rfind(signing_line)
+          content = content[:position] + "signingConfig signingConfigs.releaseUpload" + content[position + len(signing_line):]
+
+          gradle_file.write_text(content, encoding="utf-8")
+          print("Configured release build to use the private upload keystore.")
+          PY
+
+      - name: Build signed APK and AAB
+        working-directory: android
+        env:
+          ANDROID_UPLOAD_KEYSTORE_PATH: ${{ github.workspace }}/android/app/upload-keystore.jks
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_UPLOAD_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_UPLOAD_KEY_ALIAS" ] || [ -z "$ANDROID_UPLOAD_KEY_PASSWORD" ]; then
+            echo "::error::One or more Android upload signing GitHub Secrets are missing."
+            exit 1
+          fi
+          chmod +x ./gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - name: Verify APK and AAB signatures
         working-directory: android
         run: |
-          chmod +x ./gradlew
-          ./gradlew assembleRelease --no-daemon
+          BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab
+          echo "APK and AAB signature verification completed."
 
       - name: Read app version
         id: app
@@ -71,9 +138,10 @@ jobs:
         run: |
           mkdir -p release-assets
           cp android/app/build/outputs/apk/release/app-release.apk "release-assets/ZukkoLab-v${{ steps.app.outputs.version }}-android.apk"
-          sha256sum release-assets/*.apk > release-assets/SHA256SUMS.txt
+          cp android/app/build/outputs/bundle/release/app-release.aab "release-assets/ZukkoLab-v${{ steps.app.outputs.version }}-android.aab"
+          sha256sum release-assets/*.apk release-assets/*.aab > release-assets/SHA256SUMS.txt
 
-      - name: Upload APK build artifact
+      - name: Upload Android build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ZukkoLab-v${{ steps.app.outputs.version }}-(${{ steps.app.outputs.version_code }})-${{ github.run_number }}
@@ -96,9 +164,13 @@ jobs:
             - **Android version code:** ${{ steps.app.outputs.version_code }}
             - **Package:** uz.zukkolab.app
 
-            The APK is built with the ZukkoLab launcher icon and attached below.
-            This release is a draft for final installation testing before publishing.
+            - **APK:** signed with the ZukkoLab upload key for direct installation/testing.
+            - **AAB:** signed with the ZukkoLab upload key for Google Play Console.
+            - **SHA-256:** checksums for both release files are included.
+
+            This release is prepared as a draft for final installation and Play Console testing.
           files: |
             release-assets/*.apk
+            release-assets/*.aab
             release-assets/SHA256SUMS.txt
           fail_on_unmatched_files: true
