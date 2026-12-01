@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Headers,
   Get,
   Patch,
@@ -13,6 +14,8 @@ import {
 import type { Response } from 'express';
 
 import { AuthService } from './auth.service';
+import { AccountDeletionService } from './account-deletion.service';
+import { AccountDeletionCodeDto } from './dto/account-deletion-code.dto';
 import { TelegramBotVerifyDto } from './dto/telegram-bot-verify.dto';
 import { TelegramBotService } from './telegram-bot.service';
 import { EmailAuthService } from './email-auth.service';
@@ -40,6 +43,7 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly emailAuthService: EmailAuthService,
     private readonly telegramBotService: TelegramBotService,
+    private readonly accountDeletion: AccountDeletionService,
   ) {}
 
   @Post('register')
@@ -190,6 +194,18 @@ export class AuthController {
   @Post('google')
   loginWithGoogle(@Body() dto: GoogleAuthDto) {
     return this.authService.loginWithGoogle(dto.idToken);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('account-deletion/code')
+  requestAccountDeletionCode(@Request() request: AuthenticatedRequest) {
+    return this.accountDeletion.requestCode(request.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete('account')
+  deleteAccount(@Request() request: AuthenticatedRequest, @Body() dto: AccountDeletionCodeDto) {
+    return this.accountDeletion.confirmAndDelete(request.user.id, dto.code);
   }
 
   @UseGuards(JwtAuthGuard)
