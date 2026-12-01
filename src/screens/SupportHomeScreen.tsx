@@ -17,8 +17,8 @@ export default function SupportHomeScreen({ onBack, onOpenChat }: SupportHomeScr
   const openEmail = () => {
     const subject = encodeURIComponent('ZukkoLab — Qo‘llab-quvvatlash');
     const body = encodeURIComponent('Salom, ZukkoLab jamoasi!\n\nMurojaatim:\n');
-    const mailto = `mailto:zelqencoresupport@gmail.com?subject=${subject}&body=${body}`;
-    const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=zelqencoresupport%40gmail.com&su=${subject}&body=${body}`;
+    const mailto = `mailto:nabijonovfaxriyor007@gmail.com?subject=${subject}&body=${body}`;
+    const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=nabijonovfaxriyor007%40gmail.com&su=${subject}&body=${body}`;
     void Linking.openURL(Platform.OS === 'web' ? gmail : mailto).catch(() => undefined);
   };
 
@@ -68,7 +68,7 @@ export default function SupportHomeScreen({ onBack, onOpenChat }: SupportHomeScr
           <View style={styles.emailIcon}><Ionicons name="mail-outline" size={22} color="#FFFFFF" /></View>
           <View style={{ flex: 1 }}>
             <LocalizedText style={styles.emailTitle}>Qo‘llab-quvvatlash</LocalizedText>
-            <LocalizedText style={styles.emailAddress}>zelqencoresupport@gmail.com</LocalizedText>
+            <LocalizedText style={styles.emailAddress}>nabijonovfaxriyor007@gmail.com</LocalizedText>
           </View>
           <Ionicons name="open-outline" size={19} color={colors.textMuted} />
         </Pressable>
