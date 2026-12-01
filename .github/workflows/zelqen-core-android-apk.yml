@@ -121,24 +121,24 @@ jobs:
                           return opening_brace, index
               raise SystemExit("Could not safely parse Gradle block braces.")
 
-          build_types = re.search(r"\\bbuildTypes\\s*\\{", content)
+          build_types = re.search(r"\bbuildTypes\s*\{", content)
           if not build_types:
               raise SystemExit("Could not find the Gradle buildTypes block.")
           bt_open = content.find("{", build_types.start())
           _, bt_close = block_bounds(content, bt_open)
 
-          release_match = re.search(r"\\brelease\\s*\\{", content[bt_open:bt_close])
+          release_match = re.search(r"\brelease\s*\{", content[bt_open:bt_close])
           if not release_match:
               raise SystemExit("Could not find the release build type inside buildTypes.")
           release_open = bt_open + release_match.end() - 1
           _, release_close = block_bounds(content, release_open)
           release_body = content[release_open + 1:release_close]
 
-          signing_assignment = re.compile(r"(?m)^([ \\t]*)signingConfig\\s+[^\\n]+")
+          signing_assignment = re.compile(r"(?m)^([ \t]*)signingConfig\s+[^\n]+")
           if signing_assignment.search(release_body):
-              release_body = signing_assignment.sub(r"\\1signingConfig signingConfigs.releaseUpload", release_body, count=1)
+              release_body = signing_assignment.sub(r"\1signingConfig signingConfigs.releaseUpload", release_body, count=1)
           else:
-              release_body = "\\n            signingConfig signingConfigs.releaseUpload" + release_body
+              release_body = "\n            signingConfig signingConfigs.releaseUpload" + release_body
 
           content = content[:release_open + 1] + release_body + content[release_close:]
           gradle_file.write_text(content, encoding="utf-8")
