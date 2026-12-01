@@ -106,7 +106,7 @@ jobs:
                   if quote:
                       if escaped:
                           escaped = False
-                      elif char == "\\\\":
+                      elif char == "\\":
                           escaped = True
                       elif char == quote:
                           quote = None
@@ -143,7 +143,6 @@ jobs:
           content = content[:release_open + 1] + release_body + content[release_close:]
           gradle_file.write_text(content, encoding="utf-8")
           print("Configured release build to use the private upload keystore.")
-          PY
           PY
 
       - name: Build signed APK and AAB
