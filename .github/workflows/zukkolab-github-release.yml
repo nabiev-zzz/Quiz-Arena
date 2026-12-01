@@ -1,0 +1,128 @@
+name: ZukkoLab GitHub APK Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zukkolab-github-apk-release
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build signed APK and prepare GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Expo app configuration
+        id: app
+        run: |
+          npx expo config --type public
+          node <<'NODE'
+          const fs = require('node:fs');
+          const app = require('./app.json').expo;
+          if (!app?.version || !app?.android?.versionCode || !app?.android?.package) {
+            throw new Error('app.json must define version, android.versionCode and android.package');
+          }
+          const output = [
+            `version=${app.version}`,
+            `version_code=${app.android.versionCode}`,
+            `package=${app.android.package}`,
+            `tag=v${app.version}`,
+            `app_name=${app.name}`,
+          ].join('\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, output + '\n');
+          console.log(output);
+          NODE
+
+      - name: Verify Expo access token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Missing EXPO_TOKEN. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Build Android APK with EAS
+        id: eas
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli@latest build --platform android --profile github-release --non-interactive --wait --json > eas-build.json
+          node <<'NODE'
+          const fs = require('node:fs');
+          const raw = JSON.parse(fs.readFileSync('eas-build.json', 'utf8'));
+          const build = Array.isArray(raw) ? raw[raw.length - 1] : raw;
+          const id = build?.id || build?.build?.id;
+          if (!id) {
+            console.error(JSON.stringify(raw, null, 2));
+            throw new Error('EAS did not return a build ID.');
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `build_id=${id}\n`);
+          console.log(`EAS build completed: ${id}`);
+          NODE
+
+      - name: Download APK from EAS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli@latest build:download --build-id "${{ steps.eas.outputs.build_id }}" --non-interactive
+          APK_PATH="$(find . -type f -name '*.apk' -not -path './node_modules/*' -not -path './.git/*' -print -quit)"
+          if [ -z "$APK_PATH" ]; then
+            echo "::error::EAS build completed but no APK file was downloaded."
+            exit 1
+          fi
+          mkdir -p release-assets
+          cp "$APK_PATH" "release-assets/ZukkoLab-v${{ steps.app.outputs.version }}-android.apk"
+          sha256sum "release-assets/ZukkoLab-v${{ steps.app.outputs.version }}-android.apk" > release-assets/SHA256SUMS.txt
+
+      - name: Prepare draft GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.app.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ZukkoLab v${{ steps.app.outputs.version }}
+          draft: true
+          generate_release_notes: true
+          body: |
+            ## ZukkoLab Android
+
+            - **Version:** ${{ steps.app.outputs.version }}
+            - **Android version code:** ${{ steps.app.outputs.version_code }}
+            - **Package:** ${{ steps.app.outputs.package }}
+
+            APK is built and signed through the linked Expo EAS project.
+            Review and test the APK before publishing this draft release.
+          files: |
+            release-assets/ZukkoLab-v${{ steps.app.outputs.version }}-android.apk
+            release-assets/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+
+      - name: Build summary
+        if: always()
+        run: |
+          {
+            echo "## ZukkoLab GitHub APK release"
+            echo ""
+            echo "- App: ${{ steps.app.outputs.app_name }}"
+            echo "- Version: ${{ steps.app.outputs.version }}"
+            echo "- Android version code: ${{ steps.app.outputs.version_code }}"
+            echo "- EAS build: ${{ steps.eas.outputs.build_id }}"
+            echo "- Release is created as a **draft** for manual testing and publishing."
+          } >> "$GITHUB_STEP_SUMMARY"
