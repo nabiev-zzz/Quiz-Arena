@@ -1,4 +1,4 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { AccountDeletionService } from './account-deletion.service';
 
@@ -87,7 +87,7 @@ describe('AccountDeletionService', () => {
     expect(emailAuth.issueAccountDeletionCode).not.toHaveBeenCalled();
   });
 
-  it('verifies the one-time code, clears account content, and anonymizes the account record', async () => {
+  it('verifies the one-time code, clears personal content, and pseudonymizes retained audit records', async () => {
     const result = await service.confirmAndDelete('user-1', '123456');
 
     expect(result.deleted).toBe(true);
@@ -104,6 +104,15 @@ describe('AccountDeletionService', () => {
     expect(sql).toContain('UPDATE user_subscriptions SET');
     expect(sql).toContain('DELETE FROM users WHERE id = $1');
     expect(sql).toContain('account_deletion_media_cleanup');
+  });
+
+  it('blocks code issuance while an external auto-renewing subscription is active', async () => {
+    dataSource.query.mockImplementation(async (sql: string) =>
+      sql.includes('user_subscriptions') ? [{ count: 1 }] : [{ count: 0 }],
+    );
+    await expect(service.requestCode('user-1')).rejects.toBeInstanceOf(ConflictException);
+    expect(emailAuth.issueAccountDeletionCode).not.toHaveBeenCalled();
+    expect(otp.issue).not.toHaveBeenCalled();
   });
 
   it('rejects an already deleted account before sending a code', async () => {
