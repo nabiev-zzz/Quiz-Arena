@@ -80,6 +80,12 @@ export class User {
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  accountDeletedAt: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  accountRetentionUntil: Date | null;
+
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }
