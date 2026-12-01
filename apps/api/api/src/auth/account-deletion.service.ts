@@ -417,10 +417,14 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       );
     }
     // Also remove unattached uploads that never made it into a content row.
-    await manager.query(
-      'INSERT INTO account_deletion_media_cleanup ("mediaKey", "isPrefix") VALUES ($1, true) ON CONFLICT ("mediaKey") DO UPDATE SET "isPrefix" = true',
-      ['community/' + userId + '/'],
-    );
+    // If storage is currently unconfigured and no referenced files exist, do not
+    // create a permanent retry job for a bucket this deployment does not use.
+    if (this.storage.isConfigured() || keys.size > 0) {
+      await manager.query(
+        'INSERT INTO account_deletion_media_cleanup ("mediaKey", "isPrefix") VALUES ($1, true) ON CONFLICT ("mediaKey") DO UPDATE SET "isPrefix" = true',
+        ['community/' + userId + '/'],
+      );
+    }
   }
 
   private async processPendingMediaCleanup() {
