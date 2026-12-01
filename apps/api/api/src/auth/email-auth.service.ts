@@ -30,17 +30,21 @@ export class EmailAuthService {
     return createHash('sha256').update(code).digest('hex');
   }
 
-  private async sendEmail(to: string, subject: string, code: string, purpose: 'verify_email' | 'password_reset') {
+  private async sendEmail(to: string, subject: string, code: string, purpose: 'verify_email' | 'password_reset' | 'account_deletion') {
     const apiKey = this.config.get<string>('RESEND_API_KEY');
     const from = this.config.get<string>('EMAIL_FROM');
     if (!apiKey || !from) {
       throw new ServiceUnavailableException('Email xizmati hali sozlanmagan');
     }
 
-    const heading = purpose === 'verify_email' ? 'Email manzilingizni tasdiqlang' : 'ZukkoLab parolini tiklash';
+    const heading = purpose === 'verify_email'
+      ? 'Email manzilingizni tasdiqlang'
+      : purpose === 'account_deletion' ? 'ZukkoLab akkauntini o‘chirish' : 'ZukkoLab parolini tiklash';
     const explanation = purpose === 'verify_email'
       ? 'Ro‘yxatdan o‘tishni yakunlash uchun quyidagi kodni ilovaga kiriting.'
-      : 'Parolingizni yangilash uchun quyidagi kodni ilovaga kiriting.';
+      : purpose === 'account_deletion'
+        ? 'Akkauntingizni butunlay o‘chirishni tasdiqlash uchun ushbu kodni ilovaga kiriting. Agar so‘rovni siz yubormagan bo‘lsangiz, kodni hech kimga bermang.'
+        : 'Parolingizni yangilash uchun quyidagi kodni ilovaga kiriting.';
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -61,7 +65,7 @@ export class EmailAuthService {
     }
   }
 
-  private async issueCode(email: string, purpose: 'verify_email' | 'password_reset') {
+  private async issueCode(email: string, purpose: 'verify_email' | 'password_reset' | 'account_deletion') {
     const now = new Date();
     const recent = await this.codes.find({
       where: { email, purpose, createdAt: MoreThan(new Date(now.getTime() - 60 * 60 * 1000)) },
@@ -77,7 +81,7 @@ export class EmailAuthService {
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     await this.sendEmail(
       email,
-      purpose === 'verify_email' ? 'ZukkoLab — email tasdiqlash kodi' : 'ZukkoLab — parolni tiklash kodi',
+      purpose === 'verify_email' ? 'ZukkoLab — email tasdiqlash kodi' : purpose === 'account_deletion' ? 'ZukkoLab — akkauntni o‘chirish kodi' : 'ZukkoLab — parolni tiklash kodi',
       code,
       purpose,
     );
@@ -91,7 +95,7 @@ export class EmailAuthService {
     }));
   }
 
-  private async consumeCode(emailInput: string, purpose: 'verify_email' | 'password_reset', code: string) {
+  private async consumeCode(emailInput: string, purpose: 'verify_email' | 'password_reset' | 'account_deletion', code: string) {
     const email = emailInput.trim().toLowerCase();
     const record = await this.codes.createQueryBuilder('item')
       .addSelect('item.codeHash')
@@ -123,6 +127,14 @@ export class EmailAuthService {
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
     return email;
+  }
+
+  async issueAccountDeletionCode(email: string) {
+    await this.issueCode(email.trim().toLowerCase(), 'account_deletion');
+  }
+
+  async verifyAccountDeletionCode(email: string, code: string) {
+    return this.consumeCode(email, 'account_deletion', code);
   }
 
   private async createSession(user: User) {
