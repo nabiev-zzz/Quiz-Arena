@@ -179,9 +179,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
-    await removePushDevice();
-    await removeToken();
-    setUser(null);
+    try {
+      await removePushDevice();
+    } catch {
+      // Local sign-out and account deletion must not depend on push cleanup.
+    } finally {
+      try {
+        await removeToken();
+      } finally {
+        setUser(null);
+      }
+    }
   };
 
   return (
