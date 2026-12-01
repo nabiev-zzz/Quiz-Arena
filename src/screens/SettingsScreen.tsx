@@ -223,15 +223,21 @@ export default function SettingsScreen({
     }
     setDeletionBusy(true);
     setDeletionError('');
+    let deletionCompleted = false;
     try {
       const result = await deleteAccountPermanently(deletionCode);
+      deletionCompleted = true;
       setDeletionModalVisible(false);
-      await logout();
+      try {
+        await logout();
+      } catch {
+        // Server-side deletion is final; local cleanup must not report it as failed.
+      }
       showLocalizedAlert('Akkaunt o‘chirildi', result.message);
     } catch (error) {
       setDeletionError(error instanceof Error ? error.message : 'Akkauntni o‘chirib bo‘lmadi. Qayta urinib ko‘ring.');
     } finally {
-      setDeletionBusy(false);
+      if (!deletionCompleted) setDeletionBusy(false);
     }
   };
 
