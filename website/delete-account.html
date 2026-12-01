@@ -6,12 +6,25 @@
 <meta name="robots" content="index,follow"><meta name="theme-color" content="#0b0b12">
 <title>ZukkoLab — Akkauntni o‘chirish</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#0b0b12;color:#f4f4f7}*{box-sizing:border-box}body{margin:0;line-height:1.7;background:radial-gradient(ellipse at 80% 0%,#17253a 0,transparent 38%),#0b0b12}.wrap{width:min(820px,calc(100% - 36px));margin:0 auto;padding:42px 0 72px}.top{display:flex;justify-content:space-between;margin-bottom:34px}.brand{font-weight:850;letter-spacing:.08em;color:#fff;text-decoration:none}.top a,.panel a{color:#8db8ff}.panel{border:1px solid #272b38;background:#12141e;border-radius:24px;padding:clamp(22px,5vw,48px)}h1{font-size:clamp(30px,6vw,46px);line-height:1.12;margin:0 0 14px}h2{font-size:20px;margin:28px 0 8px}p,li{color:#c7cbd6}ol{padding-left:22px}.muted{color:#969dad;font-size:14px}.action{display:inline-flex;margin-top:16px;padding:13px 18px;border-radius:13px;background:#8bb7ff;color:#08111e!important;text-decoration:none;font-weight:800}.note{padding:15px 17px;border:1px solid #3a4051;border-radius:14px;background:#191d29;color:#cbd3e2;margin-top:22px}
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#0b0b12;color:#f4f4f7}*{box-sizing:border-box}body{margin:0;line-height:1.7;background:radial-gradient(ellipse at 80% 0%,#17253a 0,transparent 38%),#0b0b12}.wrap{width:min(820px,calc(100% - 36px));margin:0 auto;padding:42px 0 72px}.top{display:flex;justify-content:space-between;margin-bottom:34px}.brand{font-weight:850;letter-spacing:.08em;color:#fff;text-decoration:none}.top a,.panel a{color:#8db8ff}.panel{border:1px solid #272b38;background:#12141e;border-radius:24px;padding:clamp(22px,5vw,48px)}h1{font-size:clamp(30px,6vw,46px);line-height:1.12;margin:0 0 14px}h2{font-size:20px;margin:28px 0 8px}p,li{color:#c7cbd6}ol{padding-left:22px}.muted{color:#969dad;font-size:14px}.action{display:inline-flex;margin-top:16px;padding:13px 18px;border-radius:13px;background:#8bb7ff;color:#08111e!important;text-decoration:none;font-weight:800}.note{padding:15px 17px;border:1px solid #3a4051;border-radius:14px;background:#191d29;color:#cbd3e2;margin-top:22px}.delete-form{display:grid;gap:12px;margin:18px 0 28px;padding:20px;border:1px solid #38445a;border-radius:18px;background:#171c29}.delete-form label{font-weight:750;color:#e8edf7}.delete-form input{width:100%;min-height:48px;padding:12px 14px;border:1px solid #3b4558;border-radius:11px;background:#0d111b;color:#fff;font:inherit}.delete-form button{min-height:48px;padding:12px 16px;border:0;border-radius:11px;background:#8bb7ff;color:#08111e;font:inherit;font-weight:850;cursor:pointer}.delete-form button:disabled{opacity:.55;cursor:not-allowed}.delete-status{min-height:24px;color:#cbd3e2;font-size:14px}.delete-status[data-error=true]{color:#ff9a9a}.delete-status[data-success=true]{color:#8ee0b5}
 </style></head>
 <body><main class="wrap"><nav class="top"><a class="brand" href="/">ZUKKOLAB</a><a href="/">Bosh sahifa</a></nav>
 <article class="panel">
 <h1>ZukkoLab akkauntini o‘chirish</h1>
 <p>Akkauntingizni va unga bog‘liq shaxsiy ma’lumotlarni butunlay o‘chirishni so‘rashingiz mumkin. So‘rov yuborish bepul.</p>
+<h2 id="delete-account-request">Akkauntni veb orqali o‘chirish</h2>
+<p>Ilovaga kira olmasangiz ham, quyidagi shakl orqali akkauntingizga ulangan <strong>tasdiqlangan email yoki telefon raqamini</strong> kiriting. Kod shu aloqa manziliga yuboriladi. Kodni tasdiqlash akkauntni butunlay o‘chiradi.</p>
+<form class="delete-form" id="accountDeletionForm">
+  <label for="deletionIdentifier">Tasdiqlangan email yoki telefon raqami</label>
+  <input id="deletionIdentifier" name="identifier" type="text" maxlength="255" autocomplete="username" placeholder="email@example.com yoki +998901234567" required>
+  <button id="sendDeletionCode" type="button">Tasdiqlash kodini yuborish</button>
+  <div id="deletionCodeStep" hidden>
+    <label for="deletionCode">6 xonali tasdiqlash kodi</label>
+    <input id="deletionCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000">
+    <button id="confirmDeletion" type="button">Akkauntni butunlay o‘chirish</button>
+  </div>
+  <p id="deletionStatus" class="delete-status" role="status" aria-live="polite"></p>
+</form>
 <h2>Akkauntdan chiqish — o‘chirish emas</h2>
 <p>Ilovadagi <strong>Akkauntdan chiqish (Log out)</strong> funksiyasi faqat shu qurilmadagi faol seansni yakunlaydi. Akkaunt va serverdagi ma’lumotlar o‘chirilmaydi. Ularni o‘chirish uchun quyidagi alohida so‘rovni yuborish kerak.</p>
 <h2>Ilova ichidan akkauntni o‘chirish</h2>
@@ -26,4 +39,79 @@
 <h2>Yordam</h2><p><a href="mailto:nabijonovfaxriyor007@gmail.com">nabijonovfaxriyor007@gmail.com</a></p>
 <p class="muted">Oxirgi yangilanish: 2-dekabr 2026</p>
 <h2>Ma’lumotlar operatori</h2><p>Faxriyor Nabijonov — ZukkoLab loyihasi operatori.</p>
-</article></main></body></html>
+</article></main><script>
+(() => {
+  const API_BASE_URL = 'https://humorous-imagination-production.up.railway.app';
+  const identifier = document.getElementById('deletionIdentifier');
+  const code = document.getElementById('deletionCode');
+  const sendButton = document.getElementById('sendDeletionCode');
+  const confirmButton = document.getElementById('confirmDeletion');
+  const codeStep = document.getElementById('deletionCodeStep');
+  const status = document.getElementById('deletionStatus');
+
+  function showStatus(message, kind) {
+    status.textContent = message;
+    status.dataset.error = kind === 'error' ? 'true' : 'false';
+    status.dataset.success = kind === 'success' ? 'true' : 'false';
+  }
+
+  async function readResponse(response) {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || 'So‘rovni bajarib bo‘lmadi. Keyinroq urinib ko‘ring.');
+    return data;
+  }
+
+  sendButton.addEventListener('click', async () => {
+    const value = identifier.value.trim();
+    if (!value) {
+      showStatus('Email yoki telefon raqamingizni kiriting.', 'error');
+      return;
+    }
+    sendButton.disabled = true;
+    showStatus('So‘rov yuborilmoqda…', 'normal');
+    try {
+      const response = await fetch(API_BASE_URL + '/api/auth/account-deletion/web-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: value }),
+      });
+      const data = await readResponse(response);
+      codeStep.hidden = false;
+      code.focus();
+      showStatus(data.message || 'Agar akkaunt va aloqa manzili mos kelsa, tasdiqlash kodi yuborildi. Kod kelmasa, yordam xizmatiga yozing.', 'normal');
+    } catch (error) {
+      showStatus(error instanceof Error ? error.message : 'So‘rov yuborilmadi.', 'error');
+    } finally {
+      sendButton.disabled = false;
+    }
+  });
+
+  confirmButton.addEventListener('click', async () => {
+    const value = identifier.value.trim();
+    const verificationCode = code.value.trim();
+    if (!/^[0-9]{6}$/.test(verificationCode)) {
+      showStatus('6 xonali tasdiqlash kodini kiriting.', 'error');
+      return;
+    }
+    confirmButton.disabled = true;
+    showStatus('Akkaunt o‘chirilmoqda…', 'normal');
+    try {
+      const response = await fetch(API_BASE_URL + '/api/auth/account-deletion/web', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: value, code: verificationCode }),
+      });
+      const data = await readResponse(response);
+      identifier.disabled = true;
+      code.disabled = true;
+      sendButton.disabled = true;
+      confirmButton.disabled = true;
+      showStatus(data.message || 'ZukkoLab akkauntingiz o‘chirildi.', 'success');
+    } catch (error) {
+      showStatus(error instanceof Error ? error.message : 'Akkauntni o‘chirib bo‘lmadi.', 'error');
+      confirmButton.disabled = false;
+    }
+  });
+})();
+</script>
+</body></html>
