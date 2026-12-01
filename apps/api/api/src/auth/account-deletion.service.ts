@@ -86,6 +86,53 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     return `+*** *** ** ${value.slice(-4)}`;
   }
 
+  private parseDeletionContact(identifier: string): { channel: DeletionChannel; value: string } {
+    const trimmed = identifier.trim();
+    if (trimmed.includes('@')) return { channel: 'email', value: trimmed.toLowerCase() };
+    const digits = trimmed.replace(/\\D/g, '');
+    const phone = digits.startsWith('998') ? '+' + digits : digits.length === 9 ? '+998' + digits : '+' + digits;
+    return { channel: 'phone', value: phone };
+  }
+
+  private async findUserByDeletionContact(identifier: string) {
+    const contact = this.parseDeletionContact(identifier);
+    const user = contact.channel === 'email'
+      ? await this.users.findOne({ where: { email: contact.value } })
+      : await this.users.findOne({ where: { phoneNumber: contact.value } });
+    return { contact, user };
+  }
+
+  async requestCodeForContact(identifier: string) {
+    const { contact, user } = await this.findUserByDeletionContact(identifier);
+    const generic = {
+      accepted: true,
+      message: 'Agar bu tasdiqlangan email yoki telefon raqamiga ulangan faol ZukkoLab akkaunti mavjud bo‘lsa, tasdiqlash kodi yuborildi. Kod kelmasa, yordam xizmatiga murojaat qiling.',
+    };
+    if (!user || user.status !== 'active' || user.role !== 'user') return generic;
+    try {
+      await this.assertBillingAllowsDeletion(user.id);
+      if (contact.channel === 'email' && user.email === contact.value && user.emailVerifiedAt) {
+        await this.emailAuth.issueAccountDeletionCode(user.email);
+      } else if (contact.channel === 'phone' && user.phoneNumber === contact.value && user.phoneVerifiedAt) {
+        await this.otp.issue(user.phoneNumber, 'account_deletion');
+      } else {
+        return generic;
+      }
+    } catch (error) {
+      if (error instanceof ConflictException || error instanceof ForbiddenException || error instanceof UnauthorizedException) return generic;
+      throw error;
+    }
+    return generic;
+  }
+
+  async confirmAndDeleteForContact(identifier: string, code: string) {
+    const { contact, user } = await this.findUserByDeletionContact(identifier);
+    if (!user || user.status !== 'active') {
+      throw new UnauthorizedException('Aloqa ma’lumoti yoki tasdiqlash kodi noto‘g‘ri');
+    }
+    return this.confirmAndDelete(user.id, code, contact.channel);
+  }
+
   async requestCode(userId: string) {
     const user = await this.users.findOne({ where: { id: userId } });
     this.assertDeletableUser(user as User);
@@ -114,15 +161,17 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     throw new ForbiddenException('Akkauntni o‘chirish uchun avval email yoki telefon raqamingizni tasdiqlang.');
   }
 
-  async confirmAndDelete(userId: string, code: string) {
+  async confirmAndDelete(userId: string, code: string, channel?: DeletionChannel) {
     const user = await this.users.findOne({ where: { id: userId } });
     this.assertDeletableUser(user as User);
     await this.assertBillingAllowsDeletion(userId);
 
-    if (user!.email && user!.emailVerifiedAt) {
+    if (channel === 'email' || (!channel && user!.email && user!.emailVerifiedAt)) {
+      if (!user!.email || !user!.emailVerifiedAt) throw new ForbiddenException('Tasdiqlangan email manzili kerak.');
       const verifiedEmail = await this.emailAuth.verifyAccountDeletionCode(user!.email, code);
       if (verifiedEmail !== user!.email) throw new UnauthorizedException('Tasdiqlash kodi noto‘g‘ri yoki muddati tugagan');
-    } else if (user!.phoneNumber && user!.phoneVerifiedAt) {
+    } else if (channel === 'phone' || (!channel && user!.phoneNumber && user!.phoneVerifiedAt)) {
+      if (!user!.phoneNumber || !user!.phoneVerifiedAt) throw new ForbiddenException('Tasdiqlangan telefon raqami kerak.');
       const verifiedPhone = await this.otp.verify(user!.phoneNumber, 'account_deletion', code);
       if (verifiedPhone !== user!.phoneNumber) throw new UnauthorizedException('Tasdiqlash kodi noto‘g‘ri yoki muddati tugagan');
     } else {
