@@ -248,7 +248,7 @@ export class SubscriptionPaymentsService {
 
   async verifyGooglePlayPurchase(userId: string, purchaseToken: string) {
     if (!purchaseToken || purchaseToken.length > 2048) throw new BadRequestException('Purchase token noto‘g‘ri');
-    const packageName = process.env.GOOGLE_PLAY_PACKAGE_NAME || 'uz.quizarena.app';
+    const packageName = process.env.GOOGLE_PLAY_PACKAGE_NAME || 'uz.zukkolab.app';
     const serviceAccountRaw = process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON;
     if (!serviceAccountRaw) throw new BadRequestException('Google Play server credentials are not configured');
     let account: { client_email: string; private_key: string };
