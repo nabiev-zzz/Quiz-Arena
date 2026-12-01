@@ -4,6 +4,19 @@ export class AddAccountDeletionMediaCleanup20261202090000 implements MigrationIn
   name = 'AddAccountDeletionMediaCleanup20261202090000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS "accountDeletedAt" timestamptz NULL');
+    await queryRunner.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS "accountRetentionUntil" timestamptz NULL');
+    await queryRunner.query(`
+      INSERT INTO users (
+        id, "displayName", username, "passwordHash", role, status,
+        xp, "rankPoints", "zcBalance", level, "createdAt", "updatedAt"
+      ) VALUES (
+        '00000000-0000-4000-8000-000000000001',
+        'O‘chirilgan akkaunt', 'deleted_system_00000001', '!disabled!',
+        'user', 'deleted', 0, 0, 0, 1, now(), now()
+      )
+      ON CONFLICT (id) DO NOTHING
+    `);
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS account_deletion_media_cleanup (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
