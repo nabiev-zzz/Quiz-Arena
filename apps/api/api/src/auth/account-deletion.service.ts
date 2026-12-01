@@ -136,8 +136,8 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
           status = CASE WHEN status IN ('waiting', 'matched', 'active') THEN 'cancelled' ELSE status END,
           "finishedAt" = CASE WHEN status IN ('waiting', 'matched', 'active') THEN now() ELSE "finishedAt" END,
           "winnerId" = CASE WHEN "winnerId" = $1 THEN NULL ELSE "winnerId" END,
-          scores = COALESCE(scores, '{}'::jsonb) - $1,
-          "rankChanges" = COALESCE("rankChanges", '{}'::jsonb) - $1,
+          scores = COALESCE(scores, '{}'::jsonb) - $1::text,
+          "rankChanges" = COALESCE("rankChanges", '{}'::jsonb) - $1::text,
           "questionResults" = CASE
             WHEN "playerOneId" = $1 OR "playerTwoId" = $1 THEN '[]'::jsonb
             ELSE "questionResults"
