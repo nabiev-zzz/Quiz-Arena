@@ -12,6 +12,7 @@ describe('AccountDeletionService', () => {
     phoneNumber: null,
     phoneVerifiedAt: null,
     telegramSubject: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
   } as any;
 
   let service: AccountDeletionService;
@@ -74,7 +75,9 @@ describe('AccountDeletionService', () => {
     expect(sql).toContain('DELETE FROM direct_messages');
     expect(sql).toContain('DELETE FROM ai_tutor_messages');
     expect(sql).toContain('UPDATE subscription_payments SET "providerPayload" = NULL');
-    expect(sql).toContain("status = 'deleted'");
+    expect(sql).toContain("'user', 'deleted'");
+    expect(sql).toContain('UPDATE zc_transactions SET "userId" = $2');
+    expect(sql).toContain('DELETE FROM users WHERE id = $1');
     expect(sql).toContain('account_deletion_media_cleanup');
   });
 
