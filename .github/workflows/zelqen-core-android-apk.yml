@@ -94,7 +94,7 @@ jobs:
 
             - **Version:** ${{ steps.app.outputs.version }}
             - **Android version code:** ${{ steps.app.outputs.version_code }}
-            - **Package:** uz.quizarena.app
+            - **Package:** uz.zukkolab.app
 
             The APK is built with the ZukkoLab launcher icon and attached below.
             This release is a draft for final installation testing before publishing.

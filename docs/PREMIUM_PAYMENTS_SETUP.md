@@ -37,7 +37,7 @@ In the Payme cashbox, configure the account field as `payment_id` and register t
 Payme Merchant API sends amounts in tiyin (UZS × 100) and uses JSON-RPC 2.0 with HTTP Basic authentication.
 
 ### Google Play
-- `GOOGLE_PLAY_PACKAGE_NAME` — defaults to `uz.quizarena.app`.
+- `GOOGLE_PLAY_PACKAGE_NAME` — defaults to `uz.zukkolab.app`.
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` — complete service-account JSON, stored only as a Railway secret variable.
 - `GOOGLE_PLAY_MONTHLY_PRODUCT_ID`
 - `GOOGLE_PLAY_YEARLY_PRODUCT_ID`
