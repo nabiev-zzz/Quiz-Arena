@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "uz.quizarena.app",
+      "package": "uz.zukkolab.app",
       "versionCode": 15
     },
     "web": {
