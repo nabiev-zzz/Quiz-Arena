@@ -217,7 +217,7 @@ export default function SettingsScreen({
   };
 
   const confirmAccountDeletion = async () => {
-    if (!/^\\d{6}$/.test(deletionCode)) {
+    if (!/^\d{6}$/.test(deletionCode)) {
       setDeletionError('6 xonali tasdiqlash kodini kiriting.');
       return;
     }
@@ -246,7 +246,7 @@ export default function SettingsScreen({
           </LocalizedText>
           <TextInput
             value={deletionCode}
-            onChangeText={(value) => { setDeletionCode(value.replace(/\\D/g, '').slice(0, 6)); setDeletionError(''); }}
+            onChangeText={(value) => { setDeletionCode(value.replace(/\D/g, '').slice(0, 6)); setDeletionError(''); }}
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             maxLength={6}
