@@ -273,10 +273,64 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
           ) : null}
           {activeSection === 'my-learning' ? (
             <>
-              <View style={styles.header}>
-                <LocalizedText style={styles.eyebrow}>ZukkoLab  /  TA'LIM</LocalizedText>
-                <LocalizedText style={styles.title}>Mening ta’limim</LocalizedText>
-                <LocalizedText style={styles.subtitle}>Rejangiz, takrorlash va saqlangan o‘quv materiallaringiz bir joyda.</LocalizedText>
+              <View style={styles.learningDashboardHero}>
+                <View style={styles.learningDashboardOrb} />
+                <View style={styles.learningDashboardTop}>
+                  <View style={styles.learningDashboardBadge}>
+                    <Ionicons name="sparkles-outline" size={13} color={colors.primary} />
+                    <LocalizedText style={styles.learningDashboardBadgeText}>SHAXSIY O‘QUV MARKAZI</LocalizedText>
+                  </View>
+                  <Ionicons name="school" size={25} color={colors.primary} />
+                </View>
+                <LocalizedText style={styles.learningDashboardTitle}>Mening ta’limim</LocalizedText>
+                <LocalizedText style={styles.learningDashboardSubtitle}>Bilimingizni rejalashtiring, takrorlang va natijalaringizni kuzating — barchasi bir joyda.</LocalizedText>
+                <View style={styles.learningDashboardMetrics}>
+                  <View style={styles.learningDashboardMetric}>
+                    <LocalizedText style={styles.learningDashboardMetricValue}>{dueReviews.length}</LocalizedText>
+                    <LocalizedText style={styles.learningDashboardMetricLabel}>Takrorlash</LocalizedText>
+                  </View>
+                  <View style={styles.learningDashboardMetricDivider} />
+                  <View style={styles.learningDashboardMetric}>
+                    <LocalizedText style={styles.learningDashboardMetricValue}>{savedNotes.length}</LocalizedText>
+                    <LocalizedText style={styles.learningDashboardMetricLabel}>Konspekt</LocalizedText>
+                  </View>
+                  <View style={styles.learningDashboardMetricDivider} />
+                  <View style={styles.learningDashboardMetric}>
+                    <LocalizedText style={styles.learningDashboardMetricValue}>{history.length}</LocalizedText>
+                    <LocalizedText style={styles.learningDashboardMetricLabel}>Test tarixi</LocalizedText>
+                  </View>
+                </View>
+              </View>
+              <View style={styles.learningDashboardSectionHeading}>
+                <LocalizedText style={styles.learningDashboardSectionTitle}>TEZKOR AMALLAR</LocalizedText>
+                <LocalizedText style={styles.learningDashboardSectionHint}>Bir tegishda davom eting</LocalizedText>
+              </View>
+              <View style={styles.learningDashboardActions}>
+                <Pressable style={styles.learningDashboardAction} onPress={() => void buildPersonalPlan()} disabled={planBusy}>
+                  <View style={[styles.learningDashboardActionIcon, { backgroundColor: 'rgba(99,102,241,0.14)' }]}>
+                    <Ionicons name="calendar-outline" size={19} color="#818CF8" />
+                  </View>
+                  <LocalizedText style={styles.learningDashboardActionTitle}>{planBusy ? 'Tayyorlanmoqda…' : 'Reja tuzish'}</LocalizedText>
+                  <LocalizedText style={styles.learningDashboardActionHint}>7 kunlik reja</LocalizedText>
+                </Pressable>
+                <Pressable style={styles.learningDashboardAction} onPress={() => setHistoryExpanded(true)}>
+                  <View style={[styles.learningDashboardActionIcon, { backgroundColor: 'rgba(16,185,129,0.14)' }]}>
+                    <Ionicons name="clipboard-outline" size={19} color="#10B981" />
+                  </View>
+                  <LocalizedText style={styles.learningDashboardActionTitle}>Testlar tarixi</LocalizedText>
+                  <LocalizedText style={styles.learningDashboardActionHint}>Natijalarni ko‘rish</LocalizedText>
+                </Pressable>
+                <Pressable style={styles.learningDashboardAction} onPress={() => { const first = dueReviews[0]; const subject = first ? subjects.find((item) => item.id === first.subjectId) : undefined; const topic = subject && first ? subject.topics.find((item) => item.id === first.topicId) : undefined; if (subject && topic) onTopicSelect?.(subject, topic); }}>
+                  <View style={[styles.learningDashboardActionIcon, { backgroundColor: 'rgba(245,158,11,0.14)' }]}>
+                    <Ionicons name="refresh-outline" size={19} color="#F59E0B" />
+                  </View>
+                  <LocalizedText style={styles.learningDashboardActionTitle}>Takrorlash</LocalizedText>
+                  <LocalizedText style={styles.learningDashboardActionHint}>{dueReviews.length ? 'Birinchi mavzuni ochish' : 'Hozircha yo‘q'}</LocalizedText>
+                </Pressable>
+              </View>
+              <View style={styles.learningDashboardSectionHeading}>
+                <LocalizedText style={styles.learningDashboardSectionTitle}>O‘QUV FAOLIYATINGIZ</LocalizedText>
+                <LocalizedText style={styles.learningDashboardSectionHint}>Shaxsiy ma’lumotlaringiz</LocalizedText>
               </View>
           <View style={styles.historyPanel}>
             <View style={styles.historyHeader}>
@@ -404,6 +458,27 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     container: { flex: 1, backgroundColor: 'transparent' },
     content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 136 },
     header: { marginTop: 8, marginBottom: 17 },
+    learningDashboardHero: { position: 'relative', overflow: 'hidden', padding: 19, marginTop: 5, marginBottom: 19, borderRadius: 26, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, shadowColor: '#000000', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+    learningDashboardOrb: { position: 'absolute', width: 180, height: 180, borderRadius: 90, top: -112, right: -55, backgroundColor: 'rgba(99,102,241,0.10)' },
+    learningDashboardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 17 },
+    learningDashboardBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border },
+    learningDashboardBadgeText: { color: colors.primary, fontSize: 8, fontWeight: '900', letterSpacing: 1 },
+    learningDashboardTitle: { color: colors.text, fontSize: 25, lineHeight: 31, fontWeight: '900', letterSpacing: -0.6 },
+    learningDashboardSubtitle: { color: colors.textMuted, fontSize: 12, lineHeight: 18, marginTop: 6, maxWidth: 310 },
+    learningDashboardMetrics: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 19, paddingTop: 15, borderTopWidth: 1, borderTopColor: colors.border },
+    learningDashboardMetric: { flex: 1, alignItems: 'center', gap: 3 },
+    learningDashboardMetricValue: { color: colors.text, fontSize: 21, fontWeight: '900' },
+    learningDashboardMetricLabel: { color: colors.textMuted, fontSize: 9, fontWeight: '700' },
+    learningDashboardMetricDivider: { width: 1, height: 29, backgroundColor: colors.border },
+    learningDashboardSectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10, paddingHorizontal: 2 },
+    learningDashboardSectionTitle: { color: colors.textMuted, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+    learningDashboardSectionHint: { color: colors.textMuted, fontSize: 9 },
+    learningDashboardActions: { flexDirection: 'row', gap: 9, marginBottom: 20 },
+    learningDashboardAction: { flex: 1, minWidth: 0, minHeight: 112, padding: 11, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'space-between' },
+    learningDashboardActionIcon: { width: 35, height: 35, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+    learningDashboardActionTitle: { color: colors.text, fontSize: 10, fontWeight: '900' },
+    learningDashboardActionHint: { color: colors.textMuted, fontSize: 8, lineHeight: 12, marginTop: 3 },
+
     sectionTabs: { flexDirection: 'row', gap: 4, padding: 5, marginBottom: 14, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     sectionTab: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 3, borderRadius: 12 },
     sectionTabActive: { backgroundColor: colors.primary, shadowColor: colors.primary, shadowOpacity: 0.16, shadowRadius: 8, elevation: 2 },
