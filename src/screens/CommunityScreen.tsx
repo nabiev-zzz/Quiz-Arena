@@ -104,8 +104,8 @@ export default function CommunityScreen({ onBack, onDiscoverUsers, onMessages, o
     setFeedError(false);
     try {
       const [feed, activeStories] = await Promise.all([getCommunityFeed(), getCommunityStories()]);
-      setPosts(feed);
-      setStories(activeStories);
+      setPosts(feed.filter((post) => !post.mediaType?.startsWith('video/')));
+      setStories(activeStories.filter((story) => !story.mediaType.startsWith('video/')));
     } catch {
       setFeedError(true);
     } finally { setLoading(false); setRefreshing(false); }
@@ -263,7 +263,6 @@ export default function CommunityScreen({ onBack, onDiscoverUsers, onMessages, o
       const created = await createCommunityClip(clipCaption.trim(), media.mediaKey, media.mediaType, clipSubject);
       setClips((current) => [created, ...current]);
       setClipsLoaded(true);
-      setPosts((current) => [created, ...current]);
       setClipCaption('');
       setClipSubject('Boshqa');
       setSelectedClip(null);
