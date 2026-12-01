@@ -9,6 +9,7 @@ describe('AccountDeletionService', () => {
     role: 'user',
     email: 'person@example.com',
     emailVerifiedAt: new Date(),
+    zcBalance: 0,
     phoneNumber: null,
     phoneVerifiedAt: null,
     telegramSubject: null,
@@ -27,8 +28,8 @@ describe('AccountDeletionService', () => {
     users = { findOne: jest.fn().mockResolvedValue({ ...user }) };
     manager = {
       query: jest.fn(async (sql: string) => {
-        if (sql.includes('SELECT id, status, role FROM users')) {
-          return [{ id: 'user-1', status: 'active', role: 'user' }];
+        if (sql.includes('SELECT id, status, role, "zcBalance" FROM users')) {
+          return [{ id: 'user-1', status: 'active', role: 'user', zcBalance: 0 }];
         }
         if (sql.includes('COUNT(*)::int AS count')) return [{ count: 0 }];
         if (sql.includes('SELECT "mediaKey" AS key')) return [{ key: 'community/user-1/123e4567-e89b-12d3-a456-426614174000.jpg' }];
@@ -77,6 +78,8 @@ describe('AccountDeletionService', () => {
     expect(sql).toContain('UPDATE subscription_payments SET "providerPayload" = NULL');
     expect(sql).toContain("'user', 'deleted'");
     expect(sql).toContain('UPDATE zc_transactions SET "userId" = $2');
+    expect(sql).toContain('UPDATE zc_store_items SET "userId" = $2');
+    expect(sql).toContain('UPDATE user_subscriptions SET');
     expect(sql).toContain('DELETE FROM users WHERE id = $1');
     expect(sql).toContain('account_deletion_media_cleanup');
   });
