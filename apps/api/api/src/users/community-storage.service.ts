@@ -9,9 +9,6 @@ import ffmpegPath from 'ffmpeg-static';
 @Injectable()
 export class CommunityStorageService {
   private readonly conversions = new Map<string, Promise<string>>();
-  isConfigured() {
-    return Boolean(process.env.COMMUNITY_S3_ENDPOINT && process.env.COMMUNITY_S3_BUCKET && process.env.COMMUNITY_S3_REGION && process.env.COMMUNITY_S3_ACCESS_KEY_ID && process.env.COMMUNITY_S3_SECRET_ACCESS_KEY);
-  }
   private config() {
     const endpoint = process.env.COMMUNITY_S3_ENDPOINT;
     const bucket = process.env.COMMUNITY_S3_BUCKET;
