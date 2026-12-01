@@ -15,7 +15,7 @@ export interface AuthUser {
   phoneVerified?: boolean;
   emailVerified?: boolean;
   role: 'user' | 'admin';
-  status: 'active' | 'blocked';
+  status: 'active' | 'blocked' | 'deleted';
   xp: number;
   zcBalance?: number;
   level: number;
@@ -213,6 +213,18 @@ export async function linkPhoneNumber(input: {
     headers: { Authorization: `Bearer ${token}` },
     body: JSON.stringify(input),
   });
+}
+
+export async function requestAccountDeletionCode(): Promise<{ channel: 'email' | 'phone'; destination: string; expiresInSeconds: number; message: string }> {
+  const token = await getToken();
+  if (!token) throw new Error('Avval akkauntingizga kiring');
+  return request('/api/auth/account-deletion/code', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({}) });
+}
+
+export async function deleteAccountPermanently(code: string): Promise<{ deleted: boolean; message: string }> {
+  const token = await getToken();
+  if (!token) throw new Error('Kirish muddati tugagan. Qayta kiring.');
+  return request('/api/auth/account', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ code }) });
 }
 
 export async function getCurrentUser(): Promise<AuthUser> {
