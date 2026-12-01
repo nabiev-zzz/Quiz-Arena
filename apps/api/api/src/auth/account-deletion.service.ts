@@ -125,6 +125,30 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     const unusablePasswordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
 
     await this.dataSource.transaction(async (manager) => {
+      // Match the lock order used by BattleService and payment activation:
+      // dependent transaction rows first, then the account row. This avoids
+      // deadlocks while an active match or payment is finishing.
+      // Preserve aggregate Battle history without retaining this account's score payload.
+      await manager.query(`
+        UPDATE battle_matches SET
+          status = CASE WHEN status IN ('waiting', 'matched', 'active') THEN 'cancelled' ELSE status END,
+          "finishedAt" = CASE WHEN status IN ('waiting', 'matched', 'active') THEN now() ELSE "finishedAt" END,
+          "winnerId" = CASE WHEN "winnerId" = $1 THEN NULL ELSE "winnerId" END,
+          scores = COALESCE(scores, '{}'::jsonb) - $1,
+          "rankChanges" = COALESCE("rankChanges", '{}'::jsonb) - $1,
+          "questionResults" = CASE
+            WHEN "playerOneId" = $1 OR "playerTwoId" = $1 THEN '[]'::jsonb
+            ELSE "questionResults"
+          END
+        WHERE "playerOneId" = $1 OR "playerTwoId" = $1 OR "winnerId" = $1
+      `, [userId]);
+
+      // Keep only minimal pseudonymous financial/audit rows for reconciliation.
+      await manager.query(
+        'UPDATE subscription_payments SET "providerPayload" = NULL WHERE "userId" = $1',
+        [userId],
+      );
+
       const locked = await manager.query(
         'SELECT id, status, role FROM users WHERE id = $1 FOR UPDATE',
         [userId],
@@ -292,27 +316,6 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
         [user!.telegramSubject ?? '', user!.phoneNumber ?? ''],
       );
       await manager.query('DELETE FROM user_subscriptions WHERE "userId" = $1', [userId]);
-
-      // Preserve aggregate Battle history without retaining this account's score payload.
-      await manager.query(`
-        UPDATE battle_matches SET
-          status = CASE WHEN status IN ('waiting', 'matched', 'active') THEN 'cancelled' ELSE status END,
-          "finishedAt" = CASE WHEN status IN ('waiting', 'matched', 'active') THEN now() ELSE "finishedAt" END,
-          "winnerId" = CASE WHEN "winnerId" = $1 THEN NULL ELSE "winnerId" END,
-          scores = COALESCE(scores, '{}'::jsonb) - $1,
-          "rankChanges" = COALESCE("rankChanges", '{}'::jsonb) - $1,
-          "questionResults" = CASE
-            WHEN "playerOneId" = $1 OR "playerTwoId" = $1 THEN '[]'::jsonb
-            ELSE "questionResults"
-          END
-        WHERE "playerOneId" = $1 OR "playerTwoId" = $1 OR "winnerId" = $1
-      `, [userId]);
-
-      // Keep only minimal pseudonymous financial/audit rows for reconciliation.
-      await manager.query(
-        'UPDATE subscription_payments SET "providerPayload" = NULL WHERE "userId" = $1',
-        [userId],
-      );
 
       // A tombstone is required by retained payment ledgers and historical references.
       // It cannot authenticate, appear as an active profile, or be re-registered.
