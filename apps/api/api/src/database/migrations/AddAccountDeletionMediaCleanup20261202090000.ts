@@ -13,6 +13,7 @@ export class AddAccountDeletionMediaCleanup20261202090000 implements MigrationIn
         "createdAt" timestamptz NOT NULL DEFAULT now()
       )
     `);
+    await queryRunner.query(`ALTER TABLE account_deletion_media_cleanup ADD COLUMN IF NOT EXISTS "isPrefix" boolean NOT NULL DEFAULT false`);
     await queryRunner.query(`
       CREATE INDEX IF NOT EXISTS "IDX_account_deletion_media_cleanup_due"
       ON account_deletion_media_cleanup ("nextAttemptAt", "createdAt")
