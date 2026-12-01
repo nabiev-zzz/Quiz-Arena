@@ -166,9 +166,9 @@ export default function SettingsScreen({
 
   const openLegalPage = async (path: string) => {
     try {
-      await Linking.openURL(`https://quiz-arena-website-production.up.railway.app/${path}`);
+      await Linking.openURL(`https://zukkolab.up.railway.app/${path}`);
     } catch {
-      showLocalizedAlert('Xatolik', 'Sahifani ochib bo‘lmadi. zelqencoresupport@gmail.com manziliga murojaat qiling.');
+      showLocalizedAlert('Xatolik', 'Sahifani ochib bo‘lmadi. nabijonovfaxriyor007@gmail.com manziliga murojaat qiling.');
     }
   };
 
@@ -179,7 +179,7 @@ export default function SettingsScreen({
   const requestAccountDeletion = () => {
     Alert.alert(
       'Akkauntni o‘chirish',
-      'Akkauntingiz va unga bog‘liq ma’lumotlarni o‘chirish bo‘yicha rasmiy so‘rov yuborish uchun yordam xizmatiga xat tayyorlanadi. Xatni o‘zingiz tekshirib, yuborasiz.',
+      'Bu amal akkauntdan chiqishdan farq qiladi. Akkauntni o‘chirish so‘rovi email orqali yuboriladi; xatni tekshirib, o‘zingiz yuborasiz. So‘rov tasdiqlanmaguncha akkaunt o‘chirilmaydi.',
       [
         { text: 'Bekor qilish', style: 'cancel' },
         {
@@ -190,7 +190,7 @@ export default function SettingsScreen({
             const body = encodeURIComponent(
               `Salom, ZukkoLab jamoasi.\n\nZukkoLab akkauntimni va tegishli shaxsiy ma’lumotlarimni o‘chirishni so‘rayman.\nUsername: ${user?.username ?? ''}\nEmail: ${user?.email ?? ''}\n\nIltimos, shaxsimni tasdiqlash va so‘rov holati bo‘yicha ko‘rsatma yuboring.`
             );
-            void Linking.openURL(`mailto:zelqencoresupport@gmail.com?subject=${subject}&body=${body}`).catch(() => {
+            void Linking.openURL(`mailto:nabijonovfaxriyor007@gmail.com?subject=${subject}&body=${body}`).catch(() => {
               void openLegalPage('delete-account.html');
             });
           },
