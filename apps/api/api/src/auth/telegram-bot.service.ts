@@ -97,6 +97,10 @@ export class TelegramBotService implements OnModuleInit {
     }
   }
 
+  isConfigured(): boolean {
+    return Boolean(this.botToken);
+  }
+
   getStartUrl(payload = 'delete_account'): string {
     const username = this.config.get<string>('TELEGRAM_BOT_USERNAME')?.trim() || 'quizarenaligininbot';
     return `https://t.me/${username}${payload ? `?start=${encodeURIComponent(payload)}` : ''}`;
