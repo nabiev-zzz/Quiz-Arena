@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -11,6 +12,7 @@ import { BattleModule } from './battle/battle.module';
 import { UsersModule } from './users/users.module';
 import { LearningModule } from './learning/learning.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { AuthRateLimitGuard } from './auth/auth-rate-limit.guard';
 
 import { CreateUsersTable20261122173000 } from './database/migrations/CreateUsersTable';
 import { CreateAiTutorMessages20261122180000 } from './database/migrations/CreateAiTutorMessages';
@@ -136,6 +138,6 @@ import { CreateBattleQuestions20261122220000 } from './battle/database/CreateBat
     SubscriptionsModule,
   ],
   controllers: [AppController, HealthController],
-  providers: [AppService],
+  providers: [AppService, { provide: APP_GUARD, useClass: AuthRateLimitGuard }],
 })
 export class AppModule {}
