@@ -608,7 +608,7 @@ export class AuthService {
     const sessionId = randomBytes(24).toString('base64url');
     const sessionHash = this.telegramSessionHash(sessionId);
     await this.telegramSessions.save(this.telegramSessions.create({
-      sessionHash, telegramUserId: null, phoneNumber: null, codeHash: null,
+      sessionHash, purpose: 'auth', userId: null, telegramUserId: null, phoneNumber: null, codeHash: null,
       firstName: null, lastName: null, telegramUsername: null, attempts: 0,
       expiresAt: new Date(Date.now() + 10 * 60_000), verifiedAt: null, consumedAt: null,
     }));
@@ -619,11 +619,12 @@ export class AuthService {
 
   async bindTelegramBotSession(sessionId: string, telegramUserId: number): Promise<void> {
     if (!/^[A-Za-z0-9_-]{30,40}$/.test(sessionId)) throw new BadRequestException('Bot havolasi noto‘g‘ri');
-    const session = await this.telegramSessions.createQueryBuilder('session').addSelect('session.sessionHash').where('session.sessionHash = :hash', { hash: this.telegramSessionHash(sessionId) }).getOne();
+    const session = await this.telegramSessions.createQueryBuilder('session').addSelect('session.sessionHash').where('session.sessionHash = :hash', { hash: this.telegramSessionHash(sessionId) })
+      .andWhere('session.purpose = :purpose', { purpose: 'auth' }).getOne();
     if (!session || session.expiresAt.getTime() <= Date.now() || session.consumedAt) {
       throw new UnauthorizedException('Sessiya tugagan. Ilovadan qayta boshlang.');
     }
-    const existing = await this.telegramSessions.findOne({ where: { telegramUserId: String(telegramUserId), consumedAt: IsNull() } });
+    const existing = await this.telegramSessions.findOne({ where: { telegramUserId: String(telegramUserId), purpose: 'auth', consumedAt: IsNull() } });
     if (existing && existing.id !== session.id) {
       existing.consumedAt = new Date();
       await this.telegramSessions.save(existing);
@@ -632,11 +633,54 @@ export class AuthService {
     await this.telegramSessions.save(session);
   }
 
+  async bindTelegramAccountDeletionSession(sessionId: string, telegramUserId: number): Promise<string> {
+    if (!/^[A-Za-z0-9_-]{30,40}$/.test(sessionId) || !Number.isSafeInteger(telegramUserId) || telegramUserId <= 0) {
+      throw new BadRequestException('Telegram havolasi noto‘g‘ri');
+    }
+    const session = await this.telegramSessions.createQueryBuilder('session')
+      .addSelect('session.sessionHash')
+      .where('session.sessionHash = :hash', { hash: this.telegramSessionHash(sessionId) })
+      .andWhere('session.purpose = :purpose', { purpose: 'account_deletion' })
+      .getOne();
+    if (!session || !session.userId || session.expiresAt.getTime() <= Date.now() || session.consumedAt) {
+      throw new UnauthorizedException('Akkauntni o‘chirish so‘rovi muddati tugagan. Ilovadan qayta boshlang.');
+    }
+    if (session.telegramUserId && session.telegramUserId !== String(telegramUserId)) {
+      throw new ConflictException('Bu tasdiqlash havolasi boshqa Telegram chatiga biriktirilgan.');
+    }
+    const user = await this.userRepository.findOne({ where: { id: session.userId } });
+    if (!user || user.status !== 'active' || user.role !== 'user') {
+      throw new UnauthorizedException('Faol ZukkoLab akkaunti topilmadi.');
+    }
+    const existingTelegram = await this.userRepository.findOne({ where: { telegramSubject: String(telegramUserId) } });
+    if (existingTelegram && existingTelegram.id !== user.id) {
+      throw new ConflictException('Bu Telegram hisobi boshqa ZukkoLab akkauntiga bog‘langan.');
+    }
+    session.telegramUserId = String(telegramUserId);
+    await this.telegramSessions.save(session);
+    return session.userId;
+  }
+
+  async markTelegramAccountDeletionCodeSent(sessionId: string, telegramUserId: number): Promise<void> {
+    const session = await this.telegramSessions.createQueryBuilder('session')
+      .addSelect('session.sessionHash')
+      .where('session.sessionHash = :hash', { hash: this.telegramSessionHash(sessionId) })
+      .andWhere('session.purpose = :purpose', { purpose: 'account_deletion' })
+      .getOne();
+    if (!session || session.telegramUserId !== String(telegramUserId) ||
+      session.expiresAt.getTime() <= Date.now() || session.consumedAt) {
+      throw new UnauthorizedException('Akkauntni o‘chirish so‘rovi muddati tugagan.');
+    }
+    session.verifiedAt = new Date();
+    await this.telegramSessions.save(session);
+  }
+
   async issueTelegramBotOtpForUser(input: {
     telegramUserId: number; phoneNumber: string; firstName?: string; lastName?: string; username?: string;
   }): Promise<string> {
     const session = await this.telegramSessions.createQueryBuilder('session').addSelect('session.sessionHash')
       .where('session.telegramUserId = :telegramUserId', { telegramUserId: String(input.telegramUserId) })
+      .andWhere('session.purpose = :purpose', { purpose: 'auth' })
       .andWhere('session.consumedAt IS NULL').orderBy('session.createdAt', 'DESC').getOne();
     if (!session || session.expiresAt.getTime() <= Date.now()) {
       throw new UnauthorizedException('Ilovadagi ro‘yxatdan o‘tish oynasidan qayta boshlang.');
@@ -673,6 +717,7 @@ export class AuthService {
       .addSelect('session.codeHash')
       .addSelect('session.sessionHash')
       .where('session.sessionHash = :hash', { hash: this.telegramSessionHash(sessionId) })
+      .andWhere('session.purpose = :purpose', { purpose: 'auth' })
       .getOne();
     if (!session || !session.codeHash || !session.telegramUserId || !session.phoneNumber ||
       session.expiresAt.getTime() <= Date.now() || session.consumedAt || session.attempts >= 5) {

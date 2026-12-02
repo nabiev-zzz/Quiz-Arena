@@ -24,6 +24,8 @@ describe('AccountDeletionService', () => {
   let otp: any;
   let storage: any;
   let telegramBot: any;
+  let telegramSessions: any;
+  let telegramSessionQuery: any;
 
   beforeEach(() => {
     users = { findOne: jest.fn().mockResolvedValue({ ...user }) };
@@ -49,8 +51,18 @@ describe('AccountDeletionService', () => {
     };
     otp = { issue: jest.fn().mockResolvedValue(undefined), verify: jest.fn().mockResolvedValue('998901234567') };
     storage = { delete: jest.fn().mockResolvedValue({ deleted: true }), deleteUserMediaPrefix: jest.fn().mockResolvedValue(undefined) };
-    telegramBot = { sendAccountDeletionCode: jest.fn().mockResolvedValue(undefined), getStartUrl: jest.fn().mockReturnValue('https://t.me/zukkolab_bot?start=delete_account') };
-    service = new AccountDeletionService(users, dataSource, emailAuth, otp, storage, telegramBot);
+    telegramBot = { isConfigured: jest.fn().mockReturnValue(false), sendAccountDeletionCode: jest.fn().mockResolvedValue(undefined), getStartUrl: jest.fn((payload: string) => `https://t.me/zukkolab_bot?start=${payload}`) };
+    telegramSessionQuery = {
+      update: jest.fn().mockReturnThis(), set: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(), orderBy: jest.fn().mockReturnThis(),
+      execute: jest.fn().mockResolvedValue({ affected: 1 }), getOne: jest.fn().mockResolvedValue(null),
+      getCount: jest.fn().mockResolvedValue(0),
+    };
+    telegramSessions = {
+      create: jest.fn((input: unknown) => input), save: jest.fn(async (input: unknown) => input),
+      createQueryBuilder: jest.fn(() => telegramSessionQuery),
+    };
+    service = new AccountDeletionService(users, dataSource, telegramSessions, emailAuth, otp, storage, telegramBot);
   });
 
   it('sends the code only to the account email that is already verified', async () => {
@@ -87,6 +99,39 @@ describe('AccountDeletionService', () => {
       requiresBotStart: true,
       botUrl: 'https://t.me/zukkolab_bot?start=delete_account',
     });
+  });
+
+  it('creates a one-time Telegram deep link for accounts without a linked Telegram identity', async () => {
+    telegramBot.isConfigured.mockReturnValue(true);
+    const result = await service.requestCode('user-1');
+    expect(result).toMatchObject({
+      channel: 'telegram',
+      destination: 'Telegram bot',
+      requiresBotStart: true,
+      expiresInSeconds: 600,
+    });
+    expect((result as { botUrl?: string }).botUrl).toMatch(/^https:\/\/t\.me\/zukkolab_bot\?start=delete_[A-Za-z0-9_-]{30,40}$/);
+    expect(telegramSessions.save).toHaveBeenCalledWith(expect.objectContaining({
+      purpose: 'account_deletion',
+      userId: 'user-1',
+      telegramUserId: null,
+      consumedAt: null,
+    }));
+    expect(emailAuth.issueAccountDeletionCode).not.toHaveBeenCalled();
+  });
+
+  it('verifies the unlinked Telegram session code before deleting the account', async () => {
+    const session = {
+      telegramUserId: '987654321',
+      consumedAt: null,
+    };
+    telegramSessionQuery.getCount.mockResolvedValue(1);
+    telegramSessionQuery.getOne.mockResolvedValue(session);
+    const result = await service.confirmAndDelete('user-1', '123456');
+    expect(result.deleted).toBe(true);
+    expect(emailAuth.verifyTelegramAccountDeletionCode).toHaveBeenCalledWith('987654321', '123456');
+    expect(session.consumedAt).toBeInstanceOf(Date);
+    expect(telegramSessions.save).toHaveBeenCalledWith(session);
   });
 
   it('supports the external web request without revealing whether an account exists', async () => {

@@ -6,6 +6,8 @@ import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 
 export class TelegramBotAuthSession {
   @PrimaryGeneratedColumn('uuid') id: string;
   @Column({ type: 'varchar', length: 64, unique: true, select: false }) sessionHash: string;
+  @Column({ type: 'varchar', length: 24, default: 'auth' }) purpose: 'auth' | 'account_deletion';
+  @Column({ type: 'uuid', nullable: true }) userId: string | null;
   @Column({ type: 'varchar', length: 32, nullable: true }) telegramUserId: string | null;
   @Column({ type: 'varchar', length: 16, nullable: true }) phoneNumber: string | null;
   @Column({ type: 'varchar', length: 64, nullable: true, select: false }) codeHash: string | null;

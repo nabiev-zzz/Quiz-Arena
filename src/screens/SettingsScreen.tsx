@@ -259,10 +259,9 @@ export default function SettingsScreen({
                 const challenge = await requestAccountDeletionCode();
                 if (challenge.requiresBotStart && challenge.botUrl) {
                   await Linking.openURL(challenge.botUrl);
-                  showLocalizedAlert(
-                    'Telegram botni ishga tushiring',
-                    'Telegramda Start tugmasini bosing. So‘ng ZukkoLab ilovasiga qaytib, “Akkauntni o‘chirish” orqali kodni qayta so‘rang.',
-                  );
+                  setDeletionDestination('Telegram botiga');
+                  setDeletionCode('');
+                  setDeletionModalVisible(true);
                   return;
                 }
                 setDeletionDestination(challenge.channel === 'telegram'
@@ -702,7 +701,7 @@ export default function SettingsScreen({
           <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 24, padding: 22, gap: 13 }}>
             <LocalizedText style={{ color: colors.text, fontSize: 20, fontWeight: '900' }}>Akkauntni tasdiqlash</LocalizedText>
             <LocalizedText style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>
-              6 xonali kod {deletionDestination} yuborildi. Kodni kiriting.
+              Telegram botga o‘ting, bot yuborgan 6 xonali kodni ko‘rib, ZukkoLab ilovasiga qaytib kiriting.
             </LocalizedText>
             <TextInput
               value={deletionCode}

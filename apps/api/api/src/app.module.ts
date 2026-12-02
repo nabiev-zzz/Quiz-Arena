@@ -56,6 +56,7 @@ import { CreateAuthOAuthCodes20261124151000 } from './database/migrations/Create
 import { CreateAuthEmailCodes20261124170000 } from './database/migrations/CreateAuthEmailCodes';
 import { AddTelegramIdentity20261124190000 } from './database/migrations/AddTelegramIdentity';
 import { CreateTelegramBotAuthSessions20261128120000 } from './database/migrations/CreateTelegramBotAuthSessions';
+import { AddTelegramAccountDeletionSessions20261202170000 } from './database/migrations/AddTelegramAccountDeletionSessions20261202170000';
 import { AddAvatarImageSupport20261124230000 } from './database/migrations/AddAvatarImageSupport';
 import { CreateFeatureUsage20261124203000 } from './database/migrations/CreateFeatureUsage';
 import { CreateAiGenerationJobs20261125100000 } from './database/migrations/CreateAiGenerationJobs';
@@ -119,6 +120,7 @@ import { CreateBattleQuestions20261122220000 } from './battle/database/CreateBat
         CreateAuthEmailCodes20261124170000,
         AddTelegramIdentity20261124190000,
         CreateTelegramBotAuthSessions20261128120000,
+        AddTelegramAccountDeletionSessions20261202170000,
         AddAvatarImageSupport20261124230000,
         CreateFeatureUsage20261124203000,
         CreateAiGenerationJobs20261125100000,
