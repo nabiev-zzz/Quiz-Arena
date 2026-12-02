@@ -188,6 +188,25 @@ export class BattleGateway
     const activeUserIds = new Set(activeUsers.map((user) => user.id));
 
     for (const snapshot of snapshots) {
+      if (snapshot.cancelled) {
+        const local = this.activeBattles.get(snapshot.matchId);
+        try {
+          await this.battleService.cancelMatch(snapshot.matchId);
+          this.server?.to(snapshot.room).emit('battle:cancelled', {
+            matchId: snapshot.matchId,
+            reason: 'O‘yinchilardan biri server bilan aloqani yo‘qotdi. Battle bekor qilindi; natija va mukofotlar hisoblanmaydi.',
+          });
+          if (local) {
+            this.clearBattleTimers(local);
+            this.activeBattles.delete(snapshot.matchId);
+          }
+          await this.battleStateStore.remove(snapshot.matchId);
+        } catch (error) {
+          this.logger.error('Bekor qilingan Battle DBga yozilmadi:', error instanceof Error ? error.stack : String(error));
+        }
+        continue;
+      }
+
       if (snapshot.playerIds.some((playerId) => !activeUserIds.has(playerId))) {
         const local = this.activeBattles.get(snapshot.matchId);
         if (local) this.clearBattleTimers(local);
@@ -460,12 +479,14 @@ export class BattleGateway
         this.applySnapshot(battle, cancelled);
         battle.cancelled = true;
         battle.finishing = true;
-        await this.battleService.cancelMatch(battle.matchId);
+        const cancelledInDatabase = await this.battleService.cancelMatch(battle.matchId);
 
-        this.server?.to(battle.room).emit('battle:cancelled', {
-          matchId: battle.matchId,
-          reason: 'O‘yinchilardan biri server bilan aloqani yo‘qotdi. Battle bekor qilindi; natija va mukofotlar hisoblanmaydi.',
-        });
+        if (cancelledInDatabase) {
+          this.server?.to(battle.room).emit('battle:cancelled', {
+            matchId: battle.matchId,
+            reason: 'O‘yinchilardan biri server bilan aloqani yo‘qotdi. Battle bekor qilindi; natija va mukofotlar hisoblanmaydi.',
+          });
+        }
 
         this.clearBattleTimers(battle);
         this.activeBattles.delete(battle.matchId);
