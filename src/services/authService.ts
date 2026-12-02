@@ -337,7 +337,8 @@ export async function getToken(): Promise<string | null> {
   if (!token) return null;
   const expiresAt = Number(await getStoredValue(TOKEN_EXPIRY_KEY));
   if (Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt <= Date.now() + 60_000) {
-    return (await refreshAccessToken()) ?? token;
+    const refreshedToken = await refreshAccessToken();
+    return refreshedToken ?? getStoredValue(TOKEN_KEY);
   }
   return token;
 }
