@@ -595,6 +595,59 @@ export default function BattleScreen({
     return values.length ? Math.max(...values) : 0;
   }
 
+  const renderPlayer = (player: typeof players[number] | undefined, self: boolean) => {
+    if (!player) return null;
+    const displayName = self
+      ? user?.displayName || player.displayName || 'Siz'
+      : player.displayName || 'Raqib';
+    const rankTier = player.rankTier || 'Bronze';
+    const rankColor = rankTier === 'Grandmaster' || rankTier === 'Master'
+      ? '#EFCB78'
+      : rankTier === 'Diamond'
+        ? '#63C9E8'
+        : rankTier === 'Platinum'
+          ? '#75C8B9'
+          : rankTier === 'Gold'
+            ? '#E7BD59'
+            : rankTier === 'Silver'
+              ? '#B9C5D4'
+              : '#CD8A58';
+    return (
+      <View style={[styles.battlePlayerCard, self ? styles.battlePlayerSelf : styles.battlePlayerOpponent]}>
+        <View style={styles.battlePlayerAvatarColumn}>
+          <View style={styles.battlePlayerAvatar}>
+            {player.avatarUrl ? (
+              <Image source={{ uri: player.avatarUrl }} style={styles.battlePlayerAvatarImage} />
+            ) : (
+              <LocalizedText style={styles.battlePlayerInitial}>
+                {displayName.trim().charAt(0).toLocaleUpperCase()}
+              </LocalizedText>
+            )}
+          </View>
+          <View style={styles.battlePlayerLevel}>
+            <LocalizedText style={styles.battlePlayerLevelText}>LVL {player.level ?? 1}</LocalizedText>
+          </View>
+        </View>
+        <View style={styles.battlePlayerIdentity}>
+          <LocalizedText numberOfLines={1} style={styles.battlePlayerName}>{displayName}</LocalizedText>
+          <View style={styles.battlePlayerMeta}>
+            <View style={[styles.battlePlayerRank, { borderColor: rankColor }]}>
+              <LocalizedText style={[styles.battlePlayerRankText, { color: rankColor }]}>{rankTier.toUpperCase()}</LocalizedText>
+            </View>
+            {self ? <LocalizedText style={styles.battlePlayerYou}>SIZ</LocalizedText> : null}
+          </View>
+          <LocalizedText style={styles.battlePlayerPoints}>
+            {(player.rankPoints ?? 0).toLocaleString('uz-UZ')} RP
+          </LocalizedText>
+        </View>
+        <View style={styles.battlePlayerScore}>
+          <LocalizedText style={styles.battlePlayerScoreValue}>{scores[player.id] ?? 0}</LocalizedText>
+          <LocalizedText style={styles.battlePlayerScoreLabel}>BALL</LocalizedText>
+        </View>
+      </View>
+    );
+  };
+
   function renderBattle() {
     if (finished) {
       const myRankChange = user
@@ -710,62 +763,8 @@ export default function BattleScreen({
       const players = started?.players || match?.players || [];
       const myPlayer = players.find((player) => player.id === user?.id);
       const opponent = players.find((player) => player.id !== user?.id);
-      const renderPlayer = (player: typeof players[number] | undefined, self: boolean) => {
-        if (!player) return null;
-        const displayName = self
-          ? user?.displayName || player.displayName || 'Siz'
-          : player.displayName || 'Raqib';
-        const rankTier = player.rankTier || 'Bronze';
-        const rankColor = rankTier === 'Grandmaster' || rankTier === 'Master'
-          ? '#EFCB78'
-          : rankTier === 'Diamond'
-            ? '#63C9E8'
-            : rankTier === 'Platinum'
-              ? '#75C8B9'
-              : rankTier === 'Gold'
-                ? '#E7BD59'
-                : rankTier === 'Silver'
-                  ? '#B9C5D4'
-                  : '#CD8A58';
-        return (
-          <View style={[styles.battlePlayerCard, self ? styles.battlePlayerSelf : styles.battlePlayerOpponent]}>
-            <View style={styles.battlePlayerAvatarColumn}>
-              <View style={styles.battlePlayerAvatar}>
-                {player.avatarUrl ? (
-                  <Image source={{ uri: player.avatarUrl }} style={styles.battlePlayerAvatarImage} />
-                ) : (
-                  <LocalizedText style={styles.battlePlayerInitial}>
-                    {displayName.trim().charAt(0).toLocaleUpperCase()}
-                  </LocalizedText>
-                )}
-              </View>
-              <View style={styles.battlePlayerLevel}>
-                <LocalizedText style={styles.battlePlayerLevelText}>LVL {player.level ?? 1}</LocalizedText>
-              </View>
-            </View>
-            <View style={styles.battlePlayerIdentity}>
-              <LocalizedText numberOfLines={1} style={styles.battlePlayerName}>{displayName}</LocalizedText>
-              <View style={styles.battlePlayerMeta}>
-                <View style={[styles.battlePlayerRank, { borderColor: rankColor }]}>
-                  <LocalizedText style={[styles.battlePlayerRankText, { color: rankColor }]}>{rankTier.toUpperCase()}</LocalizedText>
-                </View>
-                {self ? <LocalizedText style={styles.battlePlayerYou}>SIZ</LocalizedText> : null}
-              </View>
-              <LocalizedText style={styles.battlePlayerPoints}>
-                {(player.rankPoints ?? 0).toLocaleString('uz-UZ')} RP
-              </LocalizedText>
-            </View>
-            <View style={styles.battlePlayerScore}>
-              <LocalizedText style={styles.battlePlayerScoreValue}>{scores[player.id] ?? 0}</LocalizedText>
-              <LocalizedText style={styles.battlePlayerScoreLabel}>BALL</LocalizedText>
-            </View>
-          </View>
-        );
-      };
-
       return (
-        <View style={styles.card}>
-          <View style={styles.battlePlayersTop}>{renderPlayer(opponent, false)}</View>
+        <View style={styles.battleQuestionCard}>
           <LocalizedText style={styles.muted}>
             Savol {question.questionIndex + 1} / {question.totalQuestions}
           </LocalizedText>
@@ -823,7 +822,6 @@ export default function BattleScreen({
               />
             )
           ) : null}
-          <View style={styles.battlePlayersBottom}>{renderPlayer(myPlayer, true)}</View>
         </View>
       );
     }
@@ -1590,46 +1588,49 @@ export default function BattleScreen({
     <View style={styles.screen}>
       <View pointerEvents="none" style={styles.ambientGlowOne} />
       <View pointerEvents="none" style={styles.ambientGlowTwo} />
-      <View style={styles.header}>
-        {onBack ? (
-          <Pressable onPress={onBack} style={styles.backButton}>
-            <LocalizedText style={styles.backText}>‹</LocalizedText>
-          </Pressable>
-        ) : null}
-        <View style={{ flex: 1 }}>
-          <LocalizedText style={styles.heading}>Battle Arena</LocalizedText>
-          <LocalizedText style={styles.muted}>
-            {connected ? '● Ulangan' : '○ Ulanmagan'}
-          </LocalizedText>
+      {!question && (
+        <View style={styles.header}>
+          {onBack ? (
+            <Pressable onPress={onBack} style={styles.backButton}>
+              <LocalizedText style={styles.backText}>‹</LocalizedText>
+            </Pressable>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            <LocalizedText style={styles.heading}>Battle Arena</LocalizedText>
+            <LocalizedText style={styles.muted}>
+              {connected ? '● Ulangan' : '○ Ulanmagan'}
+            </LocalizedText>
+          </View>
         </View>
-      </View>
-
-      <View style={styles.tabs}>
-        {([
-          ['battle', 'Battle'],
-          ['history', 'Tarix'],
-          ['stats', 'Statistika'],
-          ['leaderboard', 'Reyting'],
-        ] as [Section, string][]).map(([value, label]) => (
-          <Pressable
-            key={value}
-            onPress={() => setSection(value)}
-            style={[
-              styles.tab,
-              section === value && styles.activeTab,
-            ]}
-          >
-            <LocalizedText
+  
+        <View style={styles.tabs}>
+          {([
+            ['battle', 'Battle'],
+            ['history', 'Tarix'],
+            ['stats', 'Statistika'],
+            ['leaderboard', 'Reyting'],
+          ] as [Section, string][]).map(([value, label]) => (
+            <Pressable
+              key={value}
+              onPress={() => setSection(value)}
               style={[
-                styles.tabText,
-                section === value && styles.activeTabText,
+                styles.tab,
+                section === value && styles.activeTab,
               ]}
             >
-              {label}
-            </LocalizedText>
-          </Pressable>
-        ))}
-      </View>
+              <LocalizedText
+                style={[
+                  styles.tabText,
+                  section === value && styles.activeTabText,
+                ]}
+              >
+                {label}
+              </LocalizedText>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
 
       {!!error && (
         <View style={styles.errorBox}>
@@ -1641,13 +1642,24 @@ export default function BattleScreen({
         onScroll={dockScrollHandler}
         scrollEventThrottle={16}
         style={styles.content}
-        contentContainerStyle={styles.contentInner}
+        contentContainerStyle={[styles.contentInner, question && styles.battleQuestionContent]}
         showsVerticalScrollIndicator={false}
       >
         {section === 'battle' && renderBattle()}
         {section === 'history' && renderHistory()}
         {section === 'stats' && renderStats()}
       </Animated.ScrollView>
+      {question && (() => {
+        const players = started?.players || match?.players || [];
+        const myPlayer = players.find((player) => player.id === user?.id);
+        const opponent = players.find((player) => player.id !== user?.id);
+        return (
+          <>
+            <View pointerEvents="box-none" style={styles.battlePlayerDockTop}>{renderPlayer(opponent, false)}</View>
+            <View pointerEvents="box-none" style={styles.battlePlayerDockBottom}>{renderPlayer(myPlayer, true)}</View>
+          </>
+        );
+      })()}
     </View>
   );
 }
@@ -2629,17 +2641,19 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
       fontSize: 14,
       paddingVertical: 6,
     },
-    battlePlayersTop: { alignItems: 'flex-end', marginBottom: 10 },
-    battlePlayersBottom: { alignItems: 'flex-start', marginTop: 14 },
+    battleQuestionCard: { flex: 1, paddingTop: 2, paddingBottom: 2 },
+    battleQuestionContent: { flexGrow: 1, paddingTop: 106, paddingBottom: 112 },
+    battlePlayerDockTop: { position: 'absolute', top: 8, left: 12, right: 12, zIndex: 30, alignItems: 'flex-end' },
+    battlePlayerDockBottom: { position: 'absolute', bottom: 8, left: 12, right: 12, zIndex: 30, alignItems: 'flex-start' },
     battlePlayerCard: {
-      width: '91%',
-      minHeight: 78,
+      width: '88%',
+      minHeight: 70,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 9,
-      paddingHorizontal: 10,
-      paddingVertical: 9,
-      borderRadius: 17,
+      paddingHorizontal: 9,
+      paddingVertical: 7,
+      borderRadius: 16,
       backgroundColor: dark ? '#211A35' : '#F1EDFF',
       borderWidth: 1,
       borderColor: dark ? 'rgba(167,139,250,0.42)' : '#D9CCFA',
@@ -2648,7 +2662,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     battlePlayerSelf: { alignSelf: 'flex-start' },
     battlePlayerAvatarColumn: { alignItems: 'center', justifyContent: 'center', gap: 3 },
     battlePlayerAvatar: {
-      width: 43, height: 43, borderRadius: 22, overflow: 'hidden',
+      width: 39, height: 39, borderRadius: 20, overflow: 'hidden',
       alignItems: 'center', justifyContent: 'center',
       backgroundColor: dark ? '#493477' : '#7654B8',
       borderWidth: 2, borderColor: '#A78BFA',
