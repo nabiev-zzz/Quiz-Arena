@@ -10,8 +10,10 @@ import { AuthOtp } from './entities/auth-otp.entity';
 import { AuthOAuthCode } from './entities/auth-oauth-code.entity';
 import { AuthEmailCode } from './entities/auth-email-code.entity';
 import { TelegramBotAuthSession } from './entities/telegram-bot-auth-session.entity';
+import { AuthRefreshToken } from './entities/auth-refresh-token.entity';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AuthTokenService } from './auth-token.service';
 import { TelegramBotService } from './telegram-bot.service';
 import { AuthOtpService } from './auth-otp.service';
 import { EmailAuthService } from './email-auth.service';
@@ -20,7 +22,7 @@ import { NotificationsModule } from '../users/notifications.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, ZcStoreItem, AuthOtp, AuthOAuthCode, AuthEmailCode, TelegramBotAuthSession]),
+    TypeOrmModule.forFeature([User, ZcStoreItem, AuthOtp, AuthOAuthCode, AuthEmailCode, TelegramBotAuthSession, AuthRefreshToken]),
     NotificationsModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
@@ -32,7 +34,7 @@ import { NotificationsModule } from '../users/notifications.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AuthOtpService, EmailAuthService, TelegramBotService, JwtStrategy],
+  providers: [AuthService, AuthTokenService, AuthOtpService, EmailAuthService, TelegramBotService, JwtStrategy],
   exports: [AuthService, JwtModule, PassportModule],
 })
 export class AuthModule {}
