@@ -12,6 +12,8 @@ async function bootstrap() {
   // Prevent body-less 304 responses from breaking mobile API clients that do
   // not maintain a corresponding HTTP cache. User/account data is always fresh.
   const httpApp = app.getHttpAdapter().getInstance();
+  // Trust the single ingress proxy so req.ip resolves the actual client IP on Railway.
+  httpApp.set('trust proxy', 1);
   httpApp.disable('etag');
   httpApp.use((_request: Request, response: Response, next: NextFunction) => {
     response.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
