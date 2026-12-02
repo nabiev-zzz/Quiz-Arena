@@ -9,6 +9,7 @@ import { Alert, Linking } from 'react-native';
 
 import {
   AuthUser,
+  AuthResponse,
   UpdateProfileInput,
   API_BASE_URL,
   exchangeGoogleCode,
@@ -26,7 +27,7 @@ import {
   requestEmailPasswordReset,
   createTelegramBotAuthSession,
   verifyTelegramBotAuthCode,
-  saveToken,
+  saveAuthTokens,
   resetPasswordWithEmail,
 } from '../services/authService';
 import { removePushDevice } from '../services/pushNotificationsService';
@@ -51,7 +52,7 @@ interface AuthContextValue {
   startTelegramLogin: () => Promise<void>;
   createTelegramRegistration: typeof createTelegramBotAuthSession;
   verifyTelegramRegistration: typeof verifyTelegramBotAuthCode;
-  completeTelegramRegistration: (result: { accessToken: string; user: AuthUser }) => Promise<void>;
+  completeTelegramRegistration: (result: AuthResponse) => Promise<void>;
   updateProfile: (input: UpdateProfileInput) => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
@@ -164,8 +165,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await Linking.openURL(`${API_BASE_URL}/api/auth/google/start`);
   };
 
-  const completeTelegramRegistration = async (result: { accessToken: string; user: AuthUser }) => {
-    await saveToken(result.accessToken);
+  const completeTelegramRegistration = async (result: AuthResponse) => {
+    await saveAuthTokens(result);
     setUser(result.user);
   };
 
