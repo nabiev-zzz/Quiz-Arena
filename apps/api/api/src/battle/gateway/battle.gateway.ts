@@ -1385,7 +1385,7 @@ export class BattleGateway
 
     const battle = await this.getActiveBattle(matchId);
 
-    if (!battle || !battle.playerIds.includes(userId)) {
+    if (!battle || battle.cancelled || !battle.playerIds.includes(userId)) {
       client.emit('battle:reconnect:failed', {
         message: 'Davom etayotgan Battle topilmadi.',
       });
