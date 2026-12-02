@@ -8,7 +8,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { JwtService } from '@nestjs/jwt';
 import { MoreThan, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { createHash, randomInt } from 'node:crypto';
@@ -23,7 +22,6 @@ export class EmailAuthService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(AuthEmailCode) private readonly codes: Repository<AuthEmailCode>,
-    private readonly jwt: JwtService,
     private readonly authTokens: AuthTokenService,
     private readonly config: ConfigService,
   ) {}
