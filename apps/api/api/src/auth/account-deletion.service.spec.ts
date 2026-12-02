@@ -65,6 +65,7 @@ describe('AccountDeletionService', () => {
 
   it('sends the account deletion code to the linked Telegram bot before email or SMS', async () => {
     users.findOne.mockResolvedValue({ ...user, telegramSubject: '123456789' });
+    emailAuth.issueTelegramAccountDeletionCode.mockImplementation(async (_id: string, deliver: (code: string) => Promise<void>) => deliver('123456'));
     await expect(service.requestCode('user-1')).resolves.toMatchObject({
       channel: 'telegram',
       destination: 'Telegram bot',
@@ -72,6 +73,7 @@ describe('AccountDeletionService', () => {
       botUrl: 'https://t.me/zukkolab_bot?start=delete_account',
     });
     expect(emailAuth.issueTelegramAccountDeletionCode).toHaveBeenCalledWith('123456789', expect.any(Function));
+    expect(telegramBot.sendAccountDeletionCode).toHaveBeenCalledWith(123456789, '123456');
     expect(emailAuth.issueAccountDeletionCode).not.toHaveBeenCalled();
     expect(otp.issue).not.toHaveBeenCalled();
   });
