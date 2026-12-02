@@ -35,6 +35,7 @@ import { subjects as learningSubjects } from './src/data/subjects';
 import { getDailyTasks, claimDailyTask, type DailyTask } from './src/services/dailyTasksService';
 import { syncPushNotifications } from './src/services/pushNotificationsService';
 import { getNotifications } from './src/services/notificationsService';
+import { getBattleLeaderboard } from './src/services/battleService';
 
 import LearnScreen from './src/screens/LearnScreen';
 import DailyTasksScreen from './src/screens/DailyTasksScreen';
@@ -201,6 +202,7 @@ function AppContent() {
   const [homeDailyTasks, setHomeDailyTasks] = useState<DailyTask[]>([]);
   const homeDailyDateRef = useRef('');
   const [homeDailyLoading, setHomeDailyLoading] = useState(false);
+  const [homeRankPosition, setHomeRankPosition] = useState<number | null>(null);
 
   const loadHomeDailyTasks = async () => {
     if (!user) return;
@@ -325,13 +327,20 @@ function AppContent() {
   useEffect(() => {
     if (tab !== 'home' || !user) return;
     void loadHomeDailyTasks();
+    let active = true;
+    void getBattleLeaderboard(100).then((entries) => {
+      if (!active) return;
+      const ordered = [...entries].sort((a, b) => (b.rankPoints ?? 0) - (a.rankPoints ?? 0));
+      const index = ordered.findIndex((entry) => entry.userId === user.id);
+      setHomeRankPosition(index >= 0 ? (ordered[index].rank ?? index + 1) : null);
+    }).catch(() => { if (active) setHomeRankPosition(null); });
     const refreshAtDayChange = setInterval(() => {
       const tashkentDate = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit',
       }).format(new Date());
       if (homeDailyDateRef.current && tashkentDate !== homeDailyDateRef.current) void loadHomeDailyTasks();
     }, 60_000);
-    return () => clearInterval(refreshAtDayChange);
+    return () => { active = false; clearInterval(refreshAtDayChange); };
   }, [tab, user?.id]);
 
 
@@ -551,21 +560,25 @@ function AppContent() {
         )}
 
         {normalizedQuery.length === 0 && (
-          <View style={styles.homeStatsRow}>
-            <View style={[styles.homeStatCard, { backgroundColor: tokens.colors.surface, borderWidth: 1, borderColor }]}>
-              <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(148,99,213,0.14)' }]}><Ionicons name="school-outline" size={17} color="#9463D5" /></View>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>LVL {user?.level ?? 1}</LocalizedText>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>Daraja</LocalizedText>
+          <View style={[styles.homeStatsRow, { backgroundColor: tokens.colors.surface, borderColor }]}>
+            <View style={styles.homeStatCell}>
+              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>LVL</LocalizedText>
+              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{user?.level ?? 1}</LocalizedText>
             </View>
-            <View style={[styles.homeStatCard, { backgroundColor: tokens.colors.surface, borderWidth: 1, borderColor }]}>
-              <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(50,156,131,0.14)' }]}><Ionicons name="sparkles-outline" size={17} color="#329C83" /></View>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{user?.xp ?? 0}</LocalizedText>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>XP ball</LocalizedText>
+            <View style={[styles.homeStatDivider, { backgroundColor: borderColor }]} />
+            <View style={styles.homeStatCell}>
+              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>XP</LocalizedText>
+              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{(user?.xp ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
             </View>
-            <View style={[styles.homeStatCard, { backgroundColor: tokens.colors.surface, borderWidth: 1, borderColor }]}>
-              <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(192,138,36,0.14)' }]}><Ionicons name="wallet-outline" size={17} color="#C08A24" /></View>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{user?.zcBalance ?? 0}</LocalizedText>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>ZC balans</LocalizedText>
+            <View style={[styles.homeStatDivider, { backgroundColor: borderColor }]} />
+            <View style={styles.homeStatCell}>
+              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>ZC</LocalizedText>
+              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{(user?.zcBalance ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
+            </View>
+            <View style={[styles.homeStatDivider, { backgroundColor: borderColor }]} />
+            <View style={[styles.homeStatCell, { flex: 1.55 }]}>
+              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]} numberOfLines={1}>Reytingdagi o‘rni</LocalizedText>
+              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{homeRankPosition ? '#' + homeRankPosition : '—'}</LocalizedText>
             </View>
           </View>
         )}
@@ -1294,11 +1307,11 @@ const styles = StyleSheet.create({
   dailyClaimedText: { color: '#27B98A', fontSize: 9, fontWeight: '800', marginLeft: 33, marginTop: 7 },
   dailyHomeFooter: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 13, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(140,130,170,0.2)' },
   dailyHomeFooterText: { fontSize: 9, flex: 1 },
-  homeStatsRow: { flexDirection: 'row', gap: 9, marginTop: -5, marginBottom: 22 },
-  homeStatCard: { flex: 1, minWidth: 0, minHeight: 96, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(128,140,155,0.14)', padding: 12, justifyContent: 'center' },
-  homeStatIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
-  homeStatValue: { fontSize: 16, fontWeight: '900', letterSpacing: -0.3 },
-  homeStatLabel: { fontSize: 9, fontWeight: '700', marginTop: 3 },
+  homeStatsRow: { width: '100%', minHeight: 58, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 13, marginTop: -5, marginBottom: 22, paddingHorizontal: 7, paddingVertical: 8 },
+  homeStatCell: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  homeStatDivider: { width: StyleSheet.hairlineWidth, height: 27 },
+  homeStatValue: { fontSize: 13, fontWeight: '800', letterSpacing: -0.2 },
+  homeStatLabel: { fontSize: 8, fontWeight: '700', marginTop: 0, textAlign: 'center' },
   homeSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   homeSectionTitle: { fontSize: 10, fontWeight: '900', letterSpacing: 1.35 },
   homeXpChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(245,196,81,0.12)', borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5 },
