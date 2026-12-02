@@ -35,7 +35,6 @@ export default function GlassButton({
     ? (isDark ? '#F4F8FC' : '#172638')
     : variant === 'primary' ? '#FFFFFF' : tokens.colors.text;
   const glassButtonBackground = isDark ? 'rgba(225,238,250,0.22)' : 'rgba(255,255,255,0.64)';
-  const glassButtonBorder = isDark ? 'rgba(220,236,250,0.34)' : 'rgba(255,255,255,0.96)';
 
   return (
     <Pressable
@@ -50,18 +49,16 @@ export default function GlassButton({
           borderRadius: tokens.radius.md,
           opacity: inactive ? tokens.opacity.disabled : 1,
           transform: [{ translateY: pressed && !inactive ? 3 : 0 }],
-          borderWidth: 1,
-          borderBottomWidth: pressed && !inactive ? 1 : 4,
-          borderBottomColor: variant === 'primary' ? tokens.colors.primaryDark : tokens.colors.borderStrong,
+          borderWidth: 0,
+          borderBottomWidth: 0,
           backgroundColor: isLiquidGlass
             ? glassButtonBackground
             : variant === 'primary' ? 'transparent' : tokens.colors.surfaceElevated,
-          borderColor: isLiquidGlass ? glassButtonBorder : tokens.colors.borderStrong,
           shadowColor: isDark ? '#000000' : '#405A70',
-          shadowOpacity: inactive ? 0.08 : (isDark ? 0.42 : 0.22),
-          shadowRadius: pressed && !inactive ? 3 : 9,
-          shadowOffset: { width: 0, height: pressed && !inactive ? 1 : 5 },
-          elevation: pressed && !inactive ? 2 : 6,
+          shadowOpacity: inactive ? 0.06 : (isDark ? 0.48 : 0.24),
+          shadowRadius: pressed && !inactive ? 5 : 16,
+          shadowOffset: { width: 0, height: pressed && !inactive ? 2 : 9 },
+          elevation: pressed && !inactive ? 3 : 10,
         },
         style,
       ]}
@@ -95,7 +92,7 @@ export default function GlassButton({
 const styles = StyleSheet.create({
   wrapper: {
     overflow: 'visible',
-    borderWidth: 1,
+    borderWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
