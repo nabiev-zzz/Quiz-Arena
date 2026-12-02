@@ -52,7 +52,7 @@ export default function LeaderboardScreen({ leaderboard, currentUserId, loading 
         <View style={s.summaryCopy}><LocalizedText style={s.summaryTitle}>Battle reytingi</LocalizedText><LocalizedText style={s.summaryText}>O‘rinlar rank ochkolari bo‘yicha belgilanadi</LocalizedText></View>
         <LocalizedText style={s.total}>{users.length}</LocalizedText>
       </View>
-      {myEntry && <Animated.View entering={FadeInUp.duration(360)} style={s.myStanding}>
+      {myEntry && <Animated.View accessibilityLabel={`Sizning natijangiz: ${myEntry.rank ?? myPosition + 1}-o‘rin, ${myEntry.rankPoints ?? 0} RP, ${myEntry.rankTier || "Bronze"} ligasi, ${myEntry.wins ?? 0} g‘alaba`} entering={FadeInUp.duration(360)} style={s.myStanding}>
         <View style={s.myStandingTop}>
           <View style={s.myStandingIcon}><Ionicons name="person" size={17} color={c.primaryLight} /></View>
           <View style={s.myStandingCopy}>
