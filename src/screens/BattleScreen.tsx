@@ -11,6 +11,7 @@ import Animated, {
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Pressable,
   Share,
   StyleSheet,
@@ -706,8 +707,65 @@ export default function BattleScreen({
     }
 
     if (question) {
+      const players = started?.players || match?.players || [];
+      const myPlayer = players.find((player) => player.id === user?.id);
+      const opponent = players.find((player) => player.id !== user?.id);
+      const renderPlayer = (player: typeof players[number] | undefined, self: boolean) => {
+        if (!player) return null;
+        const displayName = self
+          ? user?.displayName || player.displayName || 'Siz'
+          : player.displayName || 'Raqib';
+        const rankTier = player.rankTier || 'Bronze';
+        const rankColor = rankTier === 'Grandmaster' || rankTier === 'Master'
+          ? '#EFCB78'
+          : rankTier === 'Diamond'
+            ? '#63C9E8'
+            : rankTier === 'Platinum'
+              ? '#75C8B9'
+              : rankTier === 'Gold'
+                ? '#E7BD59'
+                : rankTier === 'Silver'
+                  ? '#B9C5D4'
+                  : '#CD8A58';
+        return (
+          <View style={[styles.battlePlayerCard, self ? styles.battlePlayerSelf : styles.battlePlayerOpponent]}>
+            <View style={styles.battlePlayerAvatarColumn}>
+              <View style={styles.battlePlayerAvatar}>
+                {player.avatarUrl ? (
+                  <Image source={{ uri: player.avatarUrl }} style={styles.battlePlayerAvatarImage} />
+                ) : (
+                  <LocalizedText style={styles.battlePlayerInitial}>
+                    {displayName.trim().charAt(0).toLocaleUpperCase()}
+                  </LocalizedText>
+                )}
+              </View>
+              <View style={styles.battlePlayerLevel}>
+                <LocalizedText style={styles.battlePlayerLevelText}>LVL {player.level ?? 1}</LocalizedText>
+              </View>
+            </View>
+            <View style={styles.battlePlayerIdentity}>
+              <LocalizedText numberOfLines={1} style={styles.battlePlayerName}>{displayName}</LocalizedText>
+              <View style={styles.battlePlayerMeta}>
+                <View style={[styles.battlePlayerRank, { borderColor: rankColor }]}>
+                  <LocalizedText style={[styles.battlePlayerRankText, { color: rankColor }]}>{rankTier.toUpperCase()}</LocalizedText>
+                </View>
+                {self ? <LocalizedText style={styles.battlePlayerYou}>SIZ</LocalizedText> : null}
+              </View>
+              <LocalizedText style={styles.battlePlayerPoints}>
+                {(player.rankPoints ?? 0).toLocaleString('uz-UZ')} RP
+              </LocalizedText>
+            </View>
+            <View style={styles.battlePlayerScore}>
+              <LocalizedText style={styles.battlePlayerScoreValue}>{scores[player.id] ?? 0}</LocalizedText>
+              <LocalizedText style={styles.battlePlayerScoreLabel}>BALL</LocalizedText>
+            </View>
+          </View>
+        );
+      };
+
       return (
         <View style={styles.card}>
+          <View style={styles.battlePlayersTop}>{renderPlayer(opponent, false)}</View>
           <LocalizedText style={styles.muted}>
             Savol {question.questionIndex + 1} / {question.totalQuestions}
           </LocalizedText>
@@ -765,6 +823,7 @@ export default function BattleScreen({
               />
             )
           ) : null}
+          <View style={styles.battlePlayersBottom}>{renderPlayer(myPlayer, true)}</View>
         </View>
       );
     }
@@ -2570,6 +2629,47 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
       fontSize: 14,
       paddingVertical: 6,
     },
+    battlePlayersTop: { alignItems: 'flex-end', marginBottom: 10 },
+    battlePlayersBottom: { alignItems: 'flex-start', marginTop: 14 },
+    battlePlayerCard: {
+      width: '91%',
+      minHeight: 78,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      paddingHorizontal: 10,
+      paddingVertical: 9,
+      borderRadius: 17,
+      backgroundColor: dark ? '#211A35' : '#F1EDFF',
+      borderWidth: 1,
+      borderColor: dark ? 'rgba(167,139,250,0.42)' : '#D9CCFA',
+    },
+    battlePlayerOpponent: { alignSelf: 'flex-end' },
+    battlePlayerSelf: { alignSelf: 'flex-start' },
+    battlePlayerAvatarColumn: { alignItems: 'center', justifyContent: 'center', gap: 3 },
+    battlePlayerAvatar: {
+      width: 43, height: 43, borderRadius: 22, overflow: 'hidden',
+      alignItems: 'center', justifyContent: 'center',
+      backgroundColor: dark ? '#493477' : '#7654B8',
+      borderWidth: 2, borderColor: '#A78BFA',
+    },
+    battlePlayerAvatarImage: { width: '100%', height: '100%' },
+    battlePlayerInitial: { color: '#FFFFFF', fontSize: 19, fontWeight: '900' },
+    battlePlayerLevel: {
+      minWidth: 40, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 9,
+      backgroundColor: dark ? '#44336B' : '#E1D7FF',
+    },
+    battlePlayerLevelText: { color: dark ? '#E9DFFF' : '#5D429A', fontSize: 8, fontWeight: '900' },
+    battlePlayerIdentity: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 4 },
+    battlePlayerName: { color: colors.text, fontSize: 12, fontWeight: '900' },
+    battlePlayerMeta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    battlePlayerRank: { borderWidth: 1, borderRadius: 7, paddingHorizontal: 5, paddingVertical: 2 },
+    battlePlayerRankText: { fontSize: 8, fontWeight: '900', letterSpacing: 0.4 },
+    battlePlayerYou: { color: '#A78BFA', fontSize: 8, fontWeight: '900' },
+    battlePlayerPoints: { color: colors.muted, fontSize: 9, fontWeight: '700' },
+    battlePlayerScore: { minWidth: 31, alignItems: 'center', justifyContent: 'center' },
+    battlePlayerScoreValue: { color: colors.text, fontSize: 17, fontWeight: '900' },
+    battlePlayerScoreLabel: { color: colors.muted, fontSize: 7, fontWeight: '800' },
     timer: {
       alignSelf: 'center',
       overflow: 'hidden',

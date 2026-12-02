@@ -7,7 +7,12 @@ export type BattleMode = 'casual' | 'ranked' | 'private';
 
 export interface BattlePlayer {
   id: string;
-  username: string;
+  username?: string;
+  displayName?: string;
+  avatarUrl?: string | null;
+  level?: number;
+  rankPoints?: number;
+  rankTier?: string;
 }
 
 export interface BattleQuestion {
