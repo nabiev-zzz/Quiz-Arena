@@ -1,5 +1,6 @@
 import { INestApplicationContext } from '@nestjs/common';
 import { jest } from '@jest/globals';
+import type { Server as HttpServer } from 'node:http';
 import { RedisIoAdapter } from './redis-io.adapter';
 
 type TestWebSocket = {
@@ -89,6 +90,14 @@ describe('RedisIoAdapter (two real Socket.IO API instances)', () => {
   let hostClient: TestSocketClient;
   let guestClient: TestSocketClient;
 
+  const getHttpServer = (io: NonNullable<typeof ioA>): HttpServer => {
+    const engine = io.engine as unknown as { httpServer?: HttpServer };
+    if (!engine.httpServer) {
+      throw new Error('Socket.IO Engine.IO HTTP server was not initialized.');
+    }
+    return engine.httpServer;
+  };
+
 
   beforeAll(async () => {
     adapterA = new RedisIoAdapter({} as INestApplicationContext);
@@ -106,8 +115,10 @@ describe('RedisIoAdapter (two real Socket.IO API instances)', () => {
       });
     }
 
-    const addressA = ioA.httpServer.address();
-    const addressB = ioB.httpServer.address();
+    const httpServerA = getHttpServer(ioA);
+    const httpServerB = getHttpServer(ioB);
+    const addressA = httpServerA.address();
+    const addressB = httpServerB.address();
     if (!addressA || typeof addressA === 'string' || !addressB || typeof addressB === 'string') {
       throw new Error('Socket.IO integration servers did not bind to ephemeral TCP ports.');
     }
@@ -121,9 +132,17 @@ describe('RedisIoAdapter (two real Socket.IO API instances)', () => {
   afterAll(async () => {
     hostClient?.close();
     guestClient?.close();
+    const httpServers = [ioA, ioB]
+      .filter((io): io is NonNullable<typeof ioA> => Boolean(io))
+      .map((io) => getHttpServer(io));
     await Promise.all([
-      ioA && new Promise<void>((resolve) => ioA.close(() => resolve())),
-      ioB && new Promise<void>((resolve) => ioB.close(() => resolve())),
+      ...httpServers.map(
+        (server) =>
+          new Promise<void>((resolve) => {
+            if (!server.listening) return resolve();
+            server.close(() => resolve());
+          }),
+      ),
       adapterA?.closeRedisConnections(),
       adapterB?.closeRedisConnections(),
     ]);
