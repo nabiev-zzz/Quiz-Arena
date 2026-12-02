@@ -258,6 +258,23 @@ function AppContent() {
   const [showTelegramWelcome, setShowTelegramWelcome] = useState(false);
 
   useEffect(() => {
+    if (loading || user) return;
+    setTab('home');
+    setShowNotificationCenter(false);
+    setShowDailyTasks(false);
+    setSupportScreen(null);
+    setShowSettings(false);
+    setShowPremium(false);
+    setShowDocumentQuiz(false);
+    setShowSmartPractice(false);
+    setShowShop(false);
+    setSelectedPublicUsername(null);
+    setSelectedTopic(null);
+    setSelectedSubject(null);
+    setLearningLessonMode(false);
+  }, [user?.id, loading]);
+
+  useEffect(() => {
     if (!ready || loading || !user) return;
     let active = true;
     void (async () => {
