@@ -503,7 +503,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     title: { color: colors.text, fontSize: 27, lineHeight: 34, fontWeight: '900', letterSpacing: -0.7 },
     subtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 20, marginTop: 7 },
     searchBox: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(164,174,224,0.28)', backgroundColor: colors.surface, marginBottom: 17 },
-    searchBoxBleed: { marginHorizontal: -20, borderRadius: 0, borderLeftWidth: 0, borderRightWidth: 0, paddingHorizontal: 20 },
+    searchBoxBleed: { marginHorizontal: 0, borderRadius: 19, borderLeftWidth: 1, borderRightWidth: 1, paddingHorizontal: 16 },
     searchInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: 13, paddingVertical: 10 },
     sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 11 },
     sectionTitle: { color: colors.textMuted, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
