@@ -731,7 +731,7 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
     return finished;
   }
   async cancelMatch(matchId: string): Promise<boolean> {
-    await this.matchRepository.manager.transaction(async (manager) => {
+    return this.matchRepository.manager.transaction(async (manager) => {
       const matchRepo = manager.getRepository(BattleMatch);
       const match = await matchRepo.findOne({
         where: { id: matchId },
