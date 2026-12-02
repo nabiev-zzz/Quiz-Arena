@@ -382,9 +382,13 @@ function AppContent() {
 
   const openTab = (nextTab: Tab, afterOpen?: () => void) => {
     if (!user && (nextTab === 'battle' || nextTab === 'ranking' || nextTab === 'profile' || nextTab === 'tutor')) {
-      requireAuth(() => openTab(nextTab, afterOpen));
+      requireAuth(() => performOpenTab(nextTab, afterOpen));
       return;
     }
+    performOpenTab(nextTab, afterOpen);
+  };
+
+  const performOpenTab = (nextTab: Tab, afterOpen?: () => void) => {
     setShowNavigationDrawer(false);
     setShowDailyTasks(false);
     // A tab selection must dismiss every modal/secondary screen, including Support.
