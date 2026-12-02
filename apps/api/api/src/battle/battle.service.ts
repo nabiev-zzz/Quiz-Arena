@@ -730,7 +730,7 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
     }
     return finished;
   }
-  async cancelMatch(matchId: string): Promise<void> {
+  async cancelMatch(matchId: string): Promise<boolean> {
     await this.matchRepository.manager.transaction(async (manager) => {
       const matchRepo = manager.getRepository(BattleMatch);
       const match = await matchRepo.findOne({
@@ -739,7 +739,7 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
       });
 
       if (!match || match.status === 'finished' || match.status === 'cancelled') {
-        return;
+        return false;
       }
 
       match.status = 'cancelled';
@@ -749,6 +749,7 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
       match.rankChanges = {};
       match.finishedAt = new Date();
       await matchRepo.save(match);
+      return true;
     });
   }
 
