@@ -17,7 +17,7 @@ export default function LeaderboardScreen({ leaderboard, currentUserId, loading 
   const c = tokens.colors;
   const s = makeStyles(c);
   const [refreshing, setRefreshing] = useState(false);
-  const users = useMemo(() => [...leaderboard].sort((a,b) => (b.rankPoints ?? 0) - (a.rankPoints ?? 0)), [leaderboard]);
+  const users = useMemo(() => [...leaderboard].sort((a,b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER) || (b.rankPoints ?? 0) - (a.rankPoints ?? 0)), [leaderboard]);
   const myPosition = users.findIndex((entry) => Boolean(currentUserId && entry.userId === currentUserId));
   const myEntry = myPosition >= 0 ? users[myPosition] : undefined;
   const refresh = async () => { if (!onRefresh || refreshing) return; setRefreshing(true); try { await onRefresh(); } finally { setRefreshing(false); } };
