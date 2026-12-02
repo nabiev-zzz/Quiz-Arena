@@ -500,7 +500,7 @@ function AppContent() {
           </Pressable>
         </View>
 
-        <View style={[styles.homeSearchWrap, { width: '92%', alignSelf: 'center' }]}>
+        <View style={[styles.homeSearchWrap, { width: '98%', alignSelf: 'center' }]}>
           <View style={[styles.homeSearch, { borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor, backgroundColor: isLiquidGlass ? (isDark ? 'rgba(18,31,49,0.54)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}>
             <Ionicons name="search-outline" size={19} color={mutedColor} />
             <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Funksiya, fan yoki mavzuni qidiring" placeholderTextColor={mutedColor} style={[styles.homeSearchInput, { color: textColor }]} returnKeyType="search" autoCorrect={false} accessibilityLabel="Ilova bo‘ylab qidirish" />
@@ -1378,7 +1378,7 @@ const styles = StyleSheet.create({
   homeGreeting: { fontSize: 20, fontWeight: '900', marginTop: 3, letterSpacing: -0.35 },
   homeProfileButton: { width: 46, height: 46, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   homeSearchWrap: { marginTop: 2, marginBottom: 18 },
-  homeSearch: { minHeight: 48, borderRadius: 24, borderWidth: 1, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 0 },
+  homeSearch: { minHeight: 40, borderRadius: 20, borderWidth: 1, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
   homeSearchInput: { flex: 1, minWidth: 0, paddingVertical: 12, fontSize: 14 },
   dailyHomeCard: { borderWidth: 1, borderRadius: 22, padding: 18, marginBottom: 24, overflow: 'hidden' },
   dailyHomeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
