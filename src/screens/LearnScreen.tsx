@@ -183,21 +183,15 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
             <LocalizedText style={styles.sectionTitle}>BARCHA MAVZULAR</LocalizedText>
             <LocalizedText style={styles.sectionCount}>{filteredTopics.length} ta</LocalizedText>
           </View>
-          <View style={styles.topicList}>
-            {filteredTopics.map((topic) => {
-              const index = selectedSubject.topics.findIndex((item) => item.id === topic.id);
-              return (
-                <Pressable key={topic.id} style={({ pressed }) => [styles.topicCard, pressed && styles.pressed]} onPress={() => onTopicSelect?.(selectedSubject, topic)}>
-                  <View style={styles.topicNumber}><LocalizedText style={styles.numberText}>{String(index + 1).padStart(2, '0')}</LocalizedText></View>
-                  <View style={styles.topicInfo}>
-                    <LocalizedText style={styles.topicName}>{topic.name}</LocalizedText>
-                    <LocalizedText style={styles.topicDescription}>{topic.description}</LocalizedText>
-                    <LocalizedText style={styles.questionCount}>{topic.questionCount} ta savol</LocalizedText>
-                  </View>
-                  <Ionicons name="arrow-forward" size={16} color={colors.textMuted} />
+          <View style={styles.topicListBleed}>
+            <View style={styles.topicList}>
+              {filteredTopics.map((topic) => (
+                <Pressable key={topic.id} style={({ pressed }) => [styles.topicRow, pressed && styles.pressed]} onPress={() => onTopicSelect?.(selectedSubject, topic)}>
+                  <LocalizedText style={styles.topicRowName}>{topic.name}</LocalizedText>
+                  <Ionicons name="chevron-forward" size={17} color={colors.textMuted} />
                 </Pressable>
-              );
-            })}
+              ))}
+            </View>
           </View>
           {filteredTopics.length === 0 && <LocalizedText style={styles.emptyText}>Bu qidiruv bo‘yicha mavzu topilmadi.</LocalizedText>}
         </>
@@ -544,14 +538,10 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     largeIconBox: { width: 58, height: 58, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     largeIcon: { fontSize: 31, fontWeight: '800' },
     detailCopy: { flex: 1, minWidth: 0 },
-    topicList: { gap: 8 },
-    topicCard: { minHeight: 72, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 18, padding: 15, borderWidth: 1, borderColor: colors.glassBorder, gap: 11 },
-    topicNumber: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.surfaceElevated, alignItems: 'center', justifyContent: 'center' },
-    numberText: { color: colors.primary, fontSize: 11, fontWeight: '900' },
-    topicInfo: { flex: 1, minWidth: 0 },
-    topicName: { color: colors.text, fontSize: 12, fontWeight: '800' },
-    topicDescription: { color: colors.textMuted, fontSize: 10, marginTop: 3 },
-    questionCount: { color: colors.primary, fontSize: 10, fontWeight: '700', marginTop: 5 },
+    topicListBleed: { marginHorizontal: -20 },
+    topicList: { borderTopWidth: 1, borderTopColor: colors.border },
+    topicRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: colors.border },
+    topicRowName: { color: colors.text, fontSize: 15, fontWeight: '700', flex: 1, paddingRight: 12 },
     emptyText: { color: colors.textMuted, fontSize: 12, textAlign: 'center', paddingVertical: 20 },
     pressed: { opacity: 0.72, transform: [{ scale: 0.985 }] },
   });
