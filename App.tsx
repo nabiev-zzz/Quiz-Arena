@@ -712,6 +712,7 @@ function AppContent() {
       return (
         <LearnScreen
           dockStretch={dockStretch}
+          onAuthRequired={requireAuth}
           initialSubject={selectedSubject}
           onTopicSelect={(subject, topic) => requireAuth(() => {
             setSelectedSubject(subject);
