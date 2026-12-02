@@ -3,6 +3,8 @@ import {
   Logger,
   OnModuleInit,
   UnauthorizedException,
+  ForbiddenException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -93,6 +95,40 @@ export class TelegramBotService implements OnModuleInit {
     }
   }
 
+  getStartUrl(payload = 'delete_account'): string {
+    const username = this.config.get<string>('TELEGRAM_BOT_USERNAME')?.trim() || 'quizarenaligininbot';
+    return `https://t.me/${username}${payload ? `?start=${encodeURIComponent(payload)}` : ''}`;
+  }
+
+  async sendAccountDeletionCode(telegramUserId: number, code: string): Promise<void> {
+    const token = this.botToken;
+    if (!token) throw new ServiceUnavailableException('Telegram bot xizmati sozlanmagan.');
+    let response: Response;
+    try {
+      response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: telegramUserId,
+          text: `ZukkoLab akkauntini o‘chirish kodi: ${code}\\n\\nKod 5 daqiqa amal qiladi. Uni hech kimga bermang. Agar bu so‘rovni siz yubormagan bo‘lsangiz, xabarni e’tiborsiz qoldiring.`,
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      throw new ServiceUnavailableException('Telegram botga ulanib bo‘lmadi. Keyinroq qayta urinib ko‘ring.');
+    }
+    const result = await response.json().catch(() => null) as
+      | { ok?: boolean; description?: string }
+      | null;
+    if (!response.ok || !result?.ok) {
+      const description = result?.description?.toLowerCase() || '';
+      if (response.status === 403 || description.includes("bot can't initiate conversation")) {
+        throw new ForbiddenException('Avval ZukkoLab Telegram botini ochib, /start tugmasini bosing. Keyin ilovaga qaytib kodni qayta so‘rang.');
+      }
+      throw new ServiceUnavailableException('Telegram orqali kod yuborilmadi. Keyinroq qayta urinib ko‘ring.');
+    }
+  }
+
   private async sendMessage(
     chatId: number,
     text: string,
@@ -130,6 +166,14 @@ export class TelegramBotService implements OnModuleInit {
     if (message.text?.trim().startsWith('/start')) {
       const payloadPart = message.text.trim().split(/\s+/, 2)[1] || '';
       const sessionId = payloadPart.startsWith('auth_') ? payloadPart.slice(5) : '';
+      if (payloadPart === 'delete_account') {
+        await this.sendMessage(
+          message.chat.id,
+          'ZukkoLab akkauntini o‘chirish tasdiqlash kodi shu bot orqali yuboriladi. Ilovaga qayting va kodni qayta so‘rang.',
+          { remove_keyboard: true },
+        );
+        return;
+      }
       if (sessionId) {
         try {
           await this.authService.bindTelegramBotSession(sessionId, sender.id);
