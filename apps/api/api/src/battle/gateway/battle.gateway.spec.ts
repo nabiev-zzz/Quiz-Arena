@@ -158,6 +158,7 @@ describe('BattleGateway private Friends Battle rooms', () => {
     battleStateStore.isReady.mockReturnValue(true);
     battleStateStore.listActive.mockResolvedValue([snapshot]);
     battleStateStore.get.mockResolvedValue(snapshot);
+    battleStateStore.claimCancel.mockResolvedValue({ ...snapshot, cancelled: true, finishing: true });
 
     const disconnectedSocket = makeSocket('remote-player', 'socket-remote-player');
     await gateway.handleDisconnect(disconnectedSocket as never);
