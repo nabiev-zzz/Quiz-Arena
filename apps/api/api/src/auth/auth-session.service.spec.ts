@@ -28,11 +28,14 @@ describe('AuthTokenService session management', () => {
     const { service, repository } = makeService();
     const result = await service.listSessions(userId);
 
-    expect(repository.find).toHaveBeenCalledWith({
-      where: { userId, usedAt: expect.anything(), revokedAt: expect.anything() },
-      select: { id: true, createdAt: true, expiresAt: true },
-      order: { createdAt: 'DESC' },
-    });
+    expect(repository.find).toHaveBeenCalledTimes(1);
+    const [findOptions] = repository.find.mock.calls[0] as any[];
+    expect(findOptions.where.userId).toBe(userId);
+    expect(findOptions.where.usedAt._type).toBe('isNull');
+    expect(findOptions.where.revokedAt._type).toBe('isNull');
+    expect(findOptions.where.expiresAt._type).toBe('moreThan');
+    expect(findOptions.select).toEqual({ id: true, createdAt: true, expiresAt: true });
+    expect(findOptions.order).toEqual({ createdAt: 'DESC' });
     expect(result).toHaveLength(1);
     expect(result[0]).toHaveProperty('id', sessionId);
     expect(result[0]).not.toHaveProperty('tokenHash');
@@ -42,10 +45,14 @@ describe('AuthTokenService session management', () => {
     const { service, repository, update } = makeService();
     await service.revokeSession(userId, sessionId);
 
-    expect(repository.findOne).toHaveBeenCalledWith({
-      where: { id: sessionId, userId, usedAt: expect.anything(), revokedAt: expect.anything() },
-      select: { id: true, familyId: true },
-    });
+    expect(repository.findOne).toHaveBeenCalledTimes(1);
+    const [findOptions] = repository.findOne.mock.calls[0] as any[];
+    expect(findOptions.where.id).toBe(sessionId);
+    expect(findOptions.where.userId).toBe(userId);
+    expect(findOptions.where.usedAt._type).toBe('isNull');
+    expect(findOptions.where.revokedAt._type).toBe('isNull');
+    expect(findOptions.where.expiresAt._type).toBe('moreThan');
+    expect(findOptions.select).toEqual({ id: true, familyId: true });
     expect(update.where).toHaveBeenCalledWith(
       '"userId" = :userId AND "familyId" = :familyId AND "revokedAt" IS NULL',
       { userId, familyId: '33333333-3333-4333-8333-333333333333' },
