@@ -51,7 +51,7 @@ describe('AccountDeletionService', () => {
     };
     otp = { issue: jest.fn().mockResolvedValue(undefined), verify: jest.fn().mockResolvedValue('998901234567') };
     storage = { delete: jest.fn().mockResolvedValue({ deleted: true }), deleteUserMediaPrefix: jest.fn().mockResolvedValue(undefined) };
-    telegramBot = { isConfigured: jest.fn().mockReturnValue(true), sendAccountDeletionCode: jest.fn().mockResolvedValue(undefined), getStartUrl: jest.fn((payload: string) => `https://t.me/zukkolab_bot?start=${payload}`) };
+    telegramBot = { isConfigured: jest.fn().mockReturnValue(false), sendAccountDeletionCode: jest.fn().mockResolvedValue(undefined), getStartUrl: jest.fn((payload: string) => `https://t.me/zukkolab_bot?start=${payload}`) };
     telegramSessionQuery = {
       update: jest.fn().mockReturnThis(), set: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(), orderBy: jest.fn().mockReturnThis(),
@@ -102,6 +102,7 @@ describe('AccountDeletionService', () => {
   });
 
   it('creates a one-time Telegram deep link for accounts without a linked Telegram identity', async () => {
+    telegramBot.isConfigured.mockReturnValue(true);
     const result = await service.requestCode('user-1');
     expect(result).toMatchObject({
       channel: 'telegram',
