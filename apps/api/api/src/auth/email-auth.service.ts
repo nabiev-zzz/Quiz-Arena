@@ -8,7 +8,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { JwtService } from '@nestjs/jwt';
 import { MoreThan, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
@@ -16,13 +15,14 @@ import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { User } from '../users/entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
 import { AuthEmailCode } from './entities/auth-email-code.entity';
+import { AuthTokenService } from './auth-token.service';
 
 @Injectable()
 export class EmailAuthService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(AuthEmailCode) private readonly codes: Repository<AuthEmailCode>,
-    private readonly jwt: JwtService,
+    private readonly authTokens: AuthTokenService,
     private readonly config: ConfigService,
   ) {}
 
@@ -67,7 +67,7 @@ export class EmailAuthService {
     }
   }
 
-  private async issueCode(email: string, purpose: 'verify_email' | 'password_reset' | 'account_deletion') {
+  private async issueCode(email: string, purpose: 'verify_email' | 'password_reset') {
     const now = new Date();
     const recent = await this.codes.find({
       where: { email, purpose, createdAt: MoreThan(new Date(now.getTime() - 60 * 60 * 1000)) },
@@ -152,9 +152,8 @@ export class EmailAuthService {
   }
 
   private async createSession(user: User) {
-    const accessToken = await this.jwt.signAsync({ sub: user.id, username: user.username });
     return {
-      accessToken,
+      ...(await this.authTokens.issue(user)),
       user: {
         id: user.id,
         displayName: user.displayName,
@@ -246,8 +245,12 @@ export class EmailAuthService {
     if (!user || !user.emailVerifiedAt || user.status !== 'active') {
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
-    user.passwordHash = await bcrypt.hash(newPassword, 12);
-    await this.users.save(user);
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await this.users.createQueryBuilder()
+      .update(User)
+      .set({ passwordHash, tokenVersion: () => '"tokenVersion" + 1' })
+      .where('id = :id', { id: user.id })
+      .execute();
     return { message: 'Parol muvaffaqiyatli yangilandi. Yangi parol bilan kiring.' };
   }
 }
