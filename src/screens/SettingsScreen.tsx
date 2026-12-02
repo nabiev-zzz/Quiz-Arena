@@ -234,7 +234,7 @@ export default function SettingsScreen({
     try {
       await Linking.openURL(`https://quiz-arena-website-production.up.railway.app/${path}`);
     } catch {
-      showLocalizedAlert('Xatolik', 'Sahifani ochib bo‘lmadi. zelqencoresupport@gmail.com manziliga murojaat qiling.');
+      showLocalizedAlert('Xatolik', 'Sahifani ochib bo‘lmadi. nabijonovfaxriyor007@gmail.com manziliga murojaat qiling.');
     }
   };
 
@@ -273,7 +273,7 @@ export default function SettingsScreen({
   };
 
   const confirmAccountDeletion = async () => {
-    if (!/^\\d{6}$/.test(deletionCode)) {
+    if (!/^\d{6}$/.test(deletionCode)) {
       setDeletionError('6 xonali tasdiqlash kodini kiriting.');
       return;
     }
