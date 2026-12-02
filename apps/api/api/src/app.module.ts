@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -11,12 +12,15 @@ import { BattleModule } from './battle/battle.module';
 import { UsersModule } from './users/users.module';
 import { LearningModule } from './learning/learning.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { AuthRateLimitGuard } from './auth/auth-rate-limit.guard';
 
 import { CreateUsersTable20261122173000 } from './database/migrations/CreateUsersTable';
 import { CreateAiTutorMessages20261122180000 } from './database/migrations/CreateAiTutorMessages';
 import { AddAiTutorModesAndTopicProgress20261130120000 } from './database/migrations/AddAiTutorModesAndTopicProgress20261130120000';
 import { AddUserProfileFields20261122192000 } from './database/migrations/AddUserProfileFields';
 import { AddUserProfileBackground20261129162000 } from './database/migrations/AddUserProfileBackground';
+import { AddUserTokenVersion20261202090000 } from './database/migrations/AddUserTokenVersion20261202090000';
+import { CreateAuthRefreshTokens20261202110000 } from './database/migrations/CreateAuthRefreshTokens20261202110000';
 import { AddAccountDeletionMediaCleanup20261202090000 } from './database/migrations/AddAccountDeletionMediaCleanup20261202090000';
 import { AddUserRankPoints20261124002500 } from './database/migrations/AddUserRankPoints';
 import { AddUserZcBalance20261125230000 } from './database/migrations/AddUserZcBalance';
@@ -125,6 +129,8 @@ import { CreateBattleQuestions20261122220000 } from './battle/database/CreateBat
         AllowAdminGrantSubscriptionProvider20261126130000,
         AddCommunityClipInteractions20261127050000,
         AddUserProfileBackground20261129162000,
+        AddUserTokenVersion20261202090000,
+        CreateAuthRefreshTokens20261202110000,
         AddAccountDeletionMediaCleanup20261202090000,
       ],
       migrationsRun: process.env.AI_WORKER_PROCESS !== 'true',
@@ -138,6 +144,6 @@ import { CreateBattleQuestions20261122220000 } from './battle/database/CreateBat
     SubscriptionsModule,
   ],
   controllers: [AppController, HealthController],
-  providers: [AppService],
+  providers: [AppService, { provide: APP_GUARD, useClass: AuthRateLimitGuard }],
 })
 export class AppModule {}
