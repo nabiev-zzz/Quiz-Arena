@@ -226,6 +226,39 @@ export async function linkPhoneNumber(input: {
   });
 }
 
+export interface AuthSession {
+  id: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export async function getAuthSessions(): Promise<AuthSession[]> {
+  const token = await getToken();
+  if (!token) throw new Error('Kirish tokeni topilmadi');
+  return request<AuthSession[]>('/api/auth/sessions', {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export async function revokeAuthSession(sessionId: string): Promise<void> {
+  const token = await getToken();
+  if (!token) throw new Error('Kirish tokeni topilmadi');
+  await request<void>(`/api/auth/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export async function revokeAllAuthSessions(): Promise<void> {
+  const token = await getToken();
+  if (!token) throw new Error('Kirish tokeni topilmadi');
+  await request<void>('/api/auth/logout-all', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
 export async function getCurrentUser(): Promise<AuthUser> {
   const token = await getToken();
   if (!token) throw new Error('Kirish tokeni topilmadi');
