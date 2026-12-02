@@ -110,7 +110,7 @@ export class TelegramBotService implements OnModuleInit {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: telegramUserId,
-          text: `ZukkoLab akkauntini o‘chirish kodi: ${code}\\n\\nKod 5 daqiqa amal qiladi. Uni hech kimga bermang. Agar bu so‘rovni siz yubormagan bo‘lsangiz, xabarni e’tiborsiz qoldiring.`,
+          text: `ZukkoLab akkauntini o‘chirish kodi: ${code}\n\nKod 5 daqiqa amal qiladi. Uni hech kimga bermang. Agar bu so‘rovni siz yubormagan bo‘lsangiz, xabarni e’tiborsiz qoldiring.`,
         }),
         signal: AbortSignal.timeout(10_000),
       });
