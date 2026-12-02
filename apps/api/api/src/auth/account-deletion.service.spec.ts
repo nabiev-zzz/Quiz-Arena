@@ -110,7 +110,7 @@ describe('AccountDeletionService', () => {
       requiresBotStart: true,
       expiresInSeconds: 600,
     });
-    expect(result.botUrl).toMatch(/^https:\/\/t\.me\/zukkolab_bot\?start=delete_[A-Za-z0-9_-]{30,40}$/);
+    expect((result as { botUrl?: string }).botUrl).toMatch(/^https:\/\/t\.me\/zukkolab_bot\?start=delete_[A-Za-z0-9_-]{30,40}$/);
     expect(telegramSessions.save).toHaveBeenCalledWith(expect.objectContaining({
       purpose: 'account_deletion',
       userId: 'user-1',
