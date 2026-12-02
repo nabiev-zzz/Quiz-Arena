@@ -14,7 +14,7 @@ describe('JwtStrategy token version revocation', () => {
   };
 
   let strategy: JwtStrategy;
-  let findOne: ReturnType<typeof jest.fn>;
+  let findOne: any;
 
   beforeEach(() => {
     findOne = jest.fn().mockResolvedValue(activeUser);
