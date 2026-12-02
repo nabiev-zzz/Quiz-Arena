@@ -510,73 +510,6 @@ function AppContent() {
 
         {normalizedQuery.length === 0 && (
           <Pressable
-            onPress={() => openTab('learn')}
-            accessibilityRole="button"
-            accessibilityLabel={language === 'ru' ? 'Начать обучение' : language === 'en' ? 'Start learning' : 'O‘qishni boshlash'}
-            style={{
-              minHeight: 126,
-              borderRadius: 24,
-              borderWidth: 1,
-              borderColor: isDark ? 'rgba(82,157,220,0.34)' : 'rgba(36,125,184,0.22)',
-              backgroundColor: isDark ? '#14263A' : '#EAF4FC',
-              paddingHorizontal: 19,
-              paddingVertical: 17,
-              marginBottom: 18,
-              flexDirection: 'row',
-              alignItems: 'center',
-              overflow: 'hidden',
-            }}
-          >
-            <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
-              <LocalizedText style={{ color: '#247DB8', fontSize: 10, fontWeight: '900', letterSpacing: 1.4, marginBottom: 7 }}>
-                {language === 'ru' ? 'ВАШ СЛЕДУЮЩИЙ ШАГ' : language === 'en' ? 'YOUR NEXT STEP' : 'KEYINGI QADAMINGIZ'}
-              </LocalizedText>
-              <LocalizedText style={{ color: textColor, fontSize: 19, lineHeight: 25, fontWeight: '900', letterSpacing: -0.35 }}>
-                {language === 'ru' ? 'Продолжайте учиться' : language === 'en' ? 'Keep your progress going' : 'Bilimingizni oshirishda davom eting'}
-              </LocalizedText>
-              <LocalizedText style={{ color: mutedColor, fontSize: 11, lineHeight: 16, marginTop: 5 }}>
-                {language === 'ru' ? 'Выберите предмет и закрепите знания' : language === 'en' ? 'Choose a subject and build your skills' : 'Fanni tanlang va bilimlaringizni mustahkamlang'}
-              </LocalizedText>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
-                <LocalizedText style={{ color: '#247DB8', fontSize: 11, fontWeight: '900' }}>
-                  {language === 'ru' ? 'Начать' : language === 'en' ? 'Start learning' : 'Boshlash'}
-                </LocalizedText>
-                <Ionicons name="arrow-forward" size={14} color="#247DB8" />
-              </View>
-            </View>
-            <View style={{ width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(36,125,184,0.14)' }}>
-              <Ionicons name="school-outline" size={30} color="#247DB8" />
-            </View>
-          </Pressable>
-        )}
-
-        {normalizedQuery.length === 0 && (
-          <View style={styles.homeSocialLinks}>
-            <Pressable
-              style={[styles.telegramHomeButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(35,105,170,0.20)' : 'rgba(45,145,220,0.10)') : isDark ? 'rgba(45,145,220,0.16)' : 'rgba(45,145,220,0.08)', borderColor: isDark ? 'rgba(85,170,235,0.28)' : 'rgba(45,145,220,0.18)' }]}
-              onPress={openTelegramChannel}
-              accessibilityRole="button"
-              accessibilityLabel={language === 'ru' ? 'Открыть Telegram канал' : language === 'en' ? 'Open Telegram channel' : 'Telegram kanalini ochish'}
-            >
-              <Ionicons name="paper-plane" size={13} color="#2996D6" />
-              <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
-              <Ionicons name="open-outline" size={12} color="#2996D6" />
-            </Pressable>
-            <Pressable
-              style={[styles.instagramHomeButton, { backgroundColor: isDark ? 'rgba(225,48,108,0.13)' : 'rgba(225,48,108,0.07)', borderColor: 'rgba(225,48,108,0.22)' }]}
-              onPress={openInstagramChannel}
-              accessibilityRole="button"
-              accessibilityLabel={language === 'ru' ? 'Открыть Instagram' : language === 'en' ? 'Open Instagram' : 'Instagram sahifasini ochish'}
-            >
-              <Ionicons name="logo-instagram" size={13} color="#E1306C" />
-              <LocalizedText style={styles.instagramHomeButtonText}>{language === 'ru' ? 'Наш Instagram' : language === 'en' ? 'Our Instagram' : 'Instagram kanalimiz'}</LocalizedText>
-              <Ionicons name="open-outline" size={12} color="#E1306C" />
-            </Pressable>
-          </View>
-        )}
-
-        {normalizedQuery.length === 0 && (
-          <Pressable
             style={[styles.dailyHomeCard, { backgroundColor: tokens.colors.surface, borderColor, borderWidth: 1 }]}
             onPress={() => requireAuth(() => setShowDailyTasks(true))}
             accessibilityRole="button"
@@ -623,6 +556,31 @@ function AppContent() {
               </>
             )}
           </Pressable>
+        )}
+
+        {normalizedQuery.length === 0 && (
+          <View style={styles.homeSocialLinks}>
+            <Pressable
+              style={[styles.telegramHomeButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(35,105,170,0.20)' : 'rgba(45,145,220,0.10)') : isDark ? 'rgba(45,145,220,0.16)' : 'rgba(45,145,220,0.08)', borderColor: isDark ? 'rgba(85,170,235,0.28)' : 'rgba(45,145,220,0.18)' }]}
+              onPress={openTelegramChannel}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ru' ? 'Открыть Telegram канал' : language === 'en' ? 'Open Telegram channel' : 'Telegram kanalini ochish'}
+            >
+              <Ionicons name="paper-plane" size={13} color="#2996D6" />
+              <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
+              <Ionicons name="open-outline" size={12} color="#2996D6" />
+            </Pressable>
+            <Pressable
+              style={[styles.instagramHomeButton, { backgroundColor: isDark ? 'rgba(225,48,108,0.13)' : 'rgba(225,48,108,0.07)', borderColor: 'rgba(225,48,108,0.22)' }]}
+              onPress={openInstagramChannel}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ru' ? 'Открыть Instagram' : language === 'en' ? 'Open Instagram' : 'Instagram sahifasini ochish'}
+            >
+              <Ionicons name="logo-instagram" size={13} color="#E1306C" />
+              <LocalizedText style={styles.instagramHomeButtonText}>{language === 'ru' ? 'Наш Instagram' : language === 'en' ? 'Our Instagram' : 'Instagram kanalimiz'}</LocalizedText>
+              <Ionicons name="open-outline" size={12} color="#E1306C" />
+            </Pressable>
+          </View>
         )}
 
         {normalizedQuery.length === 0 && (
@@ -1380,7 +1338,7 @@ const styles = StyleSheet.create({
   homeSearchWrap: { marginTop: 2, marginBottom: 18 },
   homeSearch: { minHeight: 40, borderRadius: 20, borderWidth: 1, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
   homeSearchInput: { flex: 1, minWidth: 0, paddingVertical: 12, fontSize: 14 },
-  dailyHomeCard: { borderWidth: 1, borderRadius: 22, padding: 18, marginBottom: 24, overflow: 'hidden' },
+  dailyHomeCard: { width: 302, maxWidth: '100%', alignSelf: 'center', borderWidth: 1, borderRadius: 999, padding: 18, marginBottom: 24, overflow: 'hidden' },
   dailyHomeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
   dailyHomeHeading: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   dailyHomeIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#247DB8', alignItems: 'center', justifyContent: 'center' },
