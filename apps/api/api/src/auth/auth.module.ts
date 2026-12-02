@@ -9,6 +9,8 @@ import { ZcStoreItem } from '../users/entities/zc-store-item.entity';
 import { AuthOtp } from './entities/auth-otp.entity';
 import { AuthOAuthCode } from './entities/auth-oauth-code.entity';
 import { AuthEmailCode } from './entities/auth-email-code.entity';
+import { CommunityStorageService } from '../users/community-storage.service';
+import { AccountDeletionService } from './account-deletion.service';
 import { TelegramBotAuthSession } from './entities/telegram-bot-auth-session.entity';
 import { AuthRefreshToken } from './entities/auth-refresh-token.entity';
 import { AuthController } from './auth.controller';
@@ -34,7 +36,7 @@ import { NotificationsModule } from '../users/notifications.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AuthTokenService, AuthOtpService, EmailAuthService, TelegramBotService, JwtStrategy],
+  providers: [AuthService, AuthTokenService, AuthOtpService, EmailAuthService, TelegramBotService, JwtStrategy, CommunityStorageService, AccountDeletionService],
   exports: [AuthService, JwtModule, PassportModule],
 })
 export class AuthModule {}

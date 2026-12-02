@@ -12,7 +12,7 @@ import { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { BadRequestException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Namespace, Socket } from 'socket.io';
 import { randomUUID } from 'node:crypto';
 import { FeatureUsageService } from '../../subscriptions/feature-usage.service';
@@ -179,8 +179,24 @@ export class BattleGateway
   private async reconcileActiveBattles(): Promise<void> {
     if (!this.battleStateStore.isReady()) return;
     const snapshots = await this.battleStateStore.listActive();
+    const playerIds = [...new Set(snapshots.flatMap((snapshot) => snapshot.playerIds))];
+    const activeUsers = playerIds.length
+      ? await this.userRepository.find({ where: { id: In(playerIds), status: 'active' }, select: { id: true } })
+      : [];
+    const activeUserIds = new Set(activeUsers.map((user) => user.id));
 
     for (const snapshot of snapshots) {
+      if (snapshot.playerIds.some((playerId) => !activeUserIds.has(playerId))) {
+        const local = this.activeBattles.get(snapshot.matchId);
+        if (local) this.clearBattleTimers(local);
+        this.activeBattles.delete(snapshot.matchId);
+        await this.battleStateStore.remove(snapshot.matchId).catch(() => undefined);
+        this.server?.to(snapshot.room).emit('battle:cancelled', {
+          matchId: snapshot.matchId,
+          reason: 'Ishtirokchilardan birining akkaunti faol emas. Battle bekor qilindi.',
+        });
+        continue;
+      }
       let saved = snapshot;
       if (
         (saved.resolving || saved.finishing) &&
@@ -335,6 +351,22 @@ export class BattleGateway
 
       client.data.userId = user.id;
       client.data.username = user.username;
+
+      // A socket authenticated before account deletion must not keep issuing
+      // Battle commands with its old JWT. Re-check account status per packet.
+      client.use((packet, next) => {
+        void this.userRepository.exists({ where: { id: user.id, status: 'active' } })
+          .then((active) => {
+            if (active) return next();
+            client.emit('battle:error', { message: 'Akkaunt faol emas. Battle ulanishi yakunlandi.' });
+            client.disconnect(true);
+            next(new Error('Akkaunt faol emas'));
+          })
+          .catch(() => {
+            client.disconnect(true);
+            next(new Error('Akkaunt holatini tekshirib bo‘lmadi'));
+          });
+      });
 
       client.emit('battle:connected', {
         connected: true,

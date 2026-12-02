@@ -2,7 +2,10 @@
  * Shared HTTP and Socket.IO origin policy.
  * Native mobile clients commonly omit Origin; browser origins must be explicit.
  */
-const productionOrigins = ['https://quiz-arena-website-production.up.railway.app'];
+const productionOrigins = [
+  'https://zukkolab.up.railway.app',
+  'https://quiz-arena-website-production.up.railway.app',
+];
 
 export function getAllowedCorsOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
   const configured = (env.CORS_ALLOWED_ORIGINS || '')

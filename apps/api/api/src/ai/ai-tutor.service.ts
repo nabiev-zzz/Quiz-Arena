@@ -565,20 +565,31 @@ Answer the student's new message in the requested language.
     );
     const generatedAnswer = await this.generateAnswer(prompt);
     const answer = payload.language === 'uz' ? normalizeUzbekLatin(generatedAnswer) : generatedAnswer;
-    const assistantMessage = this.messageRepository.create({
-      userId: payload.userId,
-      role: 'assistant' as AiTutorMessageRole,
-      content: answer,
-      tutorMode,
-      ...(tutorMode === 'topic' ? {
-        subjectId: payload.subjectId,
-        subjectName: payload.subjectName,
-        topicId: payload.topicId,
-        topicName: payload.topicName,
-      } : {}),
-      generationJobId: payload._jobId,
+    // Serialize the final write with account deletion. If deletion wins the
+    // user-row lock, no late worker result can recreate erased tutor history.
+    const saved = await this.messageRepository.manager.transaction(async (manager) => {
+      const activeUser = await manager.findOne(User, {
+        where: { id: payload.userId, status: 'active' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!activeUser) {
+        throw new HttpException('Akkaunt faol emas. AI Ustoz javobi saqlanmadi.', HttpStatus.GONE);
+      }
+      const messages = manager.getRepository(AiTutorMessage);
+      return messages.save(messages.create({
+        userId: payload.userId,
+        role: 'assistant' as AiTutorMessageRole,
+        content: answer,
+        tutorMode,
+        ...(tutorMode === 'topic' ? {
+          subjectId: payload.subjectId,
+          subjectName: payload.subjectName,
+          topicId: payload.topicId,
+          topicName: payload.topicName,
+        } : {}),
+        generationJobId: payload._jobId,
+      }));
     });
-    const saved = await this.messageRepository.save(assistantMessage);
     return { userMessage, assistantMessage: saved, usage: payload._quotaReceipt ?? null };
   }
 

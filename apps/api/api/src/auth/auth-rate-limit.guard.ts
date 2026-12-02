@@ -80,6 +80,12 @@ export class AuthRateLimitGuard implements CanActivate, OnModuleInit, OnModuleDe
     if (/\/telegram\/bot\/session$/.test(path)) {
       rules.push({ bucket: 'telegram-session', limit: 10, ttlMs: 15 * 60_000 });
     }
+    if (path.endsWith('/account-deletion/web-code') || path.endsWith('/account-deletion/code')) {
+      rules.push({ bucket: 'account-deletion-send', limit: 5, ttlMs: 15 * 60_000 });
+    }
+    if (path.endsWith('/account-deletion/web') || path.endsWith('/account')) {
+      rules.push({ bucket: 'account-deletion-confirm', limit: 10, ttlMs: 15 * 60_000 });
+    }
     return rules;
   }
 

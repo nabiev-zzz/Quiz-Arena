@@ -78,12 +78,12 @@ export default function SupportChatScreen({
   const openSupportEmail = () => {
     const subject = encodeURIComponent('ZukkoLab — Qo‘llab-quvvatlash');
     const body = encodeURIComponent('Salom, ZukkoLab jamoasi!\n\nMurojaatim:\n');
-    const mailtoUrl = `mailto:zelqencoresupport@gmail.com?subject=${subject}&body=${body}`;
-    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=zelqencoresupport%40gmail.com&su=${subject}&body=${body}`;
+    const mailtoUrl = `mailto:nabijonovfaxriyor007@gmail.com?subject=${subject}&body=${body}`;
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=nabijonovfaxriyor007%40gmail.com&su=${subject}&body=${body}`;
     const url = Platform.OS === 'web' ? gmailUrl : mailtoUrl;
 
     void Linking.openURL(url).catch(() => {
-      setError('Email ochilmadi. To‘g‘ridan-to‘g‘ri zelqencoresupport@gmail.com manziliga yozing.');
+      setError('Email ochilmadi. To‘g‘ridan-to‘g‘ri nabijonovfaxriyor007@gmail.com manziliga yozing.');
     });
   };
 

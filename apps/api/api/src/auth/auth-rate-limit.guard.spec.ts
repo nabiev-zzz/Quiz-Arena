@@ -49,6 +49,22 @@ describe('AuthRateLimitGuard', () => {
     });
   });
 
+  it('limits public account-deletion code requests by client IP', async () => {
+    const path = '/api/auth/account-deletion/web-code';
+    for (let i = 0; i < 5; i += 1) {
+      await expect(guard.canActivate(makeContext(path))).resolves.toBe(true);
+    }
+    await expect(guard.canActivate(makeContext(path))).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('limits account-deletion confirmation attempts by client IP', async () => {
+    const path = '/api/auth/account-deletion/web';
+    for (let i = 0; i < 10; i += 1) {
+      await expect(guard.canActivate(makeContext(path))).resolves.toBe(true);
+    }
+    await expect(guard.canActivate(makeContext(path))).rejects.toMatchObject({ status: 429 });
+  });
+
   it.each([
     '/api/auth/register',
     '/api/auth/google/start',

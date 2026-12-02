@@ -259,6 +259,18 @@ export async function revokeAllAuthSessions(): Promise<void> {
   });
 }
 
+export async function requestAccountDeletionCode(): Promise<{ channel: 'email' | 'phone'; destination: string; expiresInSeconds: number; message: string }> {
+  const token = await getToken();
+  if (!token) throw new Error('Avval akkauntingizga kiring');
+  return request('/api/auth/account-deletion/code', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({}) });
+}
+
+export async function deleteAccountPermanently(code: string): Promise<{ deleted: boolean; message: string }> {
+  const token = await getToken();
+  if (!token) throw new Error('Kirish muddati tugagan. Qayta kiring.');
+  return request('/api/auth/account', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ code }) });
+}
+
 export async function getCurrentUser(): Promise<AuthUser> {
   const token = await getToken();
   if (!token) throw new Error('Kirish tokeni topilmadi');

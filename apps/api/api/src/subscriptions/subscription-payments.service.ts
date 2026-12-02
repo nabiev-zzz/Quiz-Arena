@@ -247,6 +247,7 @@ export class SubscriptionPaymentsService {
   }
 
   async verifyGooglePlayPurchase(userId: string, purchaseToken: string) {
+    // JwtAuthGuard/JwtStrategy already rejects missing or inactive users before this method runs.
     if (!purchaseToken || purchaseToken.length > 2048) throw new BadRequestException('Purchase token noto‘g‘ri');
     const packageName = process.env.GOOGLE_PLAY_PACKAGE_NAME || 'uz.zukkolab.app';
     const serviceAccountRaw = process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON;
@@ -385,6 +386,7 @@ export class SubscriptionPaymentsService {
       }
       const user = await manager.findOne(User, { where: { id: payment.userId }, lock: { mode: 'pessimistic_write' } });
       if (!user) throw new BadRequestException('Subscription owner not found');
+      if (user.status !== 'active') throw new UnauthorizedException('ZukkoLab akkaunti faol emas; obuna faollashtirilmadi');
       const now = new Date();
       recipientId = user.id;
       planKey = payment.planKey;

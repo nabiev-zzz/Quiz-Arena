@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThan, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
-import { createHash, randomInt } from 'node:crypto';
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 
 import { User } from '../users/entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
@@ -27,20 +27,26 @@ export class EmailAuthService {
   ) {}
 
   private hash(code: string): string {
-    return createHash('sha256').update(code).digest('hex');
+    const secret = this.config.get<string>('JWT_SECRET');
+    if (!secret) throw new ServiceUnavailableException('Email tasdiqlash xizmati sozlanmagan');
+    return createHmac('sha256', secret).update(code).digest('hex');
   }
 
-  private async sendEmail(to: string, subject: string, code: string, purpose: 'verify_email' | 'password_reset') {
+  private async sendEmail(to: string, subject: string, code: string, purpose: 'verify_email' | 'password_reset' | 'account_deletion') {
     const apiKey = this.config.get<string>('RESEND_API_KEY');
     const from = this.config.get<string>('EMAIL_FROM');
     if (!apiKey || !from) {
       throw new ServiceUnavailableException('Email xizmati hali sozlanmagan');
     }
 
-    const heading = purpose === 'verify_email' ? 'Email manzilingizni tasdiqlang' : 'ZukkoLab parolini tiklash';
+    const heading = purpose === 'verify_email'
+      ? 'Email manzilingizni tasdiqlang'
+      : purpose === 'account_deletion' ? 'ZukkoLab akkauntini o‘chirish' : 'ZukkoLab parolini tiklash';
     const explanation = purpose === 'verify_email'
       ? 'Ro‘yxatdan o‘tishni yakunlash uchun quyidagi kodni ilovaga kiriting.'
-      : 'Parolingizni yangilash uchun quyidagi kodni ilovaga kiriting.';
+      : purpose === 'account_deletion'
+        ? 'Akkauntingizni butunlay o‘chirishni tasdiqlash uchun ushbu kodni ilovaga kiriting. Agar so‘rovni siz yubormagan bo‘lsangiz, kodni hech kimga bermang.'
+        : 'Parolingizni yangilash uchun quyidagi kodni ilovaga kiriting.';
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -61,7 +67,7 @@ export class EmailAuthService {
     }
   }
 
-  private async issueCode(email: string, purpose: 'verify_email' | 'password_reset') {
+  private async issueCode(email: string, purpose: 'verify_email' | 'password_reset' | 'account_deletion') {
     const now = new Date();
     const recent = await this.codes.find({
       where: { email, purpose, createdAt: MoreThan(new Date(now.getTime() - 60 * 60 * 1000)) },
@@ -77,7 +83,7 @@ export class EmailAuthService {
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     await this.sendEmail(
       email,
-      purpose === 'verify_email' ? 'ZukkoLab — email tasdiqlash kodi' : 'ZukkoLab — parolni tiklash kodi',
+      purpose === 'verify_email' ? 'ZukkoLab — email tasdiqlash kodi' : purpose === 'account_deletion' ? 'ZukkoLab — akkauntni o‘chirish kodi' : 'ZukkoLab — parolni tiklash kodi',
       code,
       purpose,
     );
@@ -91,7 +97,7 @@ export class EmailAuthService {
     }));
   }
 
-  private async consumeCode(emailInput: string, purpose: 'verify_email' | 'password_reset', code: string) {
+  private async consumeCode(emailInput: string, purpose: 'verify_email' | 'password_reset' | 'account_deletion', code: string) {
     const email = emailInput.trim().toLowerCase();
     const record = await this.codes.createQueryBuilder('item')
       .addSelect('item.codeHash')
@@ -105,10 +111,21 @@ export class EmailAuthService {
     if (!record || record.attempts >= 5) {
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
-    record.attempts += 1;
-    const matches = record.codeHash === this.hash(code);
+    const expected = Buffer.from(record.codeHash, 'hex');
+    const actual = Buffer.from(this.hash(code), 'hex');
+    const matches = expected.length === actual.length && timingSafeEqual(expected, actual);
     if (!matches) {
-      await this.codes.save(record);
+      const incremented = await this.codes.createQueryBuilder()
+        .update(AuthEmailCode)
+        .set({ attempts: () => '"attempts" + 1' })
+        .where('id = :id', { id: record.id })
+        .andWhere('"consumedAt" IS NULL')
+        .andWhere('"expiresAt" > :now', { now: new Date() })
+        .andWhere('attempts < 5')
+        .execute();
+      if (incremented.affected !== 1) {
+        throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
+      }
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
 
@@ -118,11 +135,20 @@ export class EmailAuthService {
       .where('id = :id', { id: record.id })
       .andWhere('"consumedAt" IS NULL')
       .andWhere('"expiresAt" > :now', { now: new Date() })
+      .andWhere('attempts < 5')
       .execute();
     if (consumed.affected !== 1) {
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
     return email;
+  }
+
+  async issueAccountDeletionCode(email: string) {
+    await this.issueCode(email.trim().toLowerCase(), 'account_deletion');
+  }
+
+  async verifyAccountDeletionCode(email: string, code: string) {
+    return this.consumeCode(email, 'account_deletion', code);
   }
 
   private async createSession(user: User) {

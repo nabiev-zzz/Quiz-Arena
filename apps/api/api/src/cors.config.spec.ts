@@ -9,6 +9,7 @@ describe('CORS origin policy', () => {
     } as NodeJS.ProcessEnv);
 
     expect(origins).toEqual([
+      'https://zukkolab.up.railway.app',
       'https://quiz-arena-website-production.up.railway.app',
       'https://custom.example',
       'https://admin.example',
@@ -21,7 +22,7 @@ describe('CORS origin policy', () => {
   });
 
   it('allows native requests without Origin and rejects unknown browser origins', () => {
-    const allowlist = ['https://quiz-arena-website-production.up.railway.app'];
+    const allowlist = ['https://zukkolab.up.railway.app', 'https://quiz-arena-website-production.up.railway.app'];
     expect(isAllowedCorsOrigin(undefined, allowlist)).toBe(true);
     expect(isAllowedCorsOrigin(allowlist[0], allowlist)).toBe(true);
     expect(isAllowedCorsOrigin('https://attacker.example', allowlist)).toBe(false);
