@@ -44,7 +44,7 @@ function SettingRow({
       style={[
         styles.row,
         {
-          backgroundColor: colors.background,
+          backgroundColor: colors.card,
           borderColor: colors.border,
         },
       ]}
