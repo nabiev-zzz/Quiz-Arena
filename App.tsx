@@ -1008,32 +1008,50 @@ function AppContent() {
                 <Ionicons name="close" size={22} color={mutedColor} />
               </Pressable>
             </View>
-            <Pressable
-              style={[styles.drawerProfile, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]}
-              onPress={() => openTab('profile')}
-              accessibilityRole="button"
-              accessibilityLabel="Profilni ochish"
-            >
-              {user.avatarUrl ? (
-                <Image source={{ uri: user.avatarUrl }} style={styles.drawerAvatar} />
-              ) : (
+            {user ? (
+              <Pressable
+                style={[styles.drawerProfile, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]}
+                onPress={() => openTab('profile')}
+                accessibilityRole="button"
+                accessibilityLabel="Profilni ochish"
+              >
+                {user.avatarUrl ? (
+                  <Image source={{ uri: user.avatarUrl }} style={styles.drawerAvatar} />
+                ) : (
+                  <View style={[styles.drawerAvatar, styles.drawerAvatarFallback]}>
+                    <LocalizedText style={styles.drawerAvatarInitials}>{user.displayName.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</LocalizedText>
+                  </View>
+                )}
+                <View style={styles.drawerProfileCopy}>
+                  <LocalizedText style={[styles.drawerUserName, { color: textColor }]} numberOfLines={1}>{user.displayName}</LocalizedText>
+                  <LocalizedText style={[styles.drawerUsername, { color: mutedColor }]} numberOfLines={1}>@{user.username}</LocalizedText>
+                  <View style={styles.drawerStats}>
+                    <LocalizedText style={styles.drawerStatText}>LVL {user.level}</LocalizedText>
+                    <LocalizedText style={styles.drawerStatDivider}>·</LocalizedText>
+                    <LocalizedText style={styles.drawerStatText}>{user.zcBalance ?? 0} ZC</LocalizedText>
+                    <LocalizedText style={styles.drawerStatDivider}>·</LocalizedText>
+                    <LocalizedText style={styles.drawerStatText}>{user.xp ?? 0} XP</LocalizedText>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={mutedColor} />
+              </Pressable>
+            ) : (
+              <Pressable
+                style={[styles.drawerProfile, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]}
+                onPress={() => requireAuth(() => performOpenTab('profile'))}
+                accessibilityRole="button"
+                accessibilityLabel="Tizimga kirish"
+              >
                 <View style={[styles.drawerAvatar, styles.drawerAvatarFallback]}>
-                  <LocalizedText style={styles.drawerAvatarInitials}>{user.displayName.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</LocalizedText>
+                  <Ionicons name="person-outline" size={22} color={tokens.colors.primary} />
                 </View>
-              )}
-              <View style={styles.drawerProfileCopy}>
-                <LocalizedText style={[styles.drawerUserName, { color: textColor }]} numberOfLines={1}>{user.displayName}</LocalizedText>
-                <LocalizedText style={[styles.drawerUsername, { color: mutedColor }]} numberOfLines={1}>@{user.username}</LocalizedText>
-                <View style={styles.drawerStats}>
-                  <LocalizedText style={styles.drawerStatText}>LVL {user.level}</LocalizedText>
-                  <LocalizedText style={styles.drawerStatDivider}>·</LocalizedText>
-                  <LocalizedText style={styles.drawerStatText}>{user.zcBalance ?? 0} ZC</LocalizedText>
-                  <LocalizedText style={styles.drawerStatDivider}>·</LocalizedText>
-                  <LocalizedText style={styles.drawerStatText}>{user.xp ?? 0} XP</LocalizedText>
+                <View style={styles.drawerProfileCopy}>
+                  <LocalizedText style={[styles.drawerUserName, { color: textColor }]}>Mehmon foydalanuvchi</LocalizedText>
+                  <LocalizedText style={[styles.drawerUsername, { color: mutedColor }]}>Imkoniyatlardan foydalanish uchun tizimga kiring</LocalizedText>
                 </View>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={mutedColor} />
-            </Pressable>
+                <Ionicons name="chevron-forward" size={18} color={mutedColor} />
+              </Pressable>
+            )}
 
             <Animated.ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerScrollContent} showsVerticalScrollIndicator={false}>
               <LocalizedText style={[styles.drawerSectionLabel, { color: mutedColor }]}>BUGUNGI FAOLLIK</LocalizedText>
