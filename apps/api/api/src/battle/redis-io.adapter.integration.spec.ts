@@ -1,6 +1,5 @@
 import { INestApplicationContext } from '@nestjs/common';
 import { jest } from '@jest/globals';
-import type { Server as HttpServer } from 'node:http';
 import { RedisIoAdapter } from './redis-io.adapter';
 
 type TestWebSocket = {
@@ -44,9 +43,18 @@ async function connectTestClient(
   const waitForEvent = (eventName: string): Promise<unknown> => {
     const queued = queuedEvents.get(eventName);
     if (queued?.length) return Promise.resolve(queued.shift());
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const listeners = waiters.get(eventName) || [];
+        waiters.set(eventName, listeners.filter((listener) => listener !== onEvent));
+        reject(new Error(`Timed out waiting for Socket.IO event: ${eventName}`));
+      }, 5_000);
+      const onEvent = (payload: unknown) => {
+        clearTimeout(timer);
+        resolve(payload);
+      };
       const listeners = waiters.get(eventName) || [];
-      listeners.push(resolve);
+      listeners.push(onEvent);
       waiters.set(eventName, listeners);
     });
   };
@@ -90,15 +98,6 @@ describe('RedisIoAdapter (two real Socket.IO API instances)', () => {
   let hostClient: TestSocketClient;
   let guestClient: TestSocketClient;
 
-  const getHttpServer = (io: NonNullable<typeof ioA>): HttpServer => {
-    const engine = io.engine as unknown as { httpServer?: HttpServer };
-    if (!engine.httpServer) {
-      throw new Error('Socket.IO Engine.IO HTTP server was not initialized.');
-    }
-    return engine.httpServer;
-  };
-
-
   beforeAll(async () => {
     adapterA = new RedisIoAdapter({} as INestApplicationContext);
     adapterB = new RedisIoAdapter({} as INestApplicationContext);
@@ -115,8 +114,8 @@ describe('RedisIoAdapter (two real Socket.IO API instances)', () => {
       });
     }
 
-    const httpServerA = getHttpServer(ioA);
-    const httpServerB = getHttpServer(ioB);
+    const httpServerA = ioA.engine.httpServer;
+    const httpServerB = ioB.engine.httpServer;
     const addressA = httpServerA.address();
     const addressB = httpServerB.address();
     if (!addressA || typeof addressA === 'string' || !addressB || typeof addressB === 'string') {
@@ -132,17 +131,10 @@ describe('RedisIoAdapter (two real Socket.IO API instances)', () => {
   afterAll(async () => {
     hostClient?.close();
     guestClient?.close();
-    const httpServers = [ioA, ioB]
-      .filter((io): io is NonNullable<typeof ioA> => Boolean(io))
-      .map((io) => getHttpServer(io));
     await Promise.all([
-      ...httpServers.map(
-        (server) =>
-          new Promise<void>((resolve) => {
-            if (!server.listening) return resolve();
-            server.close(() => resolve());
-          }),
-      ),
+      ...[ioA, ioB]
+        .filter((io): io is NonNullable<typeof ioA> => Boolean(io))
+        .map((io) => new Promise<void>((resolve) => io.close(() => resolve()))),
       adapterA?.closeRedisConnections(),
       adapterB?.closeRedisConnections(),
     ]);
