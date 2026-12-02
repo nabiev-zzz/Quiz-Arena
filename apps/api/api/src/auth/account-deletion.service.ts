@@ -9,7 +9,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import { DataSource, Repository } from 'typeorm';
 import { User } from '../users/entities/user.entity';
@@ -17,6 +17,7 @@ import { CommunityStorageService } from '../users/community-storage.service';
 import { AuthOtpService } from './auth-otp.service';
 import { EmailAuthService } from './email-auth.service';
 import { TelegramBotService } from './telegram-bot.service';
+import { TelegramBotAuthSession } from './entities/telegram-bot-auth-session.entity';
 
 type DeletionChannel = 'email' | 'phone' | 'telegram';
 const GLOBAL_DELETED_USER_ID = '00000000-0000-4000-8000-000000000001';
@@ -32,6 +33,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectDataSource() private readonly dataSource: DataSource,
+    @InjectRepository(TelegramBotAuthSession) private readonly telegramSessions: Repository<TelegramBotAuthSession>,
     private readonly emailAuth: EmailAuthService,
     private readonly otp: AuthOtpService,
     private readonly storage: CommunityStorageService,
@@ -175,6 +177,41 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       };
     }
 
+    if (!user!.telegramSubject && this.telegramBot?.isConfigured()) {
+      const sessionId = randomBytes(24).toString('base64url');
+      const now = new Date();
+      await this.telegramSessions.createQueryBuilder()
+        .update(TelegramBotAuthSession)
+        .set({ consumedAt: now })
+        .where('"userId" = :userId', { userId })
+        .andWhere('purpose = :purpose', { purpose: 'account_deletion' })
+        .andWhere('"consumedAt" IS NULL')
+        .execute();
+      await this.telegramSessions.save(this.telegramSessions.create({
+        sessionHash: createHash('sha256').update(sessionId).digest('hex'),
+        purpose: 'account_deletion',
+        userId,
+        telegramUserId: null,
+        phoneNumber: null,
+        codeHash: null,
+        firstName: null,
+        lastName: null,
+        telegramUsername: null,
+        attempts: 0,
+        expiresAt: new Date(now.getTime() + 10 * 60_000),
+        verifiedAt: null,
+        consumedAt: null,
+      }));
+      return {
+        channel: 'telegram' as DeletionChannel,
+        destination: 'Telegram bot',
+        botUrl: this.telegramBot.getStartUrl(`delete_${sessionId}`),
+        requiresBotStart: true,
+        expiresInSeconds: 600,
+        message: 'Telegram botni oching. Bot sizga 6 xonali tasdiqlash kodini yuboradi.',
+      };
+    }
+
     if (user!.email && user!.emailVerifiedAt) {
       await this.emailAuth.issueAccountDeletionCode(user!.email);
       return {
@@ -198,14 +235,57 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     throw new ForbiddenException('Akkauntni o‘chirish uchun avval email yoki telefon raqamingizni tasdiqlang.');
   }
 
+  private async verifyUnlinkedTelegramDeletion(userId: string, code: string): Promise<void> {
+    const session = await this.telegramSessions.createQueryBuilder('session')
+      .where('session.userId = :userId', { userId })
+      .andWhere('session.purpose = :purpose', { purpose: 'account_deletion' })
+      .andWhere('session.telegramUserId IS NOT NULL')
+      .andWhere('session.verifiedAt IS NOT NULL')
+      .andWhere('session.consumedAt IS NULL')
+      .andWhere('session.expiresAt > :now', { now: new Date() })
+      .orderBy('session.createdAt', 'DESC')
+      .getOne();
+    if (!session?.telegramUserId) {
+      throw new UnauthorizedException('Telegram botdan olingan tasdiqlash kodi topilmadi yoki muddati tugagan.');
+    }
+    await this.emailAuth.verifyTelegramAccountDeletionCode(session.telegramUserId, code);
+    session.consumedAt = new Date();
+    await this.telegramSessions.save(session);
+  }
+
   async confirmAndDelete(userId: string, code: string, channel?: DeletionChannel) {
     const user = await this.users.findOne({ where: { id: userId } });
     this.assertDeletableUser(user as User);
     await this.assertBillingAllowsDeletion(userId);
 
-    if (channel === 'telegram' || (!channel && user!.telegramSubject && this.telegramBot)) {
-      if (!user!.telegramSubject) throw new ForbiddenException('Bog‘langan Telegram hisobi topilmadi.');
+    if (channel === 'telegram') {
+      if (user!.telegramSubject) {
+        await this.emailAuth.verifyTelegramAccountDeletionCode(user!.telegramSubject, code);
+      } else {
+        await this.verifyUnlinkedTelegramDeletion(userId, code);
+      }
+    } else if (!channel && this.telegramBot && user!.telegramSubject) {
       await this.emailAuth.verifyTelegramAccountDeletionCode(user!.telegramSubject, code);
+    } else if (!channel && this.telegramBot && !user!.telegramSubject) {
+      const sessionExists = await this.telegramSessions.createQueryBuilder('session')
+        .where('session.userId = :userId', { userId })
+        .andWhere('session.purpose = :purpose', { purpose: 'account_deletion' })
+        .andWhere('session.telegramUserId IS NOT NULL')
+        .andWhere('session.verifiedAt IS NOT NULL')
+        .andWhere('session.consumedAt IS NULL')
+        .andWhere('session.expiresAt > :now', { now: new Date() })
+        .getCount();
+      if (sessionExists > 0) {
+        await this.verifyUnlinkedTelegramDeletion(userId, code);
+      } else if (user!.email && user!.emailVerifiedAt) {
+        const verifiedEmail = await this.emailAuth.verifyAccountDeletionCode(user!.email, code);
+        if (verifiedEmail !== user!.email) throw new UnauthorizedException('Tasdiqlash kodi noto‘g‘ri yoki muddati tugagan');
+      } else if (user!.phoneNumber && user!.phoneVerifiedAt) {
+        const verifiedPhone = await this.otp.verify(user!.phoneNumber, 'account_deletion', code);
+        if (verifiedPhone !== user!.phoneNumber) throw new UnauthorizedException('Tasdiqlash kodi noto‘g‘ri yoki muddati tugagan');
+      } else {
+        throw new ForbiddenException('Akkauntni o‘chirish uchun tasdiqlangan aloqa manzili kerak.');
+      }
     } else if (channel === 'email' || (!channel && user!.email && user!.emailVerifiedAt)) {
       if (!user!.email || !user!.emailVerifiedAt) throw new ForbiddenException('Tasdiqlangan email manzili kerak.');
       const verifiedEmail = await this.emailAuth.verifyAccountDeletionCode(user!.email, code);
@@ -414,8 +494,8 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       );
       await manager.query('DELETE FROM auth_otps WHERE "phoneNumber" = $1', [user!.phoneNumber ?? '']);
       await manager.query(
-        'DELETE FROM telegram_bot_auth_sessions WHERE "telegramUserId" = $1 OR "phoneNumber" = $2',
-        [user!.telegramSubject ?? '', user!.phoneNumber ?? ''],
+        'DELETE FROM telegram_bot_auth_sessions WHERE "telegramUserId" = $1 OR "phoneNumber" = $2 OR "userId" = $3',
+        [user!.telegramSubject ?? '', user!.phoneNumber ?? '', userId],
       );
 
       const financialYears = await manager.query(`
