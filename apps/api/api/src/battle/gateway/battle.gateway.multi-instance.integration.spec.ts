@@ -190,7 +190,7 @@ describe('BattleGateway (two real API replicas with shared Redis)', () => {
     ]);
   });
 
-  it('runs a private Battle across two gateways, persists answers, advances, reconnects and finishes once', async () => {
+  it('cancels a private Battle across two gateways immediately when either participant disconnects', async () => {
     const createdPromise = host.waitForEvent('battle:private:created');
     host.send('battle:private:create');
     const created = await createdPromise;
@@ -208,61 +208,18 @@ describe('BattleGateway (two real API replicas with shared Redis)', () => {
     expect((await Promise.all([startedHost, startedGuest])).every((event) => event.matchId === matchId)).toBe(true);
     expect((await Promise.all([firstQuestionHost, firstQuestionGuest])).map((event) => event.questionIndex)).toEqual([0, 0]);
 
-    // Each player's answer is handled by a different API process; the second answer resolves the shared question.
-    for (let questionIndex = 0; questionIndex < 10; questionIndex += 1) {
-      const acceptedHost = host.waitForEvent('battle:answer:accepted', (event) => event.questionIndex === questionIndex);
-      const acceptedGuest = guest.waitForEvent('battle:answer:accepted', (event) => event.questionIndex === questionIndex);
-      const resultHost = host.waitForEvent('battle:question:result', (event) => event.questionIndex === questionIndex);
-      const resultGuest = guest.waitForEvent('battle:question:result', (event) => event.questionIndex === questionIndex);
-      host.send('battle:answer', { matchId, questionIndex, answerIndex: 0 });
-      guest.send('battle:answer', { matchId, questionIndex, answerIndex: 1 });
-      await Promise.all([acceptedHost, acceptedGuest]);
-      const results = await Promise.all([resultHost, resultGuest]);
-      expect(results[0].questionIndex).toBe(questionIndex);
-      expect(results[1].answers).toMatchObject({ 'host-e2e': 0, 'guest-e2e': 1 });
+    const cancelledGuest = guest.waitForEvent('battle:cancelled', (event) => event.matchId === matchId);
+    host.close();
+    const cancellation = await cancelledGuest;
+    expect(cancellation.matchId).toBe(matchId);
+    expect(battleService.cancelMatch).toHaveBeenCalledWith(matchId);
+    expect(battleService.finishMatch).not.toHaveBeenCalled();
 
-      if (questionIndex === 0) {
-        // Disconnect the host and reconnect it through the other gateway while the next question is active.
-        host.close();
-        for (let attempt = 0; attempt < 30; attempt += 1) {
-          const snapshot = await storeB.get(matchId);
-          if (snapshot?.disconnectedAt['host-e2e']) break;
-          await new Promise((resolve) => setTimeout(resolve, 50));
-        }
-        const address = httpB.address();
-        if (!address || typeof address === 'string') throw new Error('API B listener is unavailable.');
-        const reconnected = await connectClient(address.port, 'host-e2e');
-        await reconnected.waitForEvent('battle:connected');
-        const reconnectEvent = reconnected.waitForEvent('battle:reconnected');
-        const reconnectQuestion = reconnected.waitForEvent('battle:question');
-        reconnected.send('battle:reconnect', { matchId });
-        await reconnectEvent;
-        await reconnectQuestion;
-        host = reconnected;
-      }
-
-      const readyHost = host.waitForEvent('battle:next:status', (event) => event.questionIndex === questionIndex && event.readyCount === 2);
-      const readyGuest = guest.waitForEvent('battle:next:status', (event) => event.questionIndex === questionIndex && event.readyCount === 2);
-      host.send('battle:next:ready', { matchId, questionIndex });
-      guest.send('battle:next:ready', { matchId, questionIndex });
-      await Promise.all([readyHost, readyGuest]);
-      if (questionIndex < 9) {
-        const nextHost = host.waitForEvent('battle:question');
-        const nextGuest = guest.waitForEvent('battle:question');
-        const state = await Promise.all([nextHost, nextGuest]);
-        expect(state.map((item) => item.questionIndex)).toEqual([questionIndex + 1, questionIndex + 1]);
-      }
-    }
-
-    const finishedHost = await host.waitForEvent('battle:finished');
-    const finishedGuest = await guest.waitForEvent('battle:finished');
-    expect(finishedHost.matchId).toBe(matchId);
-    expect(finishedGuest.matchId).toBe(matchId);
-    expect(battleService.finishMatch).toHaveBeenCalledTimes(1);
     for (let attempt = 0; attempt < 30; attempt += 1) {
-      if (!(await storeA.get(matchId))) break;
+      if (!(await storeA.get(matchId)) && !(await storeB.get(matchId))) break;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     expect(await storeA.get(matchId)).toBeNull();
-  });
+    expect(await storeB.get(matchId)).toBeNull();
+  });;
 });
