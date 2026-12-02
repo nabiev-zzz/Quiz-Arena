@@ -44,7 +44,7 @@ function SettingRow({
       style={[
         styles.row,
         {
-          backgroundColor: colors.card,
+          backgroundColor: colors.background,
           borderColor: colors.border,
         },
       ]}
@@ -617,37 +617,39 @@ export default function SettingsScreen({
         YORDAM
       </LocalizedText>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Savol berish va yordam"
-        testID="settings-help-button"
-        hitSlop={8}
-        style={({ pressed }) => [
-          styles.row,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-            opacity: pressed ? 0.72 : 1,
-            transform: [{ scale: pressed ? 0.99 : 1 }],
-            zIndex: 5,
-            elevation: 5,
-          },
-        ]}
-        onPress={onHelp}
-      >
-        <View style={styles.rowIcon}>
-          <Ionicons name="help-circle-outline" size={21} color={colors.accent} />
-        </View>
-        <View style={styles.rowContent}>
-          <LocalizedText style={[styles.rowTitle, { color: colors.text }]}>
-            Savol berish va yordam
-          </LocalizedText>
-          <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>
-            Yordam xizmatiga murojaat
-          </LocalizedText>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-      </Pressable>
+      <View style={[styles.groupCard, styles.compactGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Savol berish va yordam"
+          testID="settings-help-button"
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.row,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              opacity: pressed ? 0.72 : 1,
+              transform: [{ scale: pressed ? 0.99 : 1 }],
+              zIndex: 5,
+              elevation: 5,
+            },
+          ]}
+          onPress={onHelp}
+        >
+          <View style={styles.rowIcon}>
+            <Ionicons name="help-circle-outline" size={21} color={colors.accent} />
+          </View>
+          <View style={styles.rowContent}>
+            <LocalizedText style={[styles.rowTitle, { color: colors.text }]}>
+              Savol berish va yordam
+            </LocalizedText>
+            <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>
+              Yordam xizmatiga murojaat
+            </LocalizedText>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+        </Pressable>
+      </View>
 
       <LocalizedText style={[styles.version, { color: colors.muted }]}>
         ZukkoLab • Sozlamalar
@@ -776,8 +778,8 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     marginTop: 2,
   },
-  sessionsCard: { borderRadius: 20, borderWidth: 1, padding: 14, marginTop: -2, marginBottom: 10, gap: 10 },
-  sessionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
+  sessionsCard: { borderRadius: 14, borderWidth: 0, padding: 7, marginTop: 2, marginBottom: 4, gap: 8 },
+  sessionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderBottomWidth: 0 },
   sessionRevoke: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(239,68,68,0.08)' },
   revokeAllButton: { minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   revokeAllText: { color: '#EF4444', fontSize: 13, fontWeight: '800' },
