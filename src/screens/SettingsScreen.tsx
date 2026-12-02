@@ -701,7 +701,9 @@ export default function SettingsScreen({
           <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 24, padding: 22, gap: 13 }}>
             <LocalizedText style={{ color: colors.text, fontSize: 20, fontWeight: '900' }}>Akkauntni tasdiqlash</LocalizedText>
             <LocalizedText style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>
-              Telegram botga o‘ting, bot yuborgan 6 xonali kodni ko‘rib, ZukkoLab ilovasiga qaytib kiriting.
+              {deletionDestination === 'Telegram botiga'
+                ? 'Telegram botga o‘ting, bot yuborgan 6 xonali kodni ko‘rib, ZukkoLab ilovasiga qaytib kiriting.'
+                : `6 xonali kod ${deletionDestination} yuborildi. Kodni kiriting.`}
             </LocalizedText>
             <TextInput
               value={deletionCode}
