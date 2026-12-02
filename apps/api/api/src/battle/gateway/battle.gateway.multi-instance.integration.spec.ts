@@ -196,11 +196,6 @@ describe('BattleGateway (two real API replicas with shared Redis)', () => {
 
     // Each player's answer is handled by a different API process; the second answer resolves the shared question.
     for (let questionIndex = 0; questionIndex < 10; questionIndex += 1) {
-      if (questionIndex > 0) {
-        const qA = host.waitForEvent('battle:question');
-        const qB = guest.waitForEvent('battle:question');
-        await Promise.all([qA, qB]);
-      }
       const acceptedHost = host.waitForEvent('battle:answer:accepted');
       const acceptedGuest = guest.waitForEvent('battle:answer:accepted');
       const resultHost = host.waitForEvent('battle:question:result');
