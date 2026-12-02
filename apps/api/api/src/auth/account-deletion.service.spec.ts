@@ -133,6 +133,7 @@ describe('AccountDeletionService', () => {
     expect(sql).toContain('UPDATE zc_store_items SET "userId" = $2');
     expect(sql).toContain('UPDATE user_subscriptions SET');
     expect(sql).toContain('DELETE FROM auth_refresh_tokens WHERE "userId" = $1');
+    expect(sql).toContain('DELETE FROM auth_email_codes WHERE email = $1 OR email = $2');
     expect(sql).toContain('DELETE FROM users WHERE id = $1');
     expect(sql).toContain('account_deletion_media_cleanup');
   });
