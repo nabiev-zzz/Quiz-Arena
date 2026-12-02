@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { AuthService } from './auth.service';
+import { EmailAuthService } from './email-auth.service';
 
 interface TelegramUser {
   id: number;
@@ -42,6 +43,7 @@ export class TelegramBotService implements OnModuleInit {
   constructor(
     private readonly config: ConfigService,
     private readonly authService: AuthService,
+    private readonly emailAuth: EmailAuthService,
   ) {}
 
   private get botToken(): string | undefined {
@@ -172,6 +174,27 @@ export class TelegramBotService implements OnModuleInit {
           'ZukkoLab akkauntini o‘chirish tasdiqlash kodi shu bot orqali yuboriladi. Ilovaga qayting va kodni qayta so‘rang.',
           { remove_keyboard: true },
         );
+        return;
+      }
+      const deletionSessionId = payloadPart.startsWith('delete_') ? payloadPart.slice(7) : '';
+      if (deletionSessionId) {
+        if (message.chat.id !== sender.id) {
+          await this.sendMessage(message.chat.id, 'Xavfsizlik uchun tasdiqlash havolasini bot bilan shaxsiy chatda oching.');
+          return;
+        }
+        try {
+          await this.authService.bindTelegramAccountDeletionSession(deletionSessionId, sender.id);
+          await this.emailAuth.issueTelegramAccountDeletionCode(
+            String(sender.id),
+            (code) => this.sendAccountDeletionCode(sender.id, code),
+          );
+          await this.authService.markTelegramAccountDeletionCodeSent(deletionSessionId, sender.id);
+        } catch (error) {
+          await this.sendMessage(
+            message.chat.id,
+            error instanceof Error ? error.message : 'Tasdiqlash kodini yuborib bo‘lmadi. Ilovadan qayta urinib ko‘ring.',
+          );
+        }
         return;
       }
       if (sessionId) {
