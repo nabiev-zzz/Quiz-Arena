@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
 
 import Animated, { useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import {
   Alert,
+  ActivityIndicator,
   Linking,
   Pressable,
   StyleSheet,
@@ -13,6 +15,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
+import { getAuthSessions, revokeAuthSession, revokeAllAuthSessions, type AuthSession } from '../services/authService';
 
 import {
   useAppSettings,
@@ -101,6 +104,61 @@ export default function SettingsScreen({
   } = useAppSettings();
 
   const isDark = theme === 'dark';
+  const [sessions, setSessions] = useState<AuthSession[]>([]);
+  const [sessionsVisible, setSessionsVisible] = useState(false);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionActionId, setSessionActionId] = useState<string | null>(null);
+
+  const loadSessions = async () => {
+    setSessionsVisible(true);
+    setSessionsLoading(true);
+    try {
+      setSessions(await getAuthSessions());
+    } catch (error) {
+      showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Faol qurilmalarni yuklab bo‘lmadi.');
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  const confirmRevokeSession = (session: AuthSession) => {
+    Alert.alert('Qurilmani chiqarish', 'Ushbu qurilmadagi sessiya bekor qilinadi. Davom etasizmi?', [
+      { text: 'Bekor qilish', style: 'cancel' },
+      { text: 'Bekor qilish', style: 'destructive', onPress: () => {
+        void (async () => {
+          setSessionActionId(session.id);
+          try {
+            await revokeAuthSession(session.id);
+            setSessions((current) => current.filter((item) => item.id !== session.id));
+          } catch (error) {
+            showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Sessiyani bekor qilib bo‘lmadi.');
+          } finally {
+            setSessionActionId(null);
+          }
+        })();
+      } },
+    ]);
+  };
+
+  const confirmRevokeAllSessions = () => {
+    Alert.alert('Barcha qurilmalardan chiqish', 'Barcha faol sessiyalar bekor qilinadi. Bu qurilmada ham qayta kirishingiz kerak bo‘ladi. Davom etasizmi?', [
+      { text: 'Ortga', style: 'cancel' },
+      { text: 'Barchasini bekor qilish', style: 'destructive', onPress: () => {
+        void (async () => {
+          setSessionActionId('all');
+          try {
+            await revokeAllAuthSessions();
+            setSessions([]);
+            showLocalizedAlert('Tayyor', 'Barcha sessiyalar bekor qilindi. Hisobingizdan chiqish uchun ilovani qayta oching.');
+          } catch (error) {
+            showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Sessiyalarni bekor qilib bo‘lmadi.');
+          } finally {
+            setSessionActionId(null);
+          }
+        })();
+      } },
+    ]);
+  };
   const lastDockScrollY = useSharedValue(0);
   const dockScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -458,6 +516,49 @@ export default function SettingsScreen({
       />
       <SettingRow
         colors={colors}
+        icon="phone-portrait-outline"
+        title="Faol qurilmalar"
+        description="Hisobingizga kirgan qurilmalarni ko‘ring va boshqaring"
+        right={<Ionicons name={sessionsVisible ? 'chevron-up' : 'chevron-forward'} size={20} color={colors.muted} />}
+        onPress={() => { if (sessionsVisible) setSessionsVisible(false); else void loadSessions(); }}
+      />
+      {sessionsVisible ? (
+        <View style={[styles.sessionsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {sessionsLoading ? (
+            <ActivityIndicator color={colors.accent} />
+          ) : sessions.length === 0 ? (
+            <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Faol sessiyalar topilmadi.</LocalizedText>
+          ) : (
+            sessions.map((session) => (
+              <View key={session.id} style={[styles.sessionRow, { borderBottomColor: colors.border }]}>
+                <View style={[styles.rowIcon, { backgroundColor: 'rgba(80,160,220,0.12)' }]}>
+                  <Ionicons name="phone-portrait-outline" size={20} color={colors.accent} />
+                </View>
+                <View style={styles.rowContent}>
+                  <LocalizedText style={[styles.rowTitle, { color: colors.text }]}>Qurilma sessiyasi</LocalizedText>
+                  <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Boshlangan: {new Date(session.createdAt).toLocaleString()}</LocalizedText>
+                  <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Amal qilish muddati: {new Date(session.expiresAt).toLocaleDateString()}</LocalizedText>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Sessiyani bekor qilish" disabled={sessionActionId !== null} onPress={() => confirmRevokeSession(session)} style={styles.sessionRevoke}>
+                  {sessionActionId === session.id ? <ActivityIndicator size="small" color="#EF4444" /> : <Ionicons name="log-out-outline" size={20} color="#EF4444" />}
+                </Pressable>
+              </View>
+            ))
+          )}
+          {sessions.length > 0 ? (
+            <Pressable disabled={sessionActionId !== null} onPress={confirmRevokeAllSessions} style={[styles.revokeAllButton, { borderColor: '#EF4444' }]}>
+              {sessionActionId === 'all' ? <ActivityIndicator color="#EF4444" /> : <LocalizedText style={styles.revokeAllText}>Barcha qurilmalardan chiqish</LocalizedText>}
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => void loadSessions()} style={styles.refreshSessionsButton}>
+            <Ionicons name="refresh" size={16} color={colors.accent} />
+            <LocalizedText style={[styles.refreshSessionsText, { color: colors.accent }]}>Yangilash</LocalizedText>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <SettingRow
+        colors={colors}
         icon="lock-closed-outline"
         title="Parolni o‘zgartirish"
         description="Hisobingiz parolini yangilang"
@@ -668,6 +769,13 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 4,
   },
+  sessionsCard: { borderRadius: 20, borderWidth: 1, padding: 14, marginTop: -2, marginBottom: 10, gap: 10 },
+  sessionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
+  sessionRevoke: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(239,68,68,0.08)' },
+  revokeAllButton: { minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  revokeAllText: { color: '#EF4444', fontSize: 13, fontWeight: '800' },
+  refreshSessionsButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 8 },
+  refreshSessionsText: { fontSize: 12, fontWeight: '700' },
   securityInput: {
     minHeight: 48,
     borderRadius: 12,
