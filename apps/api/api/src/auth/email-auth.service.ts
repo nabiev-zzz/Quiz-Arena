@@ -126,7 +126,7 @@ export class EmailAuthService {
   }
 
   private async createSession(user: User) {
-    const accessToken = await this.jwt.signAsync({ sub: user.id, username: user.username });
+    const accessToken = await this.jwt.signAsync({ sub: user.id, username: user.username, tokenVersion: user.tokenVersion ?? 0 });
     return {
       accessToken,
       user: {
@@ -220,8 +220,12 @@ export class EmailAuthService {
     if (!user || !user.emailVerifiedAt || user.status !== 'active') {
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
-    user.passwordHash = await bcrypt.hash(newPassword, 12);
-    await this.users.save(user);
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await this.users.createQueryBuilder()
+      .update(User)
+      .set({ passwordHash, tokenVersion: () => '"tokenVersion" + 1' })
+      .where('id = :id', { id: user.id })
+      .execute();
     return { message: 'Parol muvaffaqiyatli yangilandi. Yangi parol bilan kiring.' };
   }
 }
