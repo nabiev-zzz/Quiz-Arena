@@ -49,17 +49,19 @@ export default function GlassButton({
           minHeight: tokens.component.buttonHeight,
           borderRadius: tokens.radius.md,
           opacity: inactive ? tokens.opacity.disabled : 1,
-          transform: [{ scale: pressed && !inactive ? 0.985 : 1 }],
-          borderWidth: variant === 'outline' ? 1 : 0,
+          transform: [{ translateY: pressed && !inactive ? 3 : 0 }],
+          borderWidth: 1,
+          borderBottomWidth: pressed && !inactive ? 1 : 4,
+          borderBottomColor: variant === 'primary' ? tokens.colors.primaryDark : tokens.colors.borderStrong,
           backgroundColor: isLiquidGlass
             ? glassButtonBackground
-            : variant === 'secondary' ? tokens.colors.surfaceElevated : 'transparent',
+            : variant === 'primary' ? 'transparent' : tokens.colors.surfaceElevated,
           borderColor: isLiquidGlass ? glassButtonBorder : tokens.colors.borderStrong,
-          shadowColor: isLiquidGlass ? (isDark ? '#000000' : '#6C8BA8') : 'transparent',
-          shadowOpacity: isLiquidGlass ? (isDark ? 0.32 : 0.20) : 0,
-          shadowRadius: isLiquidGlass ? 16 : 0,
-          shadowOffset: { width: 0, height: isLiquidGlass ? 7 : 0 },
-          elevation: isLiquidGlass ? 4 : 0,
+          shadowColor: isDark ? '#000000' : '#405A70',
+          shadowOpacity: inactive ? 0.08 : (isDark ? 0.42 : 0.22),
+          shadowRadius: pressed && !inactive ? 3 : 9,
+          shadowOffset: { width: 0, height: pressed && !inactive ? 1 : 5 },
+          elevation: pressed && !inactive ? 2 : 6,
         },
         style,
       ]}
@@ -92,7 +94,7 @@ export default function GlassButton({
 
 const styles = StyleSheet.create({
   wrapper: {
-    overflow: 'hidden',
+    overflow: 'visible',
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
