@@ -81,6 +81,7 @@ postgresDescribe('BattleService — PostgreSQL multi-connection integration', ()
       entities,
       synchronize: true,
       logging: false,
+      extra: { options: `-c search_path=${schema}` },
     });
     await firstDataSource.initialize();
 
@@ -91,6 +92,7 @@ postgresDescribe('BattleService — PostgreSQL multi-connection integration', ()
       entities,
       synchronize: false,
       logging: false,
+      extra: { options: `-c search_path=${schema}` },
     });
     await secondDataSource.initialize();
 
