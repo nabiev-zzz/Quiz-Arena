@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
-import { DataSource, IsNull, Repository } from 'typeorm';
+import { DataSource, IsNull, MoreThan, Repository } from 'typeorm';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import { User } from '../users/entities/user.entity';
@@ -136,7 +136,7 @@ export class AuthTokenService {
 
   async listSessions(userId: string) {
     const sessions = await this.refreshTokens.find({
-      where: { userId, usedAt: IsNull(), revokedAt: IsNull() },
+      where: { userId, usedAt: IsNull(), revokedAt: IsNull(), expiresAt: MoreThan(new Date()) },
       select: { id: true, createdAt: true, expiresAt: true },
       order: { createdAt: 'DESC' },
     });
@@ -150,7 +150,7 @@ export class AuthTokenService {
 
   async revokeSession(userId: string, sessionId: string): Promise<void> {
     const session = await this.refreshTokens.findOne({
-      where: { id: sessionId, userId, usedAt: IsNull(), revokedAt: IsNull() },
+      where: { id: sessionId, userId, usedAt: IsNull(), revokedAt: IsNull(), expiresAt: MoreThan(new Date()) },
       select: { id: true, familyId: true },
     });
     if (!session) throw new NotFoundException('Faol sessiya topilmadi');
