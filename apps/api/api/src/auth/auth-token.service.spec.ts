@@ -13,7 +13,6 @@ describe('AuthTokenService', () => {
 
   const makeService = (options: {
     current?: Partial<AuthRefreshToken> | null;
-    used?: boolean;
   } = {}) => {
     const lookup = {
       addSelect: jest.fn().mockReturnThis(),
@@ -30,8 +29,8 @@ describe('AuthTokenService', () => {
       execute: jest.fn().mockResolvedValue({ affected: 1 }),
     };
     const tokenRepository = {
-      create: jest.fn((value) => value),
-      save: jest.fn(async (value) => value),
+      create: jest.fn((value: any) => value),
+      save: jest.fn(async (value: any) => value),
       createQueryBuilder: jest.fn()
         .mockReturnValueOnce(lookup)
         .mockReturnValue(update),
@@ -40,11 +39,11 @@ describe('AuthTokenService', () => {
       findOne: jest.fn().mockResolvedValue(user),
     };
     const manager = {
-      getRepository: jest.fn((entity) => entity === AuthRefreshToken ? tokenRepository : userRepository),
+      getRepository: jest.fn((entity: any) => entity === AuthRefreshToken ? tokenRepository : userRepository),
       createQueryBuilder: jest.fn().mockReturnValue(update),
     };
     const dataSource = {
-      transaction: jest.fn(async (callback) => callback(manager)),
+      transaction: jest.fn(async (callback: any) => callback(manager)),
     };
     const jwt = { signAsync: jest.fn().mockResolvedValue('signed-access-token') };
     const service = new AuthTokenService(
