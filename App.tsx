@@ -303,22 +303,24 @@ function AppContent() {
       const openFromNotification = (response: import('expo-notifications').NotificationResponse) => {
         const data = response.notification.request.content.data as { screen?: string; senderId?: string; conversationId?: string; matchId?: string; attemptId?: string };
         if (data.screen === 'battle') {
-          requireAuth(() => { setSelectedPublicUsername(null); setTab('battle'); });
+          setSelectedPublicUsername(null);
+          setTab('battle');
         } else if (data.screen === 'daily-tasks') {
-          requireAuth(() => { setTab('home'); setShowDailyTasks(true); });
+          setTab('home');
+          setShowDailyTasks(true);
         } else if (data.screen === 'chat') {
-          requireAuth(() => {
-            setDirectMessageTargetId(typeof data.senderId === 'string' ? data.senderId : null);
-            setDirectMessageReturnTo('__community__');
-            setSelectedPublicUsername('__community_messages__');
-            setTab('profile');
-          });
+          setDirectMessageTargetId(typeof data.senderId === 'string' ? data.senderId : null);
+          setDirectMessageReturnTo('__community__');
+          setSelectedPublicUsername('__community_messages__');
+          setTab('profile');
         } else if (data.screen === 'community') {
-          requireAuth(() => { setSelectedPublicUsername('__community__'); setTab('profile'); });
+          setSelectedPublicUsername('__community__');
+          setTab('profile');
         } else if (data.screen === 'profile' || data.screen === 'wallet') {
-          requireAuth(() => { setSelectedPublicUsername(null); setTab('profile'); });
+          setSelectedPublicUsername(null);
+          setTab('profile');
         } else if (data.screen === 'learning-stats' || data.screen === 'learning-plan') {
-          requireAuth(() => setTab('learn'));
+          setTab('learn');
         }
       };
       subscription = Notifications.addNotificationResponseReceivedListener(openFromNotification);
