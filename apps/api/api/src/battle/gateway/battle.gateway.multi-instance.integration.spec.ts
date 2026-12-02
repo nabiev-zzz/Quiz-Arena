@@ -38,7 +38,9 @@ async function connectClient(port: number, userId: string): Promise<ClientEvent>
     socket.addEventListener('error', (event) => reject(event.error || new Error('WebSocket connection failed.')));
     socket.addEventListener('message', (event) => {
       const message = String(event.data ?? '');
-      if (message.startsWith('0')) {
+      if (message === '2') {
+        socket.send('3');
+      } else if (message.startsWith('0')) {
         socket.send(`40/battle,${JSON.stringify({ token: userId })}`);
       } else if (message.startsWith('40/battle,')) {
         resolve((JSON.parse(message.slice('40/battle,'.length)) as { sid: string }).sid);
