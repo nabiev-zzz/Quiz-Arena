@@ -35,6 +35,7 @@ describe('BattleService Redis matchmaking queue (two API instances)', () => {
     await Promise.all([
       apiA?.leaveQueue(queueKey, 'queue-host', 'socket-host'),
       apiA?.leaveQueue(queueKey, 'queue-guest', 'socket-guest'),
+      apiA?.leaveQueue(queueKey, 'queue-third', 'socket-third'),
       apiB?.leaveQueue(queueKey, 'queue-host', 'socket-host'),
       apiB?.leaveQueue(queueKey, 'queue-guest', 'socket-guest'),
     ]);
