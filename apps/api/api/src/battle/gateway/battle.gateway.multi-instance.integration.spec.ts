@@ -216,8 +216,8 @@ describe('BattleGateway (two real API replicas with shared Redis)', () => {
           if (snapshot?.disconnectedAt['host-e2e']) break;
           await new Promise((resolve) => setTimeout(resolve, 50));
         }
-        const address = httpB.address();
-        if (!address || typeof address === 'string') throw new Error('API B listener is unavailable.');
+        const address = httpA.address();
+        if (!address || typeof address === 'string') throw new Error('API A listener is unavailable.');
         const reconnected = await connectClient(address.port, 'host-e2e');
         await reconnected.waitForEvent('battle:connected');
         const reconnectEvent = reconnected.waitForEvent('battle:reconnected');
