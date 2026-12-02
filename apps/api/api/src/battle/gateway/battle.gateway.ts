@@ -173,6 +173,8 @@ export class BattleGateway
     if (this.reconciliationTimer) clearInterval(this.reconciliationTimer);
     this.reconciliationTimer = null;
     for (const battle of this.activeBattles.values()) this.clearBattleTimers(battle);
+    for (const room of this.privateRooms.values()) clearTimeout(room.timer);
+    this.privateRooms.clear();
   }
 
   private async reconcileActiveBattles(): Promise<void> {
@@ -671,15 +673,19 @@ export class BattleGateway
   }
 
   private async expirePrivateRoom(roomCode: string): Promise<void> {
-    const room = await this.battleStateStore.claimPrivateRoom(roomCode);
-    if (!room) return;
-    const local = this.privateRooms.get(roomCode);
-    if (local) clearTimeout(local.timer);
-    this.privateRooms.delete(roomCode);
-    const hostSockets = await this.server.in(room.hostSocketId).fetchSockets().catch(() => []);
-    hostSockets.find((socket) => socket.data.userId === room.hostUserId)
-      ?.emit('battle:private:expired', { roomCode });
-    try { await this.featureUsageService.refund(room.hostUserId, 'privateBattle'); } catch { /* Preserve room cleanup even if quota refund fails. */ }
+    try {
+      const room = await this.battleStateStore.claimPrivateRoom(roomCode);
+      if (!room) return;
+      const local = this.privateRooms.get(roomCode);
+      if (local) clearTimeout(local.timer);
+      this.privateRooms.delete(roomCode);
+      const hostSockets = await this.server.in(room.hostSocketId).fetchSockets().catch(() => []);
+      hostSockets.find((socket) => socket.data.userId === room.hostUserId)
+        ?.emit('battle:private:expired', { roomCode });
+      try { await this.featureUsageService.refund(room.hostUserId, 'privateBattle'); } catch { /* Preserve room cleanup even if quota refund fails. */ }
+    } catch (error) {
+      this.logger.error('Private Battle xona muddati tugashini tozalashda xato:', error);
+    }
   }
 
   private async cleanupPrivateRoomsForSocket(socketId: string, userId: string): Promise<void> {
