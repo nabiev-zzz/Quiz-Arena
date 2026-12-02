@@ -4,12 +4,27 @@ import { BattleGateway } from './battle.gateway';
 describe('BattleGateway private Friends Battle rooms', () => {
   const battleService = { createMatch: jest.fn() };
   const featureUsageService = { consume: jest.fn(), refund: jest.fn() };
+  const privateRooms = new Map<string, { roomCode: string; hostUserId: string; hostSocketId: string; expiresAt: number }>();
   const battleStateStore = {
     isReady: jest.fn(() => false),
     listActive: jest.fn().mockResolvedValue([]),
     save: jest.fn().mockResolvedValue(undefined),
     remove: jest.fn().mockResolvedValue(undefined),
     get: jest.fn().mockResolvedValue(null),
+    createPrivateRoom: jest.fn(async (room: { roomCode: string; hostUserId: string; hostSocketId: string; expiresAt: number }) => {
+      if ([...privateRooms.values()].some((item) => item.hostUserId === room.hostUserId)) return false;
+      privateRooms.set(room.roomCode, room);
+      return true;
+    }),
+    getPrivateRoom: jest.fn(async (roomCode: string) => privateRooms.get(roomCode) || null),
+    findPrivateRoomForHost: jest.fn(async (userId: string) => [...privateRooms.values()].find((room) => room.hostUserId === userId) || null),
+    claimPrivateRoom: jest.fn(async (roomCode: string, hostUserId?: string, hostSocketId?: string) => {
+      const room = privateRooms.get(roomCode);
+      if (!room || (hostUserId && room.hostUserId !== hostUserId) || (hostSocketId && room.hostSocketId !== hostSocketId)) return null;
+      privateRooms.delete(roomCode);
+      return room;
+    }),
+    incrementPrivateJoinAttempts: jest.fn().mockResolvedValue(1),
     recordAnswer: jest.fn(),
     claimQuestionResolution: jest.fn(),
     markPlayerReady: jest.fn(),
@@ -34,6 +49,7 @@ describe('BattleGateway private Friends Battle rooms', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.clearAllMocks();
+    privateRooms.clear();
     featureUsageService.consume.mockResolvedValue({
       allowed: true, featureKey: 'privateBattle', tier: 'free',
       period: 'daily', limit: 3, used: 1, remaining: 2,
