@@ -490,8 +490,7 @@ function AppContent() {
           <View style={styles.homeBrand}>
             <View style={styles.homeBrandIcon}><LocalizedText style={styles.homeBrandLetter}>Z</LocalizedText></View>
             <View style={styles.homeBrandText}>
-              <LocalizedText style={[styles.homeEyebrow, { color: mutedColor }]}>ZukkoLab</LocalizedText>
-              <LocalizedText style={[styles.homeGreeting, { color: textColor }]}>Salom, {user?.displayName || 'Bilimdon'}!</LocalizedText>
+              <LocalizedText style={styles.homeAppName}>ZukkoLab</LocalizedText>
             </View>
           </View>
           <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor, position: 'relative' }]} onPress={() => requireAuth(() => setShowNotificationCenter(true))} accessibilityRole="button" accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button">
@@ -1337,9 +1336,8 @@ const styles = StyleSheet.create({
   homeBrand: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 },
   homeBrandIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#247DB8', alignItems: 'center', justifyContent: 'center', zIndex: 6, elevation: 6, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   homeBrandLetter: { color: '#FFFFFF', fontSize: 23, fontWeight: '900' },
-  homeBrandText: { flex: 1, minWidth: 0 },
-  homeEyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.8 },
-  homeGreeting: { fontSize: 20, fontWeight: '900', marginTop: 3, letterSpacing: -0.35 },
+  homeBrandText: { flex: 1, minWidth: 0, justifyContent: 'center' },
+  homeAppName: { color: '#65F7FF', fontSize: 22, fontWeight: '900', letterSpacing: 0.9, textShadowColor: '#00DFFF', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 11 },
   homeProfileButton: { width: 46, height: 46, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   homeSearchWrap: { marginTop: 2, marginBottom: 18 },
   homeSearch: { minHeight: 40, borderRadius: 20, borderWidth: 1, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
