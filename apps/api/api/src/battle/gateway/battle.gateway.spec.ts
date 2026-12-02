@@ -30,7 +30,7 @@ describe('BattleGateway private Friends Battle rooms', () => {
     markPlayerReady: jest.fn(),
     claimAdvance: jest.fn(),
     claimFinish: jest.fn(),
-    claimCancel: jest.fn(),
+    claimCancel: jest.fn(async (): Promise<any> => null),
     withMatchLock: jest.fn(),
   };
   const gateway = new BattleGateway(
