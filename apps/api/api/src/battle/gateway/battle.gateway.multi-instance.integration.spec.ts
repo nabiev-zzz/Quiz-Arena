@@ -3,9 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { INestApplicationContext } from '@nestjs/common';
 import { createServer, type Server as HttpServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { RedisIoAdapter } from './redis-io.adapter';
-import { BattleStateStore } from './battle-state.store';
-import { BattleGateway } from './gateway/battle.gateway';
+import { RedisIoAdapter } from '../redis-io.adapter';
+import { BattleStateStore } from '../battle-state.store';
+import { BattleGateway } from './battle.gateway';
 
 type TestWebSocket = {
   addEventListener(type: string, listener: (event: { data?: unknown; error?: unknown }) => void): void;
