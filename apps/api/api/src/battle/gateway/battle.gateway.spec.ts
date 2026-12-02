@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { BattleGateway } from './battle.gateway';
 
 describe('BattleGateway private Friends Battle rooms', () => {
-  const battleService = { createMatch: jest.fn() };
+  const battleService = { createMatch: jest.fn(), prepareQuestions: jest.fn(), markMatchStarted: jest.fn() };
   const featureUsageService = { consume: jest.fn(), refund: jest.fn() };
   const privateRooms = new Map<string, { roomCode: string; hostUserId: string; hostSocketId: string; expiresAt: number }>();
   const battleStateStore = {
@@ -44,12 +44,16 @@ describe('BattleGateway private Friends Battle rooms', () => {
     id,
     data: { userId, username: userId },
     emit: jest.fn(),
+    join: jest.fn().mockResolvedValue(undefined),
   });
 
   beforeEach(() => {
     jest.useFakeTimers();
     jest.clearAllMocks();
     privateRooms.clear();
+    battleService.prepareQuestions.mockResolvedValue(Array.from({ length: 10 }, (_, index) => ({ id: `q-${index}`, question: `Savol ${index}`, options: ['A', 'B', 'C', 'D'] })));
+    battleService.markMatchStarted.mockResolvedValue(undefined);
+    battleService.createMatch.mockResolvedValue({ id: 'match-private-1', roomCode: 'PRIVATE123' });
     featureUsageService.consume.mockResolvedValue({
       allowed: true, featureKey: 'privateBattle', tier: 'free',
       period: 'daily', limit: 3, used: 1, remaining: 2,
@@ -100,6 +104,30 @@ describe('BattleGateway private Friends Battle rooms', () => {
       message: expect.stringContaining('O‘z xonangiz'),
     }));
     await gateway.cancelPrivateRoom(host as never, { roomCode: created.roomCode });
+  });
+
+  it('finds a private-room host connected to another API replica via the Redis Socket.IO adapter', async () => {
+    const host = makeSocket('host-cross-node', 'socket-host-cross-node');
+    await gateway.createPrivateRoom(host as never);
+    const created = host.emit.mock.calls.find(([event]) => event === 'battle:private:created')?.[1] as { roomCode: string };
+
+    const remoteHost = makeSocket('host-cross-node', 'socket-host-cross-node');
+    const fetchSockets = jest.fn().mockResolvedValue([remoteHost]);
+    const roomEmit = jest.fn();
+    gateway.server = {
+      in: jest.fn().mockReturnValue({ fetchSockets }),
+      to: jest.fn().mockReturnValue({ emit: roomEmit }),
+    } as never;
+
+    const guest = makeSocket('guest-cross-node', 'socket-guest-cross-node');
+    await gateway.joinPrivateRoom(guest as never, { roomCode: created.roomCode });
+
+    expect(gateway.server.in).toHaveBeenCalledWith('socket-host-cross-node');
+    expect(fetchSockets).toHaveBeenCalled();
+    expect(battleService.createMatch).toHaveBeenCalledWith('host-cross-node', 'guest-cross-node', 'private');
+    expect(remoteHost.emit).toHaveBeenCalledWith('battle:matched', expect.objectContaining({ mode: 'private' }));
+    expect(guest.emit).toHaveBeenCalledWith('battle:matched', expect.objectContaining({ mode: 'private' }));
+    expect(battleStateStore.claimPrivateRoom).toHaveBeenCalledWith(created.roomCode, 'host-cross-node', 'socket-host-cross-node');
   });
 
   it('rejects malformed invite codes without touching the database', async () => {
