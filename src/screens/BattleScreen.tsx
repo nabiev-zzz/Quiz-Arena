@@ -94,6 +94,14 @@ export default function BattleScreen({
 
   const [result, setResult] = useState<BattleQuestionResult | null>(null);
   const [finished, setFinished] = useState<BattleFinished | null>(null);
+  const [questionReviews, setQuestionReviews] = useState<Array<{
+    question: string;
+    options: string[];
+    selectedAnswer: number | null;
+    correctAnswer: number;
+    isCorrect: boolean;
+    explanation: string;
+  }>>([]);
 
   const [scores, setScores] = useState<BattleScores>({});
   const [remaining, setRemaining] = useState(20);
@@ -321,6 +329,7 @@ export default function BattleScreen({
           setReadyForNext(false);
           setReadyCount(0);
           setResult(null);
+          setQuestionReviews([]);
           setFinished(null);
         });
 
@@ -375,6 +384,20 @@ export default function BattleScreen({
             setResult(data);
             setScores(data.scores || {});
             setAnswerAccepted(true);
+            setQuestionReviews((previous) => {
+              if (previous.some((item) => item.question === question?.question)) return previous;
+              const selected = user?.id
+                ? data.answers?.[user.id] ?? null
+                : selectedAnswer;
+              return question ? [...previous, {
+                question: question.question,
+                options: question.options,
+                selectedAnswer: selected,
+                correctAnswer: data.correctAnswer,
+                isCorrect: selected === data.correctAnswer,
+                explanation: data.explanation,
+              }] : previous;
+            });
           },
         );
 
@@ -713,53 +736,50 @@ export default function BattleScreen({
             </LocalizedText>
           ))}
 
+          {questionReviews.length > 0 ? (
+            <View style={styles.reviewList}>
+              <LocalizedText style={styles.scoreTitle}>Savollar tahlili</LocalizedText>
+              {questionReviews.map((item, index) => (
+                <View key={`review-${index}`} style={styles.reviewCard}>
+                  <View style={styles.reviewHeader}>
+                    <LocalizedText style={styles.reviewIndex}>SAVOL {index + 1}</LocalizedText>
+                    <LocalizedText style={[styles.reviewStatus, { color: item.isCorrect ? '#35C98A' : '#F07886' }]}>
+                      {item.isCorrect ? 'TO‘G‘RI' : 'NOTO‘G‘RI'}
+                    </LocalizedText>
+                  </View>
+                  <LocalizedText style={styles.reviewQuestion}>{item.question}</LocalizedText>
+                  {item.options.map((option, optionIndex) => {
+                    const isCorrectOption = optionIndex === item.correctAnswer;
+                    const isSelectedOption = optionIndex === item.selectedAnswer;
+                    return (
+                      <View key={`review-${index}-option-${optionIndex}`} style={[
+                        styles.reviewOption,
+                        isCorrectOption && styles.reviewCorrectOption,
+                        isSelectedOption && !isCorrectOption && styles.reviewWrongOption,
+                      ]}>
+                        <LocalizedText style={styles.reviewOptionText}>
+                          {String.fromCharCode(65 + optionIndex)}. {option}
+                          {isCorrectOption ? '  ✓' : isSelectedOption ? '  ✕' : ''}
+                        </LocalizedText>
+                      </View>
+                    );
+                  })}
+                  <View style={styles.reviewExplanation}>
+                    <LocalizedText style={styles.reviewExplanationTitle}>IZOH</LocalizedText>
+                    <LocalizedText style={styles.reviewExplanationText}>
+                      {item.explanation || 'Bu savol uchun qo‘shimcha izoh mavjud emas.'}
+                    </LocalizedText>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
           <ActionButton
             title="Battle sahifasiga qaytish"
             onPress={returnToBattle}
             styles={styles}
           />
-        </View>
-      );
-    }
-
-    if (result) {
-      const correct = selectedAnswer === result.correctAnswer;
-
-      return (
-        <View style={styles.card}>
-          <LocalizedText style={styles.cardTitle}>
-            {correct ? 'To‘g‘ri javob!' : 'Keyingi safar omad!'}
-          </LocalizedText>
-          <LocalizedText style={styles.muted}>
-            To‘g‘ri javob: {result.correctAnswer + 1}-variant
-          </LocalizedText>
-          <LocalizedText style={styles.bodyText}>{result.explanation}</LocalizedText>
-
-          <LocalizedText style={styles.scoreTitle}>Joriy hisob</LocalizedText>
-          {Object.entries(result.scores || {}).map(([id, score]) => (
-            <LocalizedText key={id} style={styles.scoreLine}>
-              {match?.players.find((player) => player.id === id)?.username ||
-                `O‘yinchi ${id.slice(0, 6)}`}
-              {' — '}
-              {score} ball
-            </LocalizedText>
-          ))}
-          {readyForNext ? (
-            <LocalizedText style={styles.muted}>
-              {readyCount >= 2
-                ? "Ikkala o‘yinchi tayyor. Keyingi savol yuklanmoqda..."
-                : "Siz tayyorsiz. Raqib kutilmoqda..."}
-            </LocalizedText>
-          ) : (
-            <ActionButton
-              title="Keyingi savol"
-              onPress={markReadyForNext}
-              styles={styles}
-            />
-          )}
-          <LocalizedText style={styles.muted}>
-            Tayyor o'yinchilar: {readyCount}/2
-          </LocalizedText>
         </View>
       );
     }
@@ -2651,6 +2671,19 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
       fontSize: 14,
       paddingVertical: 6,
     },
+    reviewList: { marginTop: 20, gap: 12 },
+    reviewCard: { borderRadius: 16, padding: 13, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, marginTop: 8 },
+    reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+    reviewIndex: { color: colors.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+    reviewStatus: { fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
+    reviewQuestion: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '800', marginBottom: 9 },
+    reviewOption: { borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 8, marginTop: 5 },
+    reviewCorrectOption: { backgroundColor: 'rgba(53,201,138,0.13)', borderColor: '#35C98A' },
+    reviewWrongOption: { backgroundColor: 'rgba(240,120,134,0.13)', borderColor: '#F07886' },
+    reviewOptionText: { color: colors.text, fontSize: 12, lineHeight: 17 },
+    reviewExplanation: { backgroundColor: dark ? 'rgba(139,110,220,0.13)' : 'rgba(120,91,205,0.08)', borderRadius: 11, padding: 10, marginTop: 10, gap: 5 },
+    reviewExplanationTitle: { color: colors.primary, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+    reviewExplanationText: { color: colors.text, fontSize: 12, lineHeight: 18 },
     battleQuestionCard: { flex: 1, paddingTop: 2, paddingBottom: 2 },
     battleQuestionContent: { flexGrow: 1, paddingTop: 154, paddingBottom: 112 },
     battlePlayerDockTop: { position: 'absolute', top: 56, left: 12, right: 12, zIndex: 30, alignItems: 'flex-end' },
