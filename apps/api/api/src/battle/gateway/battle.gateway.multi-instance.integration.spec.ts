@@ -13,7 +13,7 @@ type TestWebSocket = {
   close(): void;
 };
 
-type ClientEvent = { socketId: string; send(event: string, payload?: unknown): void; waitForEvent(event: string): Promise<any>; close(): void };
+type ClientEvent = { socketId: string; send(event: string, payload?: unknown): void; waitForEvent(event: string, predicate?: (payload: any) => boolean): Promise<any>; close(): void };
 
 async function connectClient(port: number, userId: string): Promise<ClientEvent> {
   const WebSocketConstructor = (globalThis as unknown as { WebSocket: new (url: string) => TestWebSocket }).WebSocket;
@@ -21,16 +21,27 @@ async function connectClient(port: number, userId: string): Promise<ClientEvent>
   const socket = new WebSocketConstructor(`ws://127.0.0.1:${port}/socket.io/?EIO=4&transport=websocket`);
   const queued = new Map<string, unknown[]>();
   const waiters = new Map<string, Array<(payload: unknown) => void>>();
-  const waitForEvent = (name: string): Promise<any> => {
-    const values = queued.get(name);
-    if (values?.length) return Promise.resolve(values.shift());
+  const waitForEvent = (name: string, predicate: (payload: any) => boolean = () => true): Promise<any> => {
+    const values = queued.get(name) || [];
+    const matchingIndex = values.findIndex((payload) => predicate(payload));
+    if (matchingIndex >= 0) {
+      const [matching] = values.splice(matchingIndex, 1);
+      return Promise.resolve(matching);
+    }
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         const listeners = waiters.get(name) || [];
         waiters.set(name, listeners.filter((listener) => listener !== onEvent));
         reject(new Error(`Timed out waiting for ${name}`));
       }, 8_000);
-      const onEvent = (payload: unknown) => { clearTimeout(timer); resolve(payload); };
+      const onEvent = (payload: unknown) => {
+        if (!predicate(payload)) {
+          queued.set(name, [...(queued.get(name) || []), payload]);
+          return;
+        }
+        clearTimeout(timer);
+        resolve(payload);
+      };
       waiters.set(name, [...(waiters.get(name) || []), onEvent]);
     });
   };
@@ -199,10 +210,10 @@ describe('BattleGateway (two real API replicas with shared Redis)', () => {
 
     // Each player's answer is handled by a different API process; the second answer resolves the shared question.
     for (let questionIndex = 0; questionIndex < 10; questionIndex += 1) {
-      const acceptedHost = host.waitForEvent('battle:answer:accepted');
-      const acceptedGuest = guest.waitForEvent('battle:answer:accepted');
-      const resultHost = host.waitForEvent('battle:question:result');
-      const resultGuest = guest.waitForEvent('battle:question:result');
+      const acceptedHost = host.waitForEvent('battle:answer:accepted', (event) => event.questionIndex === questionIndex);
+      const acceptedGuest = guest.waitForEvent('battle:answer:accepted', (event) => event.questionIndex === questionIndex);
+      const resultHost = host.waitForEvent('battle:question:result', (event) => event.questionIndex === questionIndex);
+      const resultGuest = guest.waitForEvent('battle:question:result', (event) => event.questionIndex === questionIndex);
       host.send('battle:answer', { matchId, questionIndex, answerIndex: 0 });
       guest.send('battle:answer', { matchId, questionIndex, answerIndex: 1 });
       await Promise.all([acceptedHost, acceptedGuest]);
@@ -230,8 +241,8 @@ describe('BattleGateway (two real API replicas with shared Redis)', () => {
         host = reconnected;
       }
 
-      const readyHost = host.waitForEvent('battle:next:status');
-      const readyGuest = guest.waitForEvent('battle:next:status');
+      const readyHost = host.waitForEvent('battle:next:status', (event) => event.questionIndex === questionIndex && event.readyCount === 2);
+      const readyGuest = guest.waitForEvent('battle:next:status', (event) => event.questionIndex === questionIndex && event.readyCount === 2);
       host.send('battle:next:ready', { matchId, questionIndex });
       guest.send('battle:next:ready', { matchId, questionIndex });
       await Promise.all([readyHost, readyGuest]);
