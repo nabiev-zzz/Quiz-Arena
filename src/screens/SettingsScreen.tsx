@@ -445,207 +445,211 @@ export default function SettingsScreen({
       <LocalizedText style={[styles.sectionTitle, { color: colors.muted }]}>
         BILDIRISHNOMALAR
       </LocalizedText>
-
-      <SettingRow
-        colors={colors}
-        icon="notifications-outline"
-        title="Bildirishnomalar"
-        description="Ilova xabarlari"
-        right={
-          <Switch
-            value={notifications}
-            onValueChange={(value) =>
-              void handleChange(() => setNotifications(value))
-            }
-            trackColor={{ false: '#AAB2C5', true: colors.accent }}
-            thumbColor="#FFFFFF"
-          />
-        }
-      />
-
-      <SettingRow
-        colors={colors}
-        icon="volume-high-outline"
-        title="Ovoz"
-        description="Tovush effektlari"
-        right={
-          <Switch
-            value={sound}
-            onValueChange={(value) =>
-              void handleChange(() => setSound(value))
-            }
-            trackColor={{ false: '#AAB2C5', true: colors.accent }}
-            thumbColor="#FFFFFF"
-          />
-        }
-      />
-
-      <SettingRow
-        colors={colors}
-        icon="phone-portrait-outline"
-        title="Tebranish"
-        description="Javob berishdagi tebranish"
-        right={
-          <Switch
-            value={vibration}
-            onValueChange={(value) =>
-              void handleChange(() => setVibration(value))
-            }
-            trackColor={{ false: '#AAB2C5', true: colors.accent }}
-            thumbColor="#FFFFFF"
-          />
-        }
-      />
+      <View style={[styles.groupCard, styles.compactGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <SettingRow
+          colors={colors}
+          icon="notifications-outline"
+          title="Bildirishnomalar"
+          description="Ilova xabarlari"
+          right={
+            <Switch
+              value={notifications}
+              onValueChange={(value) =>
+                void handleChange(() => setNotifications(value))
+              }
+              trackColor={{ false: '#AAB2C5', true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
+  
+        <SettingRow
+          colors={colors}
+          icon="volume-high-outline"
+          title="Ovoz"
+          description="Tovush effektlari"
+          right={
+            <Switch
+              value={sound}
+              onValueChange={(value) =>
+                void handleChange(() => setSound(value))
+              }
+              trackColor={{ false: '#AAB2C5', true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
+  
+        <SettingRow
+          colors={colors}
+          icon="phone-portrait-outline"
+          title="Tebranish"
+          description="Javob berishdagi tebranish"
+          right={
+            <Switch
+              value={vibration}
+              onValueChange={(value) =>
+                void handleChange(() => setVibration(value))
+              }
+              trackColor={{ false: '#AAB2C5', true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
+      </View>
 
       <LocalizedText style={[styles.sectionTitle, { color: colors.muted }]}>
         HISOB VA XAVFSIZLIK
       </LocalizedText>
-
-      <SettingRow
-        colors={colors}
-        icon="mail-outline"
-        title="Tiklash email manzili"
-        description={user?.email ? (user.emailVerified ? 'Tasdiqlangan: ' + user.email : 'Tasdiqlanmagan: ' + user.email) : 'Email manzili ulanmagan'}
-        right={
-          <Ionicons
-            name={user?.emailVerified ? 'checkmark-circle' : 'alert-circle-outline'}
-            size={20}
-            color={user?.emailVerified ? '#22C55E' : colors.muted}
-          />
-        }
-      />
-      <SettingRow
-        colors={colors}
-        icon="phone-portrait-outline"
-        title="Faol qurilmalar"
-        description="Hisobingizga kirgan qurilmalarni ko‘ring va boshqaring"
-        right={<Ionicons name={sessionsVisible ? 'chevron-up' : 'chevron-forward'} size={20} color={colors.muted} />}
-        onPress={() => { if (sessionsVisible) setSessionsVisible(false); else void loadSessions(); }}
-      />
-      {sessionsVisible ? (
-        <View style={[styles.sessionsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          {sessionsLoading ? (
-            <ActivityIndicator color={colors.accent} />
-          ) : sessions.length === 0 ? (
-            <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Faol sessiyalar topilmadi.</LocalizedText>
-          ) : (
-            sessions.map((session) => (
-              <View key={session.id} style={[styles.sessionRow, { borderBottomColor: colors.border }]}>
-                <View style={[styles.rowIcon, { backgroundColor: 'rgba(80,160,220,0.12)' }]}>
-                  <Ionicons name="phone-portrait-outline" size={20} color={colors.accent} />
+      <View style={[styles.groupCard, styles.compactGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <SettingRow
+          colors={colors}
+          icon="mail-outline"
+          title="Tiklash email manzili"
+          description={user?.email ? (user.emailVerified ? 'Tasdiqlangan: ' + user.email : 'Tasdiqlanmagan: ' + user.email) : 'Email manzili ulanmagan'}
+          right={
+            <Ionicons
+              name={user?.emailVerified ? 'checkmark-circle' : 'alert-circle-outline'}
+              size={20}
+              color={user?.emailVerified ? '#22C55E' : colors.muted}
+            />
+          }
+        />
+        <SettingRow
+          colors={colors}
+          icon="phone-portrait-outline"
+          title="Faol qurilmalar"
+          description="Hisobingizga kirgan qurilmalarni ko‘ring va boshqaring"
+          right={<Ionicons name={sessionsVisible ? 'chevron-up' : 'chevron-forward'} size={20} color={colors.muted} />}
+          onPress={() => { if (sessionsVisible) setSessionsVisible(false); else void loadSessions(); }}
+        />
+        {sessionsVisible ? (
+          <View style={[styles.sessionsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            {sessionsLoading ? (
+              <ActivityIndicator color={colors.accent} />
+            ) : sessions.length === 0 ? (
+              <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Faol sessiyalar topilmadi.</LocalizedText>
+            ) : (
+              sessions.map((session) => (
+                <View key={session.id} style={[styles.sessionRow, { borderBottomColor: colors.border }]}>
+                  <View style={[styles.rowIcon, { backgroundColor: 'rgba(80,160,220,0.12)' }]}>
+                    <Ionicons name="phone-portrait-outline" size={20} color={colors.accent} />
+                  </View>
+                  <View style={styles.rowContent}>
+                    <LocalizedText style={[styles.rowTitle, { color: colors.text }]}>Qurilma sessiyasi</LocalizedText>
+                    <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Boshlangan: {new Date(session.createdAt).toLocaleString()}</LocalizedText>
+                    <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Amal qilish muddati: {new Date(session.expiresAt).toLocaleDateString()}</LocalizedText>
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Sessiyani bekor qilish" disabled={sessionActionId !== null} onPress={() => confirmRevokeSession(session)} style={styles.sessionRevoke}>
+                    {sessionActionId === session.id ? <ActivityIndicator size="small" color="#EF4444" /> : <Ionicons name="log-out-outline" size={20} color="#EF4444" />}
+                  </Pressable>
                 </View>
-                <View style={styles.rowContent}>
-                  <LocalizedText style={[styles.rowTitle, { color: colors.text }]}>Qurilma sessiyasi</LocalizedText>
-                  <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Boshlangan: {new Date(session.createdAt).toLocaleString()}</LocalizedText>
-                  <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Amal qilish muddati: {new Date(session.expiresAt).toLocaleDateString()}</LocalizedText>
-                </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Sessiyani bekor qilish" disabled={sessionActionId !== null} onPress={() => confirmRevokeSession(session)} style={styles.sessionRevoke}>
-                  {sessionActionId === session.id ? <ActivityIndicator size="small" color="#EF4444" /> : <Ionicons name="log-out-outline" size={20} color="#EF4444" />}
-                </Pressable>
-              </View>
-            ))
-          )}
-          {sessions.length > 0 ? (
-            <Pressable disabled={sessionActionId !== null} onPress={confirmRevokeAllSessions} style={[styles.revokeAllButton, { borderColor: '#EF4444' }]}>
-              {sessionActionId === 'all' ? <ActivityIndicator color="#EF4444" /> : <LocalizedText style={styles.revokeAllText}>Barcha qurilmalardan chiqish</LocalizedText>}
+              ))
+            )}
+            {sessions.length > 0 ? (
+              <Pressable disabled={sessionActionId !== null} onPress={confirmRevokeAllSessions} style={[styles.revokeAllButton, { borderColor: '#EF4444' }]}>
+                {sessionActionId === 'all' ? <ActivityIndicator color="#EF4444" /> : <LocalizedText style={styles.revokeAllText}>Barcha qurilmalardan chiqish</LocalizedText>}
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => void loadSessions()} style={styles.refreshSessionsButton}>
+              <Ionicons name="refresh" size={16} color={colors.accent} />
+              <LocalizedText style={[styles.refreshSessionsText, { color: colors.accent }]}>Yangilash</LocalizedText>
             </Pressable>
-          ) : null}
-          <Pressable onPress={() => void loadSessions()} style={styles.refreshSessionsButton}>
-            <Ionicons name="refresh" size={16} color={colors.accent} />
-            <LocalizedText style={[styles.refreshSessionsText, { color: colors.accent }]}>Yangilash</LocalizedText>
-          </Pressable>
-        </View>
-      ) : null}
-
-      <SettingRow
-        colors={colors}
-        icon="lock-closed-outline"
-        title="Parolni o‘zgartirish"
-        description="Hisobingiz parolini yangilang"
-        right={
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={colors.muted}
-          />
-        }
-        onPress={showPasswordInfo}
-      />
-
-      <SettingRow
-        colors={colors}
-        icon="shield-checkmark-outline"
-        title="Maxfiylik va xavfsizlik"
-        description="Hisob va shaxsiy ma’lumotlar"
-        right={
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={colors.muted}
-          />
-        }
-        onPress={showPrivacy}
-      />
-
-      <SettingRow
-        colors={colors}
-        icon="document-text-outline"
-        title="Maxfiylik siyosati"
-        description="Ma’lumotlardan foydalanish qoidalari"
-        right={
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={colors.muted}
-          />
-        }
-        onPress={() => void openLegalPage('privacy.html')}
-      />
-
-      <SettingRow
-        colors={colors}
-        icon="trash-outline"
-        title="Akkauntni o‘chirish"
-        description="Akkaunt va shaxsiy ma’lumotlarni o‘chirish so‘rovi"
-        right={<Ionicons name="chevron-forward" size={20} color={colors.muted} />}
-        onPress={requestAccountDeletion}
-      />
+          </View>
+        ) : null}
+  
+        <SettingRow
+          colors={colors}
+          icon="lock-closed-outline"
+          title="Parolni o‘zgartirish"
+          description="Hisobingiz parolini yangilang"
+          right={
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.muted}
+            />
+          }
+          onPress={showPasswordInfo}
+        />
+  
+        <SettingRow
+          colors={colors}
+          icon="shield-checkmark-outline"
+          title="Maxfiylik va xavfsizlik"
+          description="Hisob va shaxsiy ma’lumotlar"
+          right={
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.muted}
+            />
+          }
+          onPress={showPrivacy}
+        />
+  
+        <SettingRow
+          colors={colors}
+          icon="document-text-outline"
+          title="Maxfiylik siyosati"
+          description="Ma’lumotlardan foydalanish qoidalari"
+          right={
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.muted}
+            />
+          }
+          onPress={() => void openLegalPage('privacy.html')}
+        />
+  
+        <SettingRow
+          colors={colors}
+          icon="trash-outline"
+          title="Akkauntni o‘chirish"
+          description="Akkaunt va shaxsiy ma’lumotlarni o‘chirish so‘rovi"
+          right={<Ionicons name="chevron-forward" size={20} color={colors.muted} />}
+          onPress={requestAccountDeletion}
+        />
+      </View>
 
       <LocalizedText style={[styles.sectionTitle, { color: colors.muted }]}>
         YORDAM
       </LocalizedText>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Savol berish va yordam"
-        testID="settings-help-button"
-        hitSlop={8}
-        style={({ pressed }) => [
-          styles.row,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-            opacity: pressed ? 0.72 : 1,
-            transform: [{ scale: pressed ? 0.99 : 1 }],
-            zIndex: 5,
-            elevation: 5,
-          },
-        ]}
-        onPress={onHelp}
-      >
-        <View style={styles.rowIcon}>
-          <Ionicons name="help-circle-outline" size={21} color={colors.accent} />
-        </View>
-        <View style={styles.rowContent}>
-          <LocalizedText style={[styles.rowTitle, { color: colors.text }]}>
-            Savol berish va yordam
-          </LocalizedText>
-          <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>
-            Yordam xizmatiga murojaat
-          </LocalizedText>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-      </Pressable>
+      <View style={[styles.groupCard, styles.compactGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Savol berish va yordam"
+          testID="settings-help-button"
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.row,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              opacity: pressed ? 0.72 : 1,
+              transform: [{ scale: pressed ? 0.99 : 1 }],
+              zIndex: 5,
+              elevation: 5,
+            },
+          ]}
+          onPress={onHelp}
+        >
+          <View style={styles.rowIcon}>
+            <Ionicons name="help-circle-outline" size={21} color={colors.accent} />
+          </View>
+          <View style={styles.rowContent}>
+            <LocalizedText style={[styles.rowTitle, { color: colors.text }]}>
+              Savol berish va yordam
+            </LocalizedText>
+            <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>
+              Yordam xizmatiga murojaat
+            </LocalizedText>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+        </Pressable>
+      </View>
 
       <LocalizedText style={[styles.version, { color: colors.muted }]}>
         ZukkoLab • Sozlamalar
@@ -679,17 +683,22 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   sectionTitle: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 1.2,
-    marginTop: 21,
-    marginBottom: 11,
+    letterSpacing: 0.9,
+    marginTop: 15,
+    marginBottom: 7,
   },
   groupCard: {
-    borderRadius: 25,
+    borderRadius: 20,
     borderWidth: 1,
-    padding: 16,
+    padding: 12,
     marginBottom: 5,
+  },
+  compactGroup: {
+    padding: 7,
+    borderWidth: 0,
+    gap: 3,
   },
   optionHeader: {
     flexDirection: 'row',
@@ -739,20 +748,20 @@ const styles = StyleSheet.create({
   },
   selectedVisualStyle: { backgroundColor: 'rgba(80,160,220,0.10)', borderRadius: 14 },
   row: {
-    minHeight: 72,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 22,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    marginBottom: 9,
-    gap: 12,
+    borderRadius: 14,
+    borderWidth: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 0,
+    gap: 9,
   },
   rowIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 34,
+    height: 34,
+    borderRadius: 11,
     backgroundColor: 'rgba(80,160,220,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -761,16 +770,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   rowTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
   },
   rowDescription: {
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 4,
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: 2,
   },
-  sessionsCard: { borderRadius: 20, borderWidth: 1, padding: 14, marginTop: -2, marginBottom: 10, gap: 10 },
-  sessionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
+  sessionsCard: { borderRadius: 14, borderWidth: 0, padding: 7, marginTop: 2, marginBottom: 4, gap: 8 },
+  sessionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderBottomWidth: 0 },
   sessionRevoke: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(239,68,68,0.08)' },
   revokeAllButton: { minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   revokeAllText: { color: '#EF4444', fontSize: 13, fontWeight: '800' },
