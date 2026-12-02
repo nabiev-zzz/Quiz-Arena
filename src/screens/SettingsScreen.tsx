@@ -259,10 +259,9 @@ export default function SettingsScreen({
                 const challenge = await requestAccountDeletionCode();
                 if (challenge.requiresBotStart && challenge.botUrl) {
                   await Linking.openURL(challenge.botUrl);
-                  showLocalizedAlert(
-                    'Telegram botni ishga tushiring',
-                    'Telegramda Start tugmasini bosing. So‘ng ZukkoLab ilovasiga qaytib, “Akkauntni o‘chirish” orqali kodni qayta so‘rang.',
-                  );
+                  setDeletionDestination('Telegram botiga');
+                  setDeletionCode('');
+                  setDeletionModalVisible(true);
                   return;
                 }
                 setDeletionDestination(challenge.channel === 'telegram'
