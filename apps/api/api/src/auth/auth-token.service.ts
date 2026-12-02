@@ -1,7 +1,7 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, IsNull, Repository } from 'typeorm';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import { User } from '../users/entities/user.entity';
@@ -131,6 +131,37 @@ export class AuthTokenService {
       .update(AuthRefreshToken)
       .set({ revokedAt: () => 'CURRENT_TIMESTAMP' })
       .where('"familyId" = :familyId AND "revokedAt" IS NULL', { familyId: current.familyId })
+      .execute();
+  }
+
+  async listSessions(userId: string) {
+    const sessions = await this.refreshTokens.find({
+      where: { userId, usedAt: IsNull(), revokedAt: IsNull() },
+      select: { id: true, createdAt: true, expiresAt: true },
+      order: { createdAt: 'DESC' },
+    });
+
+    return sessions.map((session) => ({
+      id: session.id,
+      createdAt: session.createdAt,
+      expiresAt: session.expiresAt,
+    }));
+  }
+
+  async revokeSession(userId: string, sessionId: string): Promise<void> {
+    const session = await this.refreshTokens.findOne({
+      where: { id: sessionId, userId, usedAt: IsNull(), revokedAt: IsNull() },
+      select: { id: true, familyId: true },
+    });
+    if (!session) throw new NotFoundException('Faol sessiya topilmadi');
+
+    await this.refreshTokens.createQueryBuilder()
+      .update(AuthRefreshToken)
+      .set({ revokedAt: () => 'CURRENT_TIMESTAMP' })
+      .where('"userId" = :userId AND "familyId" = :familyId AND "revokedAt" IS NULL', {
+        userId,
+        familyId: session.familyId,
+      })
       .execute();
   }
 
