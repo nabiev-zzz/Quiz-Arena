@@ -24,7 +24,7 @@ import {
   BattleService,
 } from '../battle.service';
 import { BattleQuestion } from '../entities/battle-question.entity';
-import { BattleStateSnapshot, BattleStateStore } from '../battle-state.store';
+import { BattleStateSnapshot, BattleStateStore, PrivateBattleRoomSnapshot } from '../battle-state.store';
 
 interface QueueJoinPayload {
   mode?: 'casual' | 'ranked';
@@ -94,7 +94,6 @@ export class BattleGateway
   private readonly activeBattles = new Map<string, ActiveBattle>();
   private readonly queuedSockets = new Map<string, string>();
   private readonly privateRooms = new Map<string, PrivateBattleRoom>();
-  private readonly privateJoinAttempts = new Map<string, { count: number; windowStartedAt: number }>();
   private readonly questionDuration = 20_000;
   private readonly reconnectGracePeriod = 30_000;
   private reconciliationTimer: ReturnType<typeof setInterval> | null = null;
@@ -397,7 +396,7 @@ export class BattleGateway
       return;
     }
 
-    await this.cleanupPrivateRoomsForSocket(client.id);
+    await this.cleanupPrivateRoomsForSocket(client.id, userId);
 
     const queueKey = this.queuedSockets.get(client.id);
 
@@ -455,7 +454,7 @@ export class BattleGateway
       client.emit('battle:error', { message: 'Avval joriy Battle ni yakunlang.' });
       return;
     }
-    if ([...this.privateRooms.values()].some((room) => room.hostUserId === userId)) {
+    if (await this.battleStateStore.findPrivateRoomForHost(userId)) {
       client.emit('battle:error', { message: 'Sizda allaqachon faol taklif xonasi bor.' });
       return;
     }
@@ -470,8 +469,20 @@ export class BattleGateway
 
       const roomCode = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
       const expiresAt = Date.now() + 10 * 60 * 1000;
+      const room: PrivateBattleRoomSnapshot = {
+        roomCode,
+        hostUserId: userId,
+        hostSocketId: client.id,
+        expiresAt,
+      };
+      const created = await this.battleStateStore.createPrivateRoom(room, 600);
+      if (!created) {
+        throw new BadRequestException('Sizda allaqachon faol taklif xonasi bor.');
+      }
+
+      // Timer is only a local optimization; Redis TTL and atomic claim are authoritative.
       const timer = setTimeout(() => { void this.expirePrivateRoom(roomCode); }, 10 * 60 * 1000);
-      this.privateRooms.set(roomCode, { roomCode, hostUserId: userId, hostSocketId: client.id, expiresAt, timer });
+      this.privateRooms.set(roomCode, { ...room, timer });
 
       client.emit('battle:private:created', {
         roomCode,
@@ -503,17 +514,11 @@ export class BattleGateway
       return;
     }
 
-    const now = Date.now();
-    const previousAttempts = this.privateJoinAttempts.get(userId);
-    const attempts = !previousAttempts || now - previousAttempts.windowStartedAt >= 60_000
-      ? { count: 0, windowStartedAt: now }
-      : previousAttempts;
-    if (attempts.count >= 8) {
+    const attempts = await this.battleStateStore.incrementPrivateJoinAttempts(userId, 60);
+    if (attempts > 8) {
       client.emit('battle:error', { message: 'Xona kodini tekshirish limiti tugadi. Bir daqiqadan so‘ng qayta urinib ko‘ring.' });
       return;
     }
-    attempts.count += 1;
-    this.privateJoinAttempts.set(userId, attempts);
 
     if (!/^[A-F0-9]{12}$/.test(roomCode)) {
       client.emit('battle:error', { message: '12 belgili xona kodi noto‘g‘ri.' });
@@ -523,7 +528,8 @@ export class BattleGateway
       client.emit('battle:error', { message: 'Avval raqib qidirish navbatidan chiqing.' });
       return;
     }
-    if ([...this.privateRooms.values()].some((room) => room.hostUserId === userId && room.roomCode !== roomCode)) {
+    const ownRoom = await this.battleStateStore.findPrivateRoomForHost(userId);
+    if (ownRoom && ownRoom.roomCode !== roomCode) {
       client.emit('battle:error', { message: 'Avval o‘zingiz yaratgan taklif xonasini bekor qiling.' });
       return;
     }
@@ -532,7 +538,7 @@ export class BattleGateway
       return;
     }
 
-    const privateRoom = this.privateRooms.get(roomCode);
+    const privateRoom = await this.battleStateStore.getPrivateRoom(roomCode);
     if (!privateRoom || privateRoom.expiresAt <= Date.now()) {
       if (privateRoom) await this.expirePrivateRoom(roomCode);
       client.emit('battle:error', { message: 'Xona topilmadi yoki uning muddati tugagan.' });
@@ -543,18 +549,43 @@ export class BattleGateway
       return;
     }
 
-    const hostSocket = this.server.sockets.get(privateRoom.hostSocketId);
-    if (!hostSocket || hostSocket.data.userId !== privateRoom.hostUserId) {
-      await this.expirePrivateRoom(roomCode);
+    const hostSockets = await this.server.in(privateRoom.hostSocketId).fetchSockets();
+    const hostSocket = hostSockets.find((socket) =>
+      socket.data.userId === privateRoom.hostUserId &&
+      socket.id === privateRoom.hostSocketId
+    );
+    if (!hostSocket) {
+      const claimed = await this.battleStateStore.claimPrivateRoom(
+        roomCode,
+        privateRoom.hostUserId,
+        privateRoom.hostSocketId,
+      );
+      if (claimed) {
+        const local = this.privateRooms.get(roomCode);
+        if (local) clearTimeout(local.timer);
+        this.privateRooms.delete(roomCode);
+        try { await this.featureUsageService.refund(privateRoom.hostUserId, 'privateBattle'); } catch { /* Preserve room cleanup. */ }
+      }
       client.emit('battle:error', { message: 'Xona egasi serverga ulanmagan.' });
       return;
     }
 
-    clearTimeout(privateRoom.timer);
+    // Redis Lua claim ensures only one API replica can consume this invite.
+    const claimedRoom = await this.battleStateStore.claimPrivateRoom(
+      roomCode,
+      privateRoom.hostUserId,
+      privateRoom.hostSocketId,
+    );
+    if (!claimedRoom) {
+      client.emit('battle:error', { message: 'Bu xona band qilingan yoki muddati tugagan.' });
+      return;
+    }
+    const localTimer = this.privateRooms.get(roomCode);
+    if (localTimer) clearTimeout(localTimer.timer);
     this.privateRooms.delete(roomCode);
 
     try {
-      const match = await this.battleService.createMatch(privateRoom.hostUserId, userId, 'private');
+      const match = await this.battleService.createMatch(claimedRoom.hostUserId, userId, 'private');
       const room = `battle:${match.roomCode}`;
       await Promise.all([hostSocket.join(room), client.join(room)]);
 
@@ -564,7 +595,7 @@ export class BattleGateway
         mode: 'private',
         status: 'matched',
         players: [
-          { id: privateRoom.hostUserId, username: hostSocket.data.username },
+          { id: claimedRoom.hostUserId, username: hostSocket.data.username },
           { id: userId, username: client.data.username },
         ],
         message: 'Do‘stingiz qo‘shildi. Battle boshlanmoqda.',
@@ -578,17 +609,17 @@ export class BattleGateway
         match.id,
         match.roomCode,
         'private',
-        privateRoom.hostUserId,
+        claimedRoom.hostUserId,
         userId,
         hostSocket,
         client,
         'general',
       );
       if (!started) {
-        try { await this.featureUsageService.refund(privateRoom.hostUserId, 'privateBattle'); } catch { /* Preserve the original match error. */ }
+        try { await this.featureUsageService.refund(claimedRoom.hostUserId, 'privateBattle'); } catch { /* Preserve the original match error. */ }
       }
     } catch (error) {
-      try { await this.featureUsageService.refund(privateRoom.hostUserId, 'privateBattle'); } catch { /* Preserve the original match error. */ }
+      try { await this.featureUsageService.refund(claimedRoom.hostUserId, 'privateBattle'); } catch { /* Preserve the original match error. */ }
       const message = error instanceof Error ? error.message : 'Xususiy Battle boshlanmadi.';
       hostSocket.emit('battle:error', { message });
       client.emit('battle:error', { message });
@@ -602,33 +633,43 @@ export class BattleGateway
   ): Promise<void> {
     const userId = client.data.userId as string | undefined;
     const roomCode = String(payload?.roomCode || '').trim().toUpperCase();
-    const room = this.privateRooms.get(roomCode);
-    if (!userId || !room || room.hostUserId !== userId || room.hostSocketId !== client.id) {
+    if (!userId) {
       client.emit('battle:error', { message: 'Xonani bekor qilish huquqi topilmadi.' });
       return;
     }
-    clearTimeout(room.timer);
+    const room = await this.battleStateStore.claimPrivateRoom(roomCode, userId, client.id);
+    if (!room) {
+      client.emit('battle:error', { message: 'Xonani bekor qilish huquqi topilmadi.' });
+      return;
+    }
+    const local = this.privateRooms.get(roomCode);
+    if (local) clearTimeout(local.timer);
     this.privateRooms.delete(roomCode);
     try { await this.featureUsageService.refund(userId, 'privateBattle'); } catch { /* Preserve the original room error. */ }
     client.emit('battle:private:cancelled', { roomCode });
   }
 
   private async expirePrivateRoom(roomCode: string): Promise<void> {
-    const room = this.privateRooms.get(roomCode);
+    const room = await this.battleStateStore.claimPrivateRoom(roomCode);
     if (!room) return;
-    clearTimeout(room.timer);
+    const local = this.privateRooms.get(roomCode);
+    if (local) clearTimeout(local.timer);
     this.privateRooms.delete(roomCode);
-    this.server.sockets.get(room.hostSocketId)?.emit('battle:private:expired', { roomCode });
+    const hostSockets = await this.server.in(room.hostSocketId).fetchSockets().catch(() => []);
+    hostSockets.find((socket) => socket.data.userId === room.hostUserId)
+      ?.emit('battle:private:expired', { roomCode });
     try { await this.featureUsageService.refund(room.hostUserId, 'privateBattle'); } catch { /* Preserve room cleanup even if quota refund fails. */ }
   }
 
-  private async cleanupPrivateRoomsForSocket(socketId: string): Promise<void> {
-    const ownedRooms = [...this.privateRooms.values()].filter((room) => room.hostSocketId === socketId);
-    for (const room of ownedRooms) {
-      clearTimeout(room.timer);
-      this.privateRooms.delete(room.roomCode);
-      try { await this.featureUsageService.refund(room.hostUserId, 'privateBattle'); } catch { /* Preserve room cleanup even if quota refund fails. */ }
-    }
+  private async cleanupPrivateRoomsForSocket(socketId: string, userId: string): Promise<void> {
+    const room = await this.battleStateStore.findPrivateRoomForHost(userId);
+    if (!room || room.hostSocketId !== socketId) return;
+    const claimed = await this.battleStateStore.claimPrivateRoom(room.roomCode, userId, socketId);
+    if (!claimed) return;
+    const local = this.privateRooms.get(room.roomCode);
+    if (local) clearTimeout(local.timer);
+    this.privateRooms.delete(room.roomCode);
+    try { await this.featureUsageService.refund(userId, 'privateBattle'); } catch { /* Preserve room cleanup even if quota refund fails. */ }
   }
 
   @SubscribeMessage('battle:queue:join')
@@ -645,7 +686,7 @@ export class BattleGateway
       return;
     }
 
-    if ([...this.privateRooms.values()].some((room) => room.hostUserId === userId)) {
+    if (await this.battleStateStore.findPrivateRoomForHost(userId)) {
       client.emit('battle:error', { message: 'Avval xususiy taklif xonasini bekor qiling.' });
       return;
     }
