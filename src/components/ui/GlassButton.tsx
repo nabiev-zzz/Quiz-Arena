@@ -53,7 +53,7 @@ export default function GlassButton({
           borderWidth: 1,\n          borderBottomWidth: pressed && !inactive ? 1 : 4,\n          borderBottomColor: variant === 'primary' ? tokens.colors.primaryDark : tokens.colors.borderStrong,
           backgroundColor: isLiquidGlass
             ? glassButtonBackground
-            : variant === 'secondary' ? tokens.colors.surfaceElevated : 'transparent',
+            : variant === 'primary' ? 'transparent' : tokens.colors.surfaceElevated,
           borderColor: isLiquidGlass ? glassButtonBorder : tokens.colors.borderStrong,
           shadowColor: isLiquidGlass ? (isDark ? '#000000' : '#6C8BA8') : 'transparent',
           shadowOpacity: isLiquidGlass ? (isDark ? 0.32 : 0.20) : 0,
@@ -92,7 +92,7 @@ export default function GlassButton({
 
 const styles = StyleSheet.create({
   wrapper: {
-    overflow: 'hidden',
+    overflow: 'visible',
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
