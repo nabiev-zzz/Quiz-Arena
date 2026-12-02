@@ -181,6 +181,13 @@ export class BattleGateway
   private async reconcileActiveBattles(): Promise<void> {
     if (!this.battleStateStore.isReady()) return;
     const snapshots = await this.battleStateStore.listActive();
+    const activeMatchIds = new Set(snapshots.map((snapshot) => snapshot.matchId));
+    for (const [matchId, localBattle] of this.activeBattles) {
+      if (!activeMatchIds.has(matchId)) {
+        this.clearBattleTimers(localBattle);
+        this.activeBattles.delete(matchId);
+      }
+    }
     const playerIds = [...new Set(snapshots.flatMap((snapshot) => snapshot.playerIds))];
     const activeUsers = playerIds.length
       ? await this.userRepository.find({ where: { id: In(playerIds), status: 'active' }, select: { id: true } })
