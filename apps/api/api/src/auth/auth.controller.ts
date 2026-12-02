@@ -5,6 +5,8 @@ import {
   Headers,
   Get,
   Patch,
+  Param,
+  ParseUUIDPipe,
   Post,
   Query,
   Request,
@@ -17,6 +19,7 @@ import { AuthService } from './auth.service';
 import { AccountDeletionService } from './account-deletion.service';
 import { AccountDeletionCodeDto } from './dto/account-deletion-code.dto';
 import { AccountDeletionWebConfirmDto, AccountDeletionWebRequestDto } from './dto/account-deletion-web.dto';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { TelegramBotVerifyDto } from './dto/telegram-bot-verify.dto';
 import { TelegramBotService } from './telegram-bot.service';
 import { EmailAuthService } from './email-auth.service';
@@ -33,6 +36,7 @@ import {
   PhoneRegisterDto,
 } from './dto/phone-otp.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
 
 interface AuthenticatedRequest {
   user: { id: string };
@@ -42,9 +46,9 @@ interface AuthenticatedRequest {
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
+    private readonly accountDeletion: AccountDeletionService,
     private readonly emailAuthService: EmailAuthService,
     private readonly telegramBotService: TelegramBotService,
-    private readonly accountDeletion: AccountDeletionService,
   ) {}
 
   @Post('register')
@@ -70,6 +74,37 @@ export class AuthController {
   @Post('email/password-reset')
   resetEmailPassword(@Body() dto: EmailPasswordResetDto) {
     return this.emailAuthService.resetPassword(dto.email, dto.code, dto.newPassword);
+  }
+
+  @Post('refresh')
+  refresh(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshTokens(dto.refreshToken);
+  }
+
+  @Post('logout')
+  logout(@Body() dto: RefreshTokenDto) {
+    return this.authService.logout(dto.refreshToken);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('sessions')
+  listSessions(@Request() request: AuthenticatedRequest) {
+    return this.authService.listSessions(request.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete('sessions/:sessionId')
+  revokeSession(
+    @Request() request: AuthenticatedRequest,
+    @Param('sessionId', new ParseUUIDPipe()) sessionId: string,
+  ) {
+    return this.authService.revokeSession(request.user.id, sessionId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('logout-all')
+  logoutAll(@Request() request: AuthenticatedRequest) {
+    return this.authService.logoutAll(request.user.id);
   }
 
   @Post('login')
@@ -217,6 +252,37 @@ export class AuthController {
   @Delete('account')
   deleteAccount(@Request() request: AuthenticatedRequest, @Body() dto: AccountDeletionCodeDto) {
     return this.accountDeletion.confirmAndDelete(request.user.id, dto.code);
+  }
+
+  @Post('refresh')
+  refresh(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshTokens(dto.refreshToken);
+  }
+
+  @Post('logout')
+  logout(@Body() dto: RefreshTokenDto) {
+    return this.authService.logout(dto.refreshToken);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('sessions')
+  listSessions(@Request() request: AuthenticatedRequest) {
+    return this.authService.listSessions(request.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete('sessions/:sessionId')
+  revokeSession(
+    @Request() request: AuthenticatedRequest,
+    @Param('sessionId', new ParseUUIDPipe()) sessionId: string,
+  ) {
+    return this.authService.revokeSession(request.user.id, sessionId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('logout-all')
+  logoutAll(@Request() request: AuthenticatedRequest) {
+    return this.authService.logoutAll(request.user.id);
   }
 
   @UseGuards(JwtAuthGuard)
