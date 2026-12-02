@@ -1586,6 +1586,7 @@ export default function BattleScreen({
       <View pointerEvents="none" style={styles.ambientGlowOne} />
       <View pointerEvents="none" style={styles.ambientGlowTwo} />
       {!question && !started && (
+        <>
         <View style={styles.header}>
           {onBack ? (
             <Pressable onPress={onBack} style={styles.backButton}>
@@ -1626,6 +1627,7 @@ export default function BattleScreen({
             </Pressable>
           ))}
         </View>
+        </>
       )}
 
 
