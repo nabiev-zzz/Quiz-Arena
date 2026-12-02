@@ -33,6 +33,7 @@ export interface BattleStateSnapshot {
   resolving: boolean;
   questionResolved: boolean;
   finishing: boolean;
+  cancelled?: boolean;
   finishAttempts: number;
   readyPlayers: string[];
   disconnectedAt: Record<string, number>;
@@ -306,7 +307,7 @@ export class BattleStateStore implements OnModuleInit, OnModuleDestroy {
   ): Promise<{ accepted: boolean; allAnswered: boolean; reason?: string }> {
     return this.withMatchLock(matchId, async () => {
       const state = await this.get(matchId);
-      if (!state || !state.playerIds.includes(userId)) {
+      if (!state || state.cancelled || state.finishing || !state.playerIds.includes(userId)) {
         return { accepted: false, allAnswered: false, reason: 'missing' };
       }
       if (state.socketIds[userId] !== socketId) {
@@ -341,6 +342,8 @@ export class BattleStateStore implements OnModuleInit, OnModuleDestroy {
       const state = await this.get(matchId);
       if (
         !state ||
+        state.cancelled ||
+        state.finishing ||
         state.questionIndex !== expectedQuestionIndex ||
         state.resolving ||
         state.questionResolved
@@ -363,6 +366,8 @@ export class BattleStateStore implements OnModuleInit, OnModuleDestroy {
       const state = await this.get(matchId);
       if (
         !state ||
+        state.cancelled ||
+        state.finishing ||
         !state.playerIds.includes(userId) ||
         state.socketIds[userId] !== socketId ||
         state.questionIndex !== questionIndex ||
@@ -384,6 +389,8 @@ export class BattleStateStore implements OnModuleInit, OnModuleDestroy {
       const state = await this.get(matchId);
       if (
         !state ||
+        state.cancelled ||
+        state.finishing ||
         !state.questionResolved ||
         state.readyPlayers.length !== state.playerIds.length
       ) {
@@ -404,13 +411,25 @@ export class BattleStateStore implements OnModuleInit, OnModuleDestroy {
   async claimFinish(matchId: string): Promise<BattleStateSnapshot | null> {
     return this.withMatchLock(matchId, async () => {
       const state = await this.get(matchId);
-      if (!state || state.finishing) return null;
+      if (!state || state.cancelled || state.finishing) return null;
       state.finishing = true;
       await this.save(state);
       return state;
     });
   }
 
+
+  async claimCancel(matchId: string): Promise<BattleStateSnapshot | null> {
+    return this.withMatchLock(matchId, async () => {
+      const state = await this.get(matchId);
+      if (!state || state.cancelled) return null;
+      state.cancelled = true;
+      state.finishing = true;
+      state.resolving = false;
+      await this.save(state);
+      return state;
+    });
+  }
 
   async recoverStaleTransition(
     matchId: string,
@@ -420,6 +439,7 @@ export class BattleStateStore implements OnModuleInit, OnModuleDestroy {
       const state = await this.get(matchId);
       if (!state) return null;
       if (
+        !state.cancelled &&
         Date.now() - state.updatedAt >= staleAfterMs &&
         (state.resolving || state.finishing)
       ) {
