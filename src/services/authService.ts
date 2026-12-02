@@ -259,7 +259,7 @@ export async function revokeAllAuthSessions(): Promise<void> {
   });
 }
 
-export async function requestAccountDeletionCode(): Promise<{ channel: 'email' | 'phone'; destination: string; expiresInSeconds: number; message: string }> {
+export async function requestAccountDeletionCode(): Promise<{ channel: 'email' | 'phone' | 'telegram'; destination: string; expiresInSeconds: number; message: string; botUrl?: string; requiresBotStart?: boolean }> {
   const token = await getToken();
   if (!token) throw new Error('Avval akkauntingizga kiring');
   return request('/api/auth/account-deletion/code', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({}) });
