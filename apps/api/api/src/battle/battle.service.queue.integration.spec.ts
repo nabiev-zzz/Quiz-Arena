@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { BattleService } from './battle.service';
