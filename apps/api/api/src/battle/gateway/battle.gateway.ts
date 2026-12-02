@@ -705,13 +705,17 @@ export class BattleGateway
         );
       }
 
-      const opponentSocket =
-        this.server.sockets.get(opponentSocketId);
+      // The opponent may be connected to a different API replica.
+      // Socket.IO's Redis adapter makes fetchSockets() cluster-aware, unlike
+      // Namespace.sockets.get(), which only inspects this process.
+      const opponentSockets = await this.server
+        .in(opponentSocketId)
+        .fetchSockets();
+      const opponentSocket = opponentSockets.find(
+        (socket) => socket.data.userId === opponentId,
+      );
 
-      if (
-        !opponentSocket ||
-        opponentSocket.data.userId !== opponentId
-      ) {
+      if (!opponentSocket) {
         const nextOpponent = await this.battleService.joinQueue(
           queueKey,
           userId,
@@ -808,8 +812,8 @@ export class BattleGateway
     mode: string,
     playerOneId: string,
     playerTwoId: string,
-    playerOneSocket: Socket,
-    playerTwoSocket: Socket,
+    playerOneSocket: Pick<Socket, 'id' | 'data' | 'join' | 'emit'>,
+    playerTwoSocket: Pick<Socket, 'id' | 'data' | 'join' | 'emit'>,
     categoryId: string,
   ): Promise<boolean> {
     try {
@@ -1297,7 +1301,7 @@ export class BattleGateway
       return;
     }
 
-    const battle = this.activeBattles.get(matchId);
+    const battle = await this.getActiveBattle(matchId);
 
     if (!battle || !battle.playerIds.includes(userId)) {
       client.emit('battle:reconnect:failed', {
@@ -1459,7 +1463,7 @@ export class BattleGateway
       return;
     }
 
-    const battle = this.activeBattles.get(matchId);
+    const battle = await this.getActiveBattle(matchId);
 
     if (!battle || !battle.playerIds.includes(userId)) {
       client.emit('battle:error', {
