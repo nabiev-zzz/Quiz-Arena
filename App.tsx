@@ -531,7 +531,7 @@ function AppContent() {
           <View style={[styles.homeSearch, { borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor, backgroundColor: isLiquidGlass ? (isDark ? 'rgba(18,31,49,0.54)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}>
             <Ionicons name="search-outline" size={19} color={mutedColor} />
             <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Funksiya, fan yoki mavzuni qidiring" placeholderTextColor={mutedColor} style={[styles.homeSearchInput, { color: textColor }]} returnKeyType="search" autoCorrect={false} accessibilityLabel="Ilova bo‘ylab qidirish" />
-            {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={mutedColor} /></Pressable>}
+            {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={mutedColor} /><HomeSnowPattern /></Pressable>}
           </View>
         </View>
 
@@ -620,6 +620,7 @@ function AppContent() {
               <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>FANLARINGIZ</LocalizedText>
               <Pressable onPress={() => openTab('learn')} hitSlop={8}>
                 <LocalizedText style={styles.homeViewAll}>Barchasi</LocalizedText>
+                <HomeSnowPattern />
               </Pressable>
             </View>
             <View style={styles.homeSubjectGrid}>
@@ -660,6 +661,7 @@ function AppContent() {
                 <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><LocalizedText style={styles.homeSearchGlyph}>{subject.icon}</LocalizedText></View>
                 <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{subject.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.description}</LocalizedText></View>
                 <Ionicons name="chevron-forward" size={17} color={mutedColor} />
+                <HomeSnowPattern />
               </Pressable>
             ))}
             {topicMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>MAVZULAR</LocalizedText>}
@@ -668,6 +670,7 @@ function AppContent() {
                 <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><Ionicons name="book-outline" size={18} color={tokens.colors.primaryLight} /></View>
                 <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{topic.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.name} · {topic.description}</LocalizedText></View>
                 <Ionicons name="chevron-forward" size={17} color={mutedColor} />
+                <HomeSnowPattern />
               </Pressable>
             ))}
             {featureMatches.length + subjectMatches.length + topicMatches.length === 0 && <LocalizedText style={[styles.homeEmpty, { color: mutedColor }]}>“{searchQuery}” bo‘yicha natija topilmadi.</LocalizedText>}
