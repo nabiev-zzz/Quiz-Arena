@@ -595,7 +595,7 @@ export default function BattleScreen({
     return values.length ? Math.max(...values) : 0;
   }
 
-  const renderPlayer = (player: typeof players[number] | undefined, self: boolean) => {
+  const renderPlayer = (player: BattleStarted['players'][number] | undefined, self: boolean) => {
     if (!player) return null;
     const displayName = self
       ? user?.displayName || player.displayName || 'Siz'
@@ -760,9 +760,6 @@ export default function BattleScreen({
     }
 
     if (question) {
-      const players = started?.players || match?.players || [];
-      const myPlayer = players.find((player) => player.id === user?.id);
-      const opponent = players.find((player) => player.id !== user?.id);
       return (
         <View style={styles.battleQuestionCard}>
           <LocalizedText style={styles.muted}>
@@ -1588,7 +1585,7 @@ export default function BattleScreen({
     <View style={styles.screen}>
       <View pointerEvents="none" style={styles.ambientGlowOne} />
       <View pointerEvents="none" style={styles.ambientGlowTwo} />
-      {!question && (
+      {!question && !started && (
         <View style={styles.header}>
           {onBack ? (
             <Pressable onPress={onBack} style={styles.backButton}>
