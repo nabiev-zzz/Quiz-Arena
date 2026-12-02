@@ -434,20 +434,15 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
             <LocalizedText style={styles.sectionTitle}>BARCHA FANLAR</LocalizedText>
             <LocalizedText style={styles.sectionCount}>{filteredSubjects.length} ta</LocalizedText>
           </View>
-          <View style={styles.subjectGrid}>
-            {filteredSubjects.map((subject) => (
-              <Pressable key={subject.id} style={({ pressed }) => [styles.subjectCard, pressed && styles.pressed]} onPress={() => { setSelectedSubject(subject); setSearchQuery(''); }}>
-                <View style={styles.cardTopRow}>
-                  <View style={[styles.subjectIcon, { backgroundColor: subject.color + '20' }]}>
-                    <LocalizedText style={[styles.subjectGlyph, { color: subject.color }]}>{subject.icon}</LocalizedText>
-                  </View>
-                  <Ionicons name="star" size={17} color="#F5D27A" />
-                </View>
-                <LocalizedText style={styles.subjectName} numberOfLines={2}>{subject.name}</LocalizedText>
-                <LocalizedText style={styles.subjectDescription} numberOfLines={2}>{subject.description}</LocalizedText>
-                <LocalizedText style={styles.subjectCount}>{subject.topics.length} ta mavzu</LocalizedText>
-              </Pressable>
-            ))}
+          <View style={styles.subjectListBleed}>
+            <View style={styles.subjectList}>
+              {filteredSubjects.map((subject) => (
+                <Pressable key={subject.id} style={({ pressed }) => [styles.subjectListRow, pressed && styles.pressed]} onPress={() => { setSelectedSubject(subject); setSearchQuery(''); }}>
+                  <LocalizedText style={styles.subjectListName}>{subject.name}</LocalizedText>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </Pressable>
+              ))}
+            </View>
           </View>
           {filteredSubjects.length === 0 && <LocalizedText style={styles.emptyText}>Bu qidiruv bo‘yicha fan topilmadi.</LocalizedText>}
           <LocalizedText style={styles.footerHint}>Fanni tanlang va o‘rganishni boshlang.</LocalizedText>
@@ -516,8 +511,10 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 11 },
     sectionTitle: { color: colors.textMuted, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
     sectionCount: { color: colors.textMuted, fontSize: 10, fontWeight: '700' },
-    subjectGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 13 },
-    subjectCard: { width: '48.5%', minHeight: 174, borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 15, shadowColor: '#000000', shadowOpacity: 0.04, shadowRadius: 8, elevation: 1 },
+    subjectListBleed: { marginHorizontal: -20 },
+    subjectList: { borderTopWidth: 1, borderTopColor: colors.border },
+    subjectListRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: colors.border },
+    subjectListName: { color: colors.text, fontSize: 15, fontWeight: '700' },
     cardTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
     subjectIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     subjectGlyph: { fontSize: 22, fontWeight: '800' },
