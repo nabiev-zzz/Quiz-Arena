@@ -39,6 +39,13 @@ export interface BattleStateSnapshot {
   updatedAt: number;
 }
 
+export interface PrivateBattleRoomSnapshot {
+  roomCode: string;
+  hostUserId: string;
+  hostSocketId: string;
+  expiresAt: number;
+}
+
 const RELEASE_LOCK_SCRIPT = `
   if redis.call('GET', KEYS[1]) == ARGV[1] then
     return redis.call('DEL', KEYS[1])
@@ -200,6 +207,90 @@ export class BattleStateStore implements OnModuleInit, OnModuleDestroy {
     return active;
   }
 
+
+  private privateRoomKey(roomCode: string): string {
+    return `${this.prefix}:battle:private-room:${roomCode}`;
+  }
+
+  private privateRoomHostKey(userId: string): string {
+    return `${this.prefix}:battle:private-room-host:${userId}`;
+  }
+
+  async createPrivateRoom(room: PrivateBattleRoomSnapshot, ttlSeconds = 600): Promise<boolean> {
+    this.assertReady();
+    const script = `
+      if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end
+      redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
+      redis.call('SET', KEYS[2], ARGV[3], 'EX', ARGV[2])
+      return 1
+    `;
+    const result = await this.redis.eval(
+      script,
+      2,
+      this.privateRoomKey(room.roomCode),
+      this.privateRoomHostKey(room.hostUserId),
+      JSON.stringify(room),
+      String(ttlSeconds),
+      room.roomCode,
+    );
+    return Number(result) === 1;
+  }
+
+  async getPrivateRoom(roomCode: string): Promise<PrivateBattleRoomSnapshot | null> {
+    this.assertReady();
+    const raw = await this.redis.get(this.privateRoomKey(roomCode));
+    if (!raw) return null;
+    const room = JSON.parse(raw) as PrivateBattleRoomSnapshot;
+    if (room.roomCode !== roomCode || !room.hostUserId || !room.hostSocketId) {
+      throw new Error(`Private Battle Redis yozuvi noto‘g‘ri: ${roomCode}`);
+    }
+    return room;
+  }
+
+  async findPrivateRoomForHost(userId: string): Promise<PrivateBattleRoomSnapshot | null> {
+    this.assertReady();
+    const roomCode = await this.redis.get(this.privateRoomHostKey(userId));
+    return roomCode ? this.getPrivateRoom(roomCode) : null;
+  }
+
+  async claimPrivateRoom(
+    roomCode: string,
+    expectedHostUserId?: string,
+    expectedHostSocketId?: string,
+  ): Promise<PrivateBattleRoomSnapshot | null> {
+    this.assertReady();
+    const script = `
+      local raw = redis.call('GET', KEYS[1])
+      if not raw then return false end
+      local room = cjson.decode(raw)
+      if ARGV[1] ~= '' and room.hostUserId ~= ARGV[1] then return false end
+      if ARGV[2] ~= '' and room.hostSocketId ~= ARGV[2] then return false end
+      redis.call('DEL', KEYS[1])
+      if redis.call('GET', KEYS[2]) == room.roomCode then redis.call('DEL', KEYS[2]) end
+      return raw
+    `;
+    const raw = await this.redis.eval(
+      script,
+      2,
+      this.privateRoomKey(roomCode),
+      expectedHostUserId ? this.privateRoomHostKey(expectedHostUserId) : `${this.prefix}:battle:private-room-host:unused`,
+      expectedHostUserId || '',
+      expectedHostSocketId || '',
+    );
+    if (typeof raw !== 'string' || !raw) return null;
+    return JSON.parse(raw) as PrivateBattleRoomSnapshot;
+  }
+
+  async incrementPrivateJoinAttempts(userId: string, windowSeconds = 60): Promise<number> {
+    this.assertReady();
+    const key = `${this.prefix}:battle:private-join-attempts:${userId}`;
+    const script = `
+      local count = redis.call('INCR', KEYS[1])
+      if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+      return count
+    `;
+    return Number(await this.redis.eval(script, 1, key, String(windowSeconds)));
+  }
 
   async recordAnswer(
     matchId: string,
