@@ -121,7 +121,7 @@ describe('BattleGateway (two real API replicas with shared Redis)', () => {
     markMatchStarted: jest.fn(async () => undefined),
     saveProgress: jest.fn(async () => undefined),
     finishMatch: jest.fn(async () => ({ rankChanges: {}, zcChanges: {}, winnerId: 'host-e2e' })),
-    cancelMatch: jest.fn(async () => undefined),
+    cancelMatch: jest.fn(async () => true),
     leaveQueue: jest.fn(async () => undefined),
     joinQueue: jest.fn(async () => null),
   };
