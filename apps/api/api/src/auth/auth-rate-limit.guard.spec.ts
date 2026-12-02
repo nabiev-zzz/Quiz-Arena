@@ -49,6 +49,20 @@ describe('AuthRateLimitGuard', () => {
     });
   });
 
+  it.each([
+    '/api/auth/register',
+    '/api/auth/google/start',
+    '/api/auth/google/callback',
+    '/api/auth/telegram/start',
+    '/api/auth/telegram/callback',
+  ])('applies the authentication-attempt limit to %s', async (path) => {
+    const ip = path.includes('google') ? '198.51.100.21' : path.includes('telegram') ? '198.51.100.22' : '198.51.100.23';
+    for (let i = 0; i < 20; i += 1) {
+      await expect(guard.canActivate(makeContext(path, ip))).resolves.toBe(true);
+    }
+    await expect(guard.canActivate(makeContext(path, ip))).rejects.toMatchObject({ status: 429 });
+  });
+
   it('keeps separate client IP counters', async () => {
     const path = '/api/auth/telegram/bot/session';
     for (let i = 0; i < 10; i += 1) {
