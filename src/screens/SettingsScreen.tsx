@@ -131,7 +131,7 @@ export default function SettingsScreen({
   const confirmRevokeSession = (session: AuthSession) => {
     Alert.alert('Qurilmani chiqarish', 'Ushbu qurilmadagi sessiya bekor qilinadi. Davom etasizmi?', [
       { text: 'Bekor qilish', style: 'cancel' },
-      { text: 'Bekor qilish', style: 'destructive', onPress: () => {
+      { text: 'Qurilmani chiqarish', style: 'destructive', onPress: () => {
         void (async () => {
           setSessionActionId(session.id);
           try {
@@ -156,7 +156,8 @@ export default function SettingsScreen({
           try {
             await revokeAllAuthSessions();
             setSessions([]);
-            showLocalizedAlert('Tayyor', 'Barcha sessiyalar bekor qilindi. Hisobingizdan chiqish uchun ilovani qayta oching.');
+            await logout();
+            showLocalizedAlert('Tayyor', 'Barcha qurilmalardagi sessiyalar bekor qilindi.');
           } catch (error) {
             showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Sessiyalarni bekor qilib bo‘lmadi.');
           } finally {
