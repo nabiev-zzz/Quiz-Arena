@@ -183,10 +183,10 @@ postgresDescribe('BattleService — PostgreSQL multi-connection integration', ()
     expect(users.find((user) => user.id === playerOneId)?.zcBalance).toBe(20);
     expect(users.find((user) => user.id === playerTwoId)?.zcBalance).toBe(5);
     expect(walletEntries).toHaveLength(2);
-    expect(walletEntries.map((entry) => entry.idempotencyKey).sort()).toEqual([
+    expect(walletEntries.map((entry) => entry.idempotencyKey).sort((left, right) => left.localeCompare(right))).toEqual([
       `battle:${matchId}:${playerOneId}`,
       `battle:${matchId}:${playerTwoId}`,
-    ].sort());
+    ].sort((left, right) => left.localeCompare(right)));
 
     const progress = (userId: string, taskId: string) =>
       taskRows.find((row) => row.userId === userId && row.taskId === taskId)?.progress ?? 0;
