@@ -408,7 +408,10 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       await manager.query('DELETE FROM auth_oauth_codes WHERE "userId" = $1', [userId]);
       // Refresh-token rows have an explicit FK to users; remove them before the final FK audit.
       await manager.query('DELETE FROM auth_refresh_tokens WHERE "userId" = $1', [userId]);
-      await manager.query('DELETE FROM auth_email_codes WHERE email = $1', [user!.email ?? '']);
+      await manager.query(
+        'DELETE FROM auth_email_codes WHERE email = $1 OR email = $2',
+        [user!.email ?? '', user!.telegramSubject ? `telegram:${user!.telegramSubject}` : ''],
+      );
       await manager.query('DELETE FROM auth_otps WHERE "phoneNumber" = $1', [user!.phoneNumber ?? '']);
       await manager.query(
         'DELETE FROM telegram_bot_auth_sessions WHERE "telegramUserId" = $1 OR "phoneNumber" = $2',
