@@ -124,6 +124,14 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
+    if (!user || !pendingProtectedAction.current) return;
+    const action = pendingProtectedAction.current;
+    pendingProtectedAction.current = null;
+    setShowAuthGate(false);
+    action();
+  }, [user?.id]);
+
+  useEffect(() => {
     if (loading || !user) return;
     let active = true;
     void syncPushNotifications(notifications).catch((error) => {
@@ -223,6 +231,8 @@ function AppContent() {
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [notificationUnread, setNotificationUnread] = useState(0);
   const [authScreen, setAuthScreen] = useState<'login' | 'register' | 'telegram'>('login');
+  const [showAuthGate, setShowAuthGate] = useState(false);
+  const pendingProtectedAction = useRef<(() => void) | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
   const [learningLessonMode, setLearningLessonMode] = useState(false);
@@ -359,7 +369,22 @@ function AppContent() {
   const mutedColor = tokens.colors.textMuted;
   const borderColor = tokens.colors.glassBorder;
 
-  const openTab = (nextTab: Tab) => {
+  const requireAuth = (action: () => void) => {
+    if (user) {
+      action();
+      return true;
+    }
+    pendingProtectedAction.current = action;
+    setAuthScreen('login');
+    setShowAuthGate(true);
+    return false;
+  };
+
+  const openTab = (nextTab: Tab, afterOpen?: () => void) => {
+    if (!user && (nextTab === 'battle' || nextTab === 'ranking' || nextTab === 'profile' || nextTab === 'tutor')) {
+      requireAuth(() => openTab(nextTab, afterOpen));
+      return;
+    }
     setShowNavigationDrawer(false);
     setShowDailyTasks(false);
     // A tab selection must dismiss every modal/secondary screen, including Support.
@@ -381,6 +406,7 @@ function AppContent() {
     setLearningLessonMode(false);
     setCompletedLessonDurationSeconds(0);
     lessonStartedAt.current = null;
+    afterOpen?.();
   };
 
   const renderHome = () => {
@@ -404,22 +430,19 @@ function AppContent() {
       : [];
     const openFeature = (key: string) => {
       if (key === 'friends') {
-        openTab('profile');
-        setSelectedPublicUsername('__community__');
+        openTab('profile', () => setSelectedPublicUsername('__community__'));
         return;
       }
       if (key === 'premium') {
-        openTab('profile');
-        setShowPremium(true);
+        openTab('profile', () => setShowPremium(true));
         return;
       }
       if (key === 'settings') {
-        openTab('profile');
-        setShowSettings(true);
+        openTab('profile', () => setShowSettings(true));
         return;
       }
       if (key === 'tutor') {
-        setTab('tutor');
+        openTab('tutor');
         setShowSettings(false);
         setShowPremium(false);
         setSelectedPublicUsername(null);
@@ -669,13 +692,13 @@ function AppContent() {
         <LearnScreen
           dockStretch={dockStretch}
           initialSubject={selectedSubject}
-          onTopicSelect={(subject, topic) => {
+          onTopicSelect={(subject, topic) => requireAuth(() => {
             setSelectedSubject(subject);
             setSelectedTopic(topic);
             setLearningLessonMode(true);
             setCompletedLessonDurationSeconds(0);
             lessonStartedAt.current = Date.now();
-          }}
+          })}
         />
       );
     }
@@ -826,42 +849,6 @@ function AppContent() {
     );
   }
 
-  if (!user) {
-    return (
-      <SafeAreaView
-        style={[styles.safe, { backgroundColor }]}
-        edges={['top', 'bottom']}
-      >
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        {isDark ? <CarbonFiberBackground /> : null}
-
-        {authScreen === 'login' ? (
-          <LoginScreen
-            onLogin={login}
-            onRegisterPress={() => setAuthScreen('register')}
-            onGoogleLogin={startGoogleLogin}
-            onTelegramLogin={async () => { setAuthScreen('telegram'); }}
-            onPasswordResetRequest={requestEmailPasswordReset}
-            onPasswordReset={resetEmailPassword}
-          />
-        ) : authScreen === 'register' ? (
-          <RegisterScreen
-            onRegister={register}
-            onLoginPress={() => setAuthScreen('login')}
-            onTelegramRegisterPress={() => setAuthScreen('telegram')}
-          />
-        ) : (
-          <TelegramRegistrationScreen
-            onCreateSession={createTelegramRegistration}
-            onVerify={verifyTelegramRegistration}
-            onContinue={completeTelegramRegistration}
-            onBack={() => setAuthScreen('register')}
-          />
-        )}
-      </SafeAreaView>
-    );
-  }
-
   const bottomInset = Math.max(insets.bottom, 8);
 
   return (
@@ -898,6 +885,49 @@ function AppContent() {
             </View>
           </View>
         </View>
+      </Modal>
+
+      <Modal
+        visible={showAuthGate}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => { pendingProtectedAction.current = null; setShowAuthGate(false); }}
+      >
+        <SafeAreaView style={[styles.safe, { backgroundColor }]} edges={['top', 'bottom']}>
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          {isDark ? <CarbonFiberBackground /> : null}
+          <Pressable
+            onPress={() => { pendingProtectedAction.current = null; setShowAuthGate(false); }}
+            style={{ alignSelf: 'flex-end', marginHorizontal: 18, marginTop: 8, width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.colors.surfaceElevated }}
+            accessibilityRole="button"
+            accessibilityLabel="Yopish"
+          >
+            <Ionicons name="close" size={23} color={textColor} />
+          </Pressable>
+          {authScreen === 'login' ? (
+            <LoginScreen
+              onLogin={login}
+              onRegisterPress={() => setAuthScreen('register')}
+              onGoogleLogin={startGoogleLogin}
+              onTelegramLogin={async () => { setAuthScreen('telegram'); }}
+              onPasswordResetRequest={requestEmailPasswordReset}
+              onPasswordReset={resetEmailPassword}
+            />
+          ) : authScreen === 'register' ? (
+            <RegisterScreen
+              onRegister={register}
+              onLoginPress={() => setAuthScreen('login')}
+              onTelegramRegisterPress={() => setAuthScreen('telegram')}
+            />
+          ) : (
+            <TelegramRegistrationScreen
+              onCreateSession={createTelegramRegistration}
+              onVerify={verifyTelegramRegistration}
+              onContinue={completeTelegramRegistration}
+              onBack={() => setAuthScreen('register')}
+            />
+          )}
+        </SafeAreaView>
       </Modal>
 
       <Modal
@@ -1091,7 +1121,7 @@ function AppContent() {
             setTab('profile');
           }}
         />
-      ) : showQaAdmin && user.role === 'admin' ? (
+      ) : showQaAdmin && user?.role === 'admin' ? (
         <QaAdminScreen onBack={() => setShowQaAdmin(false)} />
       ) : showDailyTasks ? (
         <DailyTasksScreen onBack={() => setShowDailyTasks(false)} />
