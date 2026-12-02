@@ -50,6 +50,7 @@ interface BattleScreenProps {
   onBack?: () => void;
   initialSection?: Section;
   dockStretch?: SharedValue<number>;
+  onMatchActiveChange?: (active: boolean) => void;
 }
 
 const COLORS = {
@@ -68,6 +69,7 @@ export default function BattleScreen({
   onBack,
   initialSection = 'battle',
   dockStretch,
+  onMatchActiveChange,
 }: BattleScreenProps) {
   const { user, refreshUser } = useAuth();
 
@@ -153,6 +155,7 @@ export default function BattleScreen({
   const clearMatchState = useCallback(() => {
     matchIdRef.current = null;
     questionIndexRef.current = null;
+    onMatchActiveChange?.(false);
     setMatch(null);
     setStarted(null);
     setQuestion(null);
@@ -164,7 +167,7 @@ export default function BattleScreen({
     setFinished(null);
     setScores({});
     setRemaining(20);
-  }, []);
+  }, [onMatchActiveChange]);
 
   const exportStatisticsPdf = async () => {
     if (!stats) {
@@ -312,6 +315,7 @@ export default function BattleScreen({
         socket.on('battle:started', (data: BattleStarted) => {
           matchIdRef.current = data.matchId;
           setStarted(data);
+          onMatchActiveChange?.(true);
           setScores({});
           setQuestion(null);
           setReadyForNext(false);
@@ -376,6 +380,7 @@ export default function BattleScreen({
 
         socket.on('battle:finished', (data: BattleFinished) => {
           setFinished(data);
+          onMatchActiveChange?.(false);
           setScores(data.scores || {});
           setQuestion(null);
           setReadyForNext(false);
@@ -1648,6 +1653,12 @@ export default function BattleScreen({
         {section === 'history' && renderHistory()}
         {section === 'stats' && renderStats()}
       </Animated.ScrollView>
+      {(started || question) && (
+        <Pressable onPress={cancelMatch} style={styles.battleExitButton}>
+          <Ionicons name="exit-outline" size={17} color="#FFFFFF" />
+          <LocalizedText style={styles.battleExitButtonText}>Chiqish</LocalizedText>
+        </Pressable>
+      )}
       {question && (() => {
         const players = started?.players || match?.players || [];
         const myPlayer = players.find((player) => player.id === user?.id);
@@ -2641,9 +2652,11 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
       paddingVertical: 6,
     },
     battleQuestionCard: { flex: 1, paddingTop: 2, paddingBottom: 2 },
-    battleQuestionContent: { flexGrow: 1, paddingTop: 106, paddingBottom: 112 },
-    battlePlayerDockTop: { position: 'absolute', top: 8, left: 12, right: 12, zIndex: 30, alignItems: 'flex-end' },
+    battleQuestionContent: { flexGrow: 1, paddingTop: 154, paddingBottom: 112 },
+    battlePlayerDockTop: { position: 'absolute', top: 56, left: 12, right: 12, zIndex: 30, alignItems: 'flex-end' },
     battlePlayerDockBottom: { position: 'absolute', bottom: 8, left: 12, right: 12, zIndex: 30, alignItems: 'flex-start' },
+    battleExitButton: { position: 'absolute', top: 8, right: 14, zIndex: 40, minHeight: 38, paddingHorizontal: 13, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#B83D52', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)' },
+    battleExitButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
     battlePlayerCard: {
       width: '88%',
       minHeight: 70,
