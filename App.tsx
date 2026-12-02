@@ -272,6 +272,15 @@ function AppContent() {
     });
   };
 
+  const openInstagramChannel = () => {
+    void Linking.openURL('https://www.instagram.com/zukko_lab?hvrq=N3RtODliYzRhYzNh').catch(() => {
+      Alert.alert(
+        'Instagram',
+        language === 'ru' ? 'Не удалось открыть Instagram.' : language === 'en' ? 'Could not open Instagram.' : 'Instagram ochilmadi. Qayta urinib ko‘ring.',
+      );
+    });
+  };
+
   const dismissTelegramWelcome = () => setShowTelegramWelcome(false);
 
   useEffect(() => {
@@ -491,16 +500,28 @@ function AppContent() {
         )}
 
         {normalizedQuery.length === 0 && (
-          <Pressable
-            style={[styles.telegramHomeButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(35,105,170,0.20)' : 'rgba(45,145,220,0.10)') : isDark ? 'rgba(45,145,220,0.16)' : 'rgba(45,145,220,0.08)', borderColor: isDark ? 'rgba(85,170,235,0.28)' : 'rgba(45,145,220,0.18)' }]}
-            onPress={openTelegramChannel}
-            accessibilityRole="button"
-            accessibilityLabel={language === 'ru' ? 'Открыть Telegram канал' : language === 'en' ? 'Open Telegram channel' : 'Telegram kanalini ochish'}
-          >
-            <Ionicons name="paper-plane" size={13} color="#2996D6" />
-            <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
-            <Ionicons name="open-outline" size={12} color="#2996D6" />
-          </Pressable>
+          <View style={styles.homeSocialLinks}>
+            <Pressable
+              style={[styles.telegramHomeButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(35,105,170,0.20)' : 'rgba(45,145,220,0.10)') : isDark ? 'rgba(45,145,220,0.16)' : 'rgba(45,145,220,0.08)', borderColor: isDark ? 'rgba(85,170,235,0.28)' : 'rgba(45,145,220,0.18)' }]}
+              onPress={openTelegramChannel}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ru' ? 'Открыть Telegram канал' : language === 'en' ? 'Open Telegram channel' : 'Telegram kanalini ochish'}
+            >
+              <Ionicons name="paper-plane" size={13} color="#2996D6" />
+              <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
+              <Ionicons name="open-outline" size={12} color="#2996D6" />
+            </Pressable>
+            <Pressable
+              style={[styles.instagramHomeButton, { backgroundColor: isDark ? 'rgba(225,48,108,0.13)' : 'rgba(225,48,108,0.07)', borderColor: 'rgba(225,48,108,0.22)' }]}
+              onPress={openInstagramChannel}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ru' ? 'Открыть Instagram' : language === 'en' ? 'Open Instagram' : 'Instagram sahifasini ochish'}
+            >
+              <Ionicons name="logo-instagram" size={13} color="#E1306C" />
+              <LocalizedText style={styles.instagramHomeButtonText}>{language === 'ru' ? 'Наш Instagram' : language === 'en' ? 'Our Instagram' : 'Instagram kanalimiz'}</LocalizedText>
+              <Ionicons name="open-outline" size={12} color="#E1306C" />
+            </Pressable>
+          </View>
         )}
 
         <View style={[styles.homeSearch, { borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor, backgroundColor: isLiquidGlass ? (isDark ? 'rgba(18,31,49,0.54)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}>
@@ -1267,6 +1288,9 @@ const styles = StyleSheet.create({
   telegramWelcomeButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   telegramWelcomeLater: { paddingHorizontal: 18, paddingVertical: 12, marginTop: 3 },
   telegramWelcomeLaterText: { fontSize: 12, fontWeight: '700' },
+  homeSocialLinks: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, marginTop: -7, marginBottom: 13 },
+  instagramHomeButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  instagramHomeButtonText: { color: '#E1306C', fontSize: 10, fontWeight: '800' },
   telegramHomeButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, marginTop: -7, marginBottom: 13 },
   telegramHomeButtonText: { color: '#2996D6', fontSize: 10, fontWeight: '800' },
   homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 19 },
