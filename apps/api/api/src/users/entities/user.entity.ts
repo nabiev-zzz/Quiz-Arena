@@ -53,8 +53,11 @@ export class User {
   @Column({ type: 'integer', default: 0 })
   tokenVersion = 0;
 
-  @Column({ type: 'integer', default: 0 })
-  tokenVersion = 0;
+  @Column({ type: 'timestamptz', nullable: true })
+  accountDeletedAt: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  accountRetentionUntil: Date | null;
 
   @Column({ type: 'integer', default: 0 })
   xp: number;
@@ -85,12 +88,6 @@ export class User {
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
-
-  @Column({ type: 'timestamptz', nullable: true })
-  accountDeletedAt: Date | null;
-
-  @Column({ type: 'timestamptz', nullable: true })
-  accountRetentionUntil: Date | null;
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
