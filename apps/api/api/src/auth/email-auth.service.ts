@@ -11,7 +11,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { MoreThan, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
-import { createHash, randomInt } from 'node:crypto';
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 
 import { User } from '../users/entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
@@ -27,7 +27,9 @@ export class EmailAuthService {
   ) {}
 
   private hash(code: string): string {
-    return createHash('sha256').update(code).digest('hex');
+    const secret = this.config.get<string>('JWT_SECRET');
+    if (!secret) throw new ServiceUnavailableException('Email tasdiqlash xizmati sozlanmagan');
+    return createHmac('sha256', secret).update(code).digest('hex');
   }
 
   private async sendEmail(to: string, subject: string, code: string, purpose: 'verify_email' | 'password_reset' | 'account_deletion') {
@@ -109,10 +111,21 @@ export class EmailAuthService {
     if (!record || record.attempts >= 5) {
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
-    record.attempts += 1;
-    const matches = record.codeHash === this.hash(code);
+    const expected = Buffer.from(record.codeHash, 'hex');
+    const actual = Buffer.from(this.hash(code), 'hex');
+    const matches = expected.length === actual.length && timingSafeEqual(expected, actual);
     if (!matches) {
-      await this.codes.save(record);
+      const incremented = await this.codes.createQueryBuilder()
+        .update(AuthEmailCode)
+        .set({ attempts: () => '"attempts" + 1' })
+        .where('id = :id', { id: record.id })
+        .andWhere('"consumedAt" IS NULL')
+        .andWhere('"expiresAt" > :now', { now: new Date() })
+        .andWhere('attempts < 5')
+        .execute();
+      if (incremented.affected !== 1) {
+        throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
+      }
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
 
@@ -122,6 +135,7 @@ export class EmailAuthService {
       .where('id = :id', { id: record.id })
       .andWhere('"consumedAt" IS NULL')
       .andWhere('"expiresAt" > :now', { now: new Date() })
+      .andWhere('attempts < 5')
       .execute();
     if (consumed.affected !== 1) {
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
