@@ -228,6 +228,7 @@ function AppContent() {
   };
 
   const [tab, setTab] = useState<Tab>('home');
+  const [battleMatchActive, setBattleMatchActive] = useState(false);
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [notificationUnread, setNotificationUnread] = useState(0);
   const [authScreen, setAuthScreen] = useState<'login' | 'register' | 'telegram'>('login');
@@ -1240,6 +1241,7 @@ function AppContent() {
           isDark={isDark}
           initialSection={tab === 'ranking' ? 'leaderboard' : 'battle'}
           dockStretch={dockStretch}
+          onMatchActiveChange={setBattleMatchActive}
         />
       ) : tab === 'profile' && (selectedPublicUsername === '__community__' || selectedPublicUsername === '__community_messages__') ? (
         // Community, Reels, and direct messages must own the full viewport.
@@ -1265,7 +1267,7 @@ function AppContent() {
         )}
       </Animated.ScrollView>
       )}
-      {!showNotificationCenter && !(tab === 'profile' && selectedPublicUsername !== null) && (
+      {!battleMatchActive && !showNotificationCenter && !(tab === 'profile' && selectedPublicUsername !== null) && (
         <LiquidDock
           items={navigation}
           activeKey={tab === 'tutor' ? 'home' : tab}
