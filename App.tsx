@@ -124,6 +124,14 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
+    if (!user || !pendingProtectedAction.current) return;
+    const action = pendingProtectedAction.current;
+    pendingProtectedAction.current = null;
+    setShowAuthGate(false);
+    action();
+  }, [user?.id]);
+
+  useEffect(() => {
     if (loading || !user) return;
     let active = true;
     void syncPushNotifications(notifications).catch((error) => {
@@ -223,6 +231,8 @@ function AppContent() {
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [notificationUnread, setNotificationUnread] = useState(0);
   const [authScreen, setAuthScreen] = useState<'login' | 'register' | 'telegram'>('login');
+  const [showAuthGate, setShowAuthGate] = useState(false);
+  const pendingProtectedAction = useRef<(() => void) | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
   const [learningLessonMode, setLearningLessonMode] = useState(false);
@@ -246,6 +256,23 @@ function AppContent() {
   const [directMessageReturnTo, setDirectMessageReturnTo] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showTelegramWelcome, setShowTelegramWelcome] = useState(false);
+
+  useEffect(() => {
+    if (loading || user) return;
+    setTab('home');
+    setShowNotificationCenter(false);
+    setShowDailyTasks(false);
+    setSupportScreen(null);
+    setShowSettings(false);
+    setShowPremium(false);
+    setShowDocumentQuiz(false);
+    setShowSmartPractice(false);
+    setShowShop(false);
+    setSelectedPublicUsername(null);
+    setSelectedTopic(null);
+    setSelectedSubject(null);
+    setLearningLessonMode(false);
+  }, [user?.id, loading]);
 
   useEffect(() => {
     if (!ready || loading || !user) return;
@@ -359,7 +386,26 @@ function AppContent() {
   const mutedColor = tokens.colors.textMuted;
   const borderColor = tokens.colors.glassBorder;
 
-  const openTab = (nextTab: Tab) => {
+  const requireAuth = (action: () => void) => {
+    if (user) {
+      action();
+      return true;
+    }
+    pendingProtectedAction.current = action;
+    setAuthScreen('login');
+    setShowAuthGate(true);
+    return false;
+  };
+
+  const openTab = (nextTab: Tab, afterOpen?: () => void) => {
+    if (!user && (nextTab === 'battle' || nextTab === 'ranking' || nextTab === 'profile' || nextTab === 'tutor')) {
+      requireAuth(() => performOpenTab(nextTab, afterOpen));
+      return;
+    }
+    performOpenTab(nextTab, afterOpen);
+  };
+
+  const performOpenTab = (nextTab: Tab, afterOpen?: () => void) => {
     setShowNavigationDrawer(false);
     setShowDailyTasks(false);
     // A tab selection must dismiss every modal/secondary screen, including Support.
@@ -381,6 +427,7 @@ function AppContent() {
     setLearningLessonMode(false);
     setCompletedLessonDurationSeconds(0);
     lessonStartedAt.current = null;
+    afterOpen?.();
   };
 
   const renderHome = () => {
@@ -404,22 +451,19 @@ function AppContent() {
       : [];
     const openFeature = (key: string) => {
       if (key === 'friends') {
-        openTab('profile');
-        setSelectedPublicUsername('__community__');
+        openTab('profile', () => setSelectedPublicUsername('__community__'));
         return;
       }
       if (key === 'premium') {
-        openTab('profile');
-        setShowPremium(true);
+        openTab('profile', () => setShowPremium(true));
         return;
       }
       if (key === 'settings') {
-        openTab('profile');
-        setShowSettings(true);
+        openTab('profile', () => setShowSettings(true));
         return;
       }
       if (key === 'tutor') {
-        setTab('tutor');
+        openTab('tutor');
         setShowSettings(false);
         setShowPremium(false);
         setSelectedPublicUsername(null);
@@ -449,7 +493,7 @@ function AppContent() {
               <LocalizedText style={[styles.homeGreeting, { color: textColor }]}>Salom, {user?.displayName || 'Bilimdon'}!</LocalizedText>
             </View>
           </View>
-          <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor, position: 'relative' }]} onPress={() => setShowNotificationCenter(true)} accessibilityRole="button" accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button">
+          <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor, position: 'relative' }]} onPress={() => requireAuth(() => setShowNotificationCenter(true))} accessibilityRole="button" accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button">
             <Ionicons name="notifications-outline" size={21} color={textColor} />
             {notificationUnread > 0 ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 19, height: 19, paddingHorizontal: 4, borderRadius: 10, backgroundColor: '#E54868', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.colors.background }}><LocalizedText style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{notificationUnread > 99 ? '99+' : notificationUnread}</LocalizedText></View> : null}
           </Pressable>
@@ -532,7 +576,7 @@ function AppContent() {
         {normalizedQuery.length === 0 && (
           <Pressable
             style={[styles.dailyHomeCard, { backgroundColor: tokens.colors.surface, borderColor, borderWidth: 1 }]}
-            onPress={() => setShowDailyTasks(true)}
+            onPress={() => requireAuth(() => setShowDailyTasks(true))}
             accessibilityRole="button"
             accessibilityLabel="Barcha kunlik vazifalarni ochish"
           >
@@ -668,14 +712,15 @@ function AppContent() {
       return (
         <LearnScreen
           dockStretch={dockStretch}
+          onAuthRequired={requireAuth}
           initialSubject={selectedSubject}
-          onTopicSelect={(subject, topic) => {
+          onTopicSelect={(subject, topic) => requireAuth(() => {
             setSelectedSubject(subject);
             setSelectedTopic(topic);
             setLearningLessonMode(true);
             setCompletedLessonDurationSeconds(0);
             lessonStartedAt.current = Date.now();
-          }}
+          })}
         />
       );
     }
@@ -711,7 +756,7 @@ function AppContent() {
               setSelectedPublicUsername('__community_messages__');
             }}
             onChallenges={() => { setSelectedPublicUsername(null); openTab('battle'); }}
-            onDailyTasks={() => { openTab('home'); setShowDailyTasks(true); }}
+            onDailyTasks={() => requireAuth(() => { openTab('home'); setShowDailyTasks(true); })}
             onTutor={() => { setSelectedPublicUsername(null); openTab('tutor'); }}
             onUserPress={(username) => setSelectedPublicUsername(username)}
           />
@@ -826,42 +871,6 @@ function AppContent() {
     );
   }
 
-  if (!user) {
-    return (
-      <SafeAreaView
-        style={[styles.safe, { backgroundColor }]}
-        edges={['top', 'bottom']}
-      >
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        {isDark ? <CarbonFiberBackground /> : null}
-
-        {authScreen === 'login' ? (
-          <LoginScreen
-            onLogin={login}
-            onRegisterPress={() => setAuthScreen('register')}
-            onGoogleLogin={startGoogleLogin}
-            onTelegramLogin={async () => { setAuthScreen('telegram'); }}
-            onPasswordResetRequest={requestEmailPasswordReset}
-            onPasswordReset={resetEmailPassword}
-          />
-        ) : authScreen === 'register' ? (
-          <RegisterScreen
-            onRegister={register}
-            onLoginPress={() => setAuthScreen('login')}
-            onTelegramRegisterPress={() => setAuthScreen('telegram')}
-          />
-        ) : (
-          <TelegramRegistrationScreen
-            onCreateSession={createTelegramRegistration}
-            onVerify={verifyTelegramRegistration}
-            onContinue={completeTelegramRegistration}
-            onBack={() => setAuthScreen('register')}
-          />
-        )}
-      </SafeAreaView>
-    );
-  }
-
   const bottomInset = Math.max(insets.bottom, 8);
 
   return (
@@ -898,6 +907,52 @@ function AppContent() {
             </View>
           </View>
         </View>
+      </Modal>
+
+      <Modal
+        visible={showAuthGate}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => { pendingProtectedAction.current = null; setShowAuthGate(false); }}
+      >
+        <SafeAreaView style={[styles.safe, { backgroundColor }]} edges={['top', 'bottom']}>
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          {isDark ? <CarbonFiberBackground /> : null}
+          <Pressable
+            onPress={() => { pendingProtectedAction.current = null; setShowAuthGate(false); }}
+            style={{ alignSelf: 'flex-end', marginHorizontal: 18, marginTop: 8, width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.colors.surfaceElevated }}
+            accessibilityRole="button"
+            accessibilityLabel="Yopish"
+          >
+            <Ionicons name="close" size={23} color={textColor} />
+          </Pressable>
+          <LocalizedText style={{ color: mutedColor, fontSize: 13, fontWeight: '700', textAlign: 'center', paddingHorizontal: 24, paddingTop: 8 }}>
+            Avval tizimga kiring — shundan so‘ng tanlagan imkoniyatingiz ochiladi.
+          </LocalizedText>
+          {authScreen === 'login' ? (
+            <LoginScreen
+              onLogin={login}
+              onRegisterPress={() => setAuthScreen('register')}
+              onGoogleLogin={startGoogleLogin}
+              onTelegramLogin={async () => { setAuthScreen('telegram'); }}
+              onPasswordResetRequest={requestEmailPasswordReset}
+              onPasswordReset={resetEmailPassword}
+            />
+          ) : authScreen === 'register' ? (
+            <RegisterScreen
+              onRegister={register}
+              onLoginPress={() => setAuthScreen('login')}
+              onTelegramRegisterPress={() => setAuthScreen('telegram')}
+            />
+          ) : (
+            <TelegramRegistrationScreen
+              onCreateSession={createTelegramRegistration}
+              onVerify={verifyTelegramRegistration}
+              onContinue={completeTelegramRegistration}
+              onBack={() => setAuthScreen('register')}
+            />
+          )}
+        </SafeAreaView>
       </Modal>
 
       <Modal
@@ -953,38 +1008,56 @@ function AppContent() {
                 <Ionicons name="close" size={22} color={mutedColor} />
               </Pressable>
             </View>
-            <Pressable
-              style={[styles.drawerProfile, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]}
-              onPress={() => openTab('profile')}
-              accessibilityRole="button"
-              accessibilityLabel="Profilni ochish"
-            >
-              {user.avatarUrl ? (
-                <Image source={{ uri: user.avatarUrl }} style={styles.drawerAvatar} />
-              ) : (
+            {user ? (
+              <Pressable
+                style={[styles.drawerProfile, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]}
+                onPress={() => openTab('profile')}
+                accessibilityRole="button"
+                accessibilityLabel="Profilni ochish"
+              >
+                {user.avatarUrl ? (
+                  <Image source={{ uri: user.avatarUrl }} style={styles.drawerAvatar} />
+                ) : (
+                  <View style={[styles.drawerAvatar, styles.drawerAvatarFallback]}>
+                    <LocalizedText style={styles.drawerAvatarInitials}>{user.displayName.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</LocalizedText>
+                  </View>
+                )}
+                <View style={styles.drawerProfileCopy}>
+                  <LocalizedText style={[styles.drawerUserName, { color: textColor }]} numberOfLines={1}>{user.displayName}</LocalizedText>
+                  <LocalizedText style={[styles.drawerUsername, { color: mutedColor }]} numberOfLines={1}>@{user.username}</LocalizedText>
+                  <View style={styles.drawerStats}>
+                    <LocalizedText style={styles.drawerStatText}>LVL {user.level}</LocalizedText>
+                    <LocalizedText style={styles.drawerStatDivider}>·</LocalizedText>
+                    <LocalizedText style={styles.drawerStatText}>{user.zcBalance ?? 0} ZC</LocalizedText>
+                    <LocalizedText style={styles.drawerStatDivider}>·</LocalizedText>
+                    <LocalizedText style={styles.drawerStatText}>{user.xp ?? 0} XP</LocalizedText>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={mutedColor} />
+              </Pressable>
+            ) : (
+              <Pressable
+                style={[styles.drawerProfile, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]}
+                onPress={() => requireAuth(() => performOpenTab('profile'))}
+                accessibilityRole="button"
+                accessibilityLabel="Tizimga kirish"
+              >
                 <View style={[styles.drawerAvatar, styles.drawerAvatarFallback]}>
-                  <LocalizedText style={styles.drawerAvatarInitials}>{user.displayName.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</LocalizedText>
+                  <Ionicons name="person-outline" size={22} color={tokens.colors.primary} />
                 </View>
-              )}
-              <View style={styles.drawerProfileCopy}>
-                <LocalizedText style={[styles.drawerUserName, { color: textColor }]} numberOfLines={1}>{user.displayName}</LocalizedText>
-                <LocalizedText style={[styles.drawerUsername, { color: mutedColor }]} numberOfLines={1}>@{user.username}</LocalizedText>
-                <View style={styles.drawerStats}>
-                  <LocalizedText style={styles.drawerStatText}>LVL {user.level}</LocalizedText>
-                  <LocalizedText style={styles.drawerStatDivider}>·</LocalizedText>
-                  <LocalizedText style={styles.drawerStatText}>{user.zcBalance ?? 0} ZC</LocalizedText>
-                  <LocalizedText style={styles.drawerStatDivider}>·</LocalizedText>
-                  <LocalizedText style={styles.drawerStatText}>{user.xp ?? 0} XP</LocalizedText>
+                <View style={styles.drawerProfileCopy}>
+                  <LocalizedText style={[styles.drawerUserName, { color: textColor }]}>Mehmon foydalanuvchi</LocalizedText>
+                  <LocalizedText style={[styles.drawerUsername, { color: mutedColor }]}>Imkoniyatlardan foydalanish uchun tizimga kiring</LocalizedText>
                 </View>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={mutedColor} />
-            </Pressable>
+                <Ionicons name="chevron-forward" size={18} color={mutedColor} />
+              </Pressable>
+            )}
 
             <Animated.ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerScrollContent} showsVerticalScrollIndicator={false}>
               <LocalizedText style={[styles.drawerSectionLabel, { color: mutedColor }]}>BUGUNGI FAOLLIK</LocalizedText>
               <Pressable
                 style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.56)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}
-                onPress={() => { setShowNavigationDrawer(false); setShowDailyTasks(true); }}
+                onPress={() => requireAuth(() => { setShowNavigationDrawer(false); setShowDailyTasks(true); })}
                 accessibilityRole="button"
                 accessibilityLabel="Kunlik vazifalarni ochish"
               >
@@ -1010,7 +1083,7 @@ function AppContent() {
                 </View>
                 <Ionicons name="chevron-forward" size={17} color={mutedColor} />
               </Pressable>
-              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => { setShowNavigationDrawer(false); openTab('learn'); setShowSmartPractice(true); }}>
+              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => requireAuth(() => { setShowNavigationDrawer(false); openTab('learn'); setShowSmartPractice(true); })}>
                 <View style={[styles.drawerItemIcon, { backgroundColor: 'rgba(39,185,138,0.16)' }]}><Ionicons name="bulb-outline" size={19} color="#27B98A" /></View>
                 <View style={styles.drawerItemCopy}>
                   <LocalizedText style={[styles.drawerItemTitle, { color: textColor }]}>Smart Practice</LocalizedText>
@@ -1018,7 +1091,7 @@ function AppContent() {
                 </View>
                 <Ionicons name="chevron-forward" size={17} color={mutedColor} />
               </Pressable>
-              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => { setShowNavigationDrawer(false); openTab('learn'); setShowDocumentQuiz(true); }}>
+              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => requireAuth(() => { setShowNavigationDrawer(false); openTab('learn'); setShowDocumentQuiz(true); })}>
                 <View style={[styles.drawerItemIcon, { backgroundColor: 'rgba(121,88,201,0.16)' }]}><Ionicons name="document-text-outline" size={19} color="#A78BFA" /></View>
                 <View style={styles.drawerItemCopy}>
                   <LocalizedText style={[styles.drawerItemTitle, { color: textColor }]}>Hujjatdan test yaratish</LocalizedText>
@@ -1041,14 +1114,14 @@ function AppContent() {
                   <Ionicons name="chevron-forward" size={16} color={mutedColor} />
                 </Pressable>
               ))}
-              {user.role === 'admin' && (
+              {user?.role === 'admin' && (
                 <Pressable style={[styles.drawerCompactItem, { borderBottomColor: borderColor }]} onPress={() => { setShowNavigationDrawer(false); setShowQaAdmin(true); }}>
                   <Ionicons name="shield-checkmark-outline" size={19} color="#A78BFA" />
                   <LocalizedText style={[styles.drawerCompactTitle, { color: textColor }]}>QA boshqaruvi</LocalizedText>
                   <Ionicons name="chevron-forward" size={16} color={mutedColor} />
                 </Pressable>
               )}
-              <Pressable style={[styles.drawerCompactItem, { borderBottomColor: borderColor }]} onPress={() => { setShowNavigationDrawer(false); openTab('profile'); setShowSettings(true); }}>
+              <Pressable style={[styles.drawerCompactItem, { borderBottomColor: borderColor }]} onPress={() => { setShowNavigationDrawer(false); openTab('profile', () => setShowSettings(true)); }}>
                 <Ionicons name="settings-outline" size={19} color={tokens.colors.primary} />
                 <LocalizedText style={[styles.drawerCompactTitle, { color: textColor }]}>Sozlamalar</LocalizedText>
                 <Ionicons name="chevron-forward" size={16} color={mutedColor} />
@@ -1091,7 +1164,7 @@ function AppContent() {
             setTab('profile');
           }}
         />
-      ) : showQaAdmin && user.role === 'admin' ? (
+      ) : showQaAdmin && user?.role === 'admin' ? (
         <QaAdminScreen onBack={() => setShowQaAdmin(false)} />
       ) : showDailyTasks ? (
         <DailyTasksScreen onBack={() => setShowDailyTasks(false)} />

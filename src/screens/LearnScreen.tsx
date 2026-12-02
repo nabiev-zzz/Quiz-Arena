@@ -19,12 +19,13 @@ import { generatePersonalLearningPlan, getLearningPlans, getDueLearningReviews, 
 interface LearnScreenProps {
   initialSubject?: Subject | null;
   onTopicSelect?: (subject: Subject, topic: Topic) => void;
+  onAuthRequired?: (action: () => void) => void;
   dockStretch?: SharedValue<number>;
 }
 
 const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
 
-export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch }: LearnScreenProps) {
+export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequired, dockStretch }: LearnScreenProps) {
   const { tokens } = useTheme();
   const { user } = useAuth();
   const colors = tokens.colors;
@@ -60,6 +61,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
   });
 
   useEffect(() => {
+    if (!user) return;
     let active = true;
     Promise.allSettled([getLearningHistory(), getLearningPlans(), getDueLearningReviews(), getLearningNotes()]).then((results) => {
       if (!active) return;
@@ -69,7 +71,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
       if (results[3].status === 'fulfilled') setSavedNotes(results[3].value);
     });
     return () => { active = false; };
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     if (activeSection !== 'statistics') return;
@@ -207,7 +209,11 @@ export default function LearnScreen({ initialSubject, onTopicSelect, dockStretch
               { key: 'my-learning', label: 'Mening ta’limim', icon: 'school-outline' },
               { key: 'statistics', label: 'Statistika', icon: 'stats-chart-outline' },
             ] as const).map((tab) => (
-              <Pressable key={tab.key} onPress={() => { setSelectedSubject(null); setSearchQuery(''); setActiveSection(tab.key); }} style={[styles.sectionTab, activeSection === tab.key && styles.sectionTabActive]}>
+              <Pressable key={tab.key} onPress={() => {
+                const selectSection = () => { setSelectedSubject(null); setSearchQuery(''); setActiveSection(tab.key); };
+                if (tab.key === 'subjects' || user) selectSection();
+                else onAuthRequired?.(selectSection);
+              }} style={[styles.sectionTab, activeSection === tab.key && styles.sectionTabActive]}>
                 <Ionicons name={tab.icon} size={15} color={activeSection === tab.key ? '#FFFFFF' : colors.textMuted} />
                 <LocalizedText style={[styles.sectionTabText, activeSection === tab.key && styles.sectionTabTextActive]}>{tab.label}</LocalizedText>
               </Pressable>
