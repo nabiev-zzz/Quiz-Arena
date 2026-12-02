@@ -730,17 +730,27 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
     }
     return finished;
   }
-  async cancelMatch(matchId: string): Promise<void> {
-    const match = await this.getMatch(matchId);
+  async cancelMatch(matchId: string): Promise<boolean> {
+    return this.matchRepository.manager.transaction(async (manager) => {
+      const matchRepo = manager.getRepository(BattleMatch);
+      const match = await matchRepo.findOne({
+        where: { id: matchId },
+        lock: { mode: 'pessimistic_write' },
+      });
 
-    if (match.status === 'finished' || match.status === 'cancelled') {
-      return;
-    }
+      if (!match || match.status === 'finished' || match.status === 'cancelled') {
+        return false;
+      }
 
-    match.status = 'cancelled';
-    match.finishedAt = new Date();
-
-    await this.matchRepository.save(match);
+      match.status = 'cancelled';
+      match.winnerId = null;
+      match.scores = {};
+      match.questionResults = [];
+      match.rankChanges = {};
+      match.finishedAt = new Date();
+      await matchRepo.save(match);
+      return true;
+    });
   }
 
   // Foydalanuvchining Battle tarixi.

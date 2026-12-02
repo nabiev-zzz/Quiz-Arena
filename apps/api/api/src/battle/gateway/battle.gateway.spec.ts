@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { BattleGateway } from './battle.gateway';
 
 describe('BattleGateway private Friends Battle rooms', () => {
-  const battleService = { createMatch: jest.fn(), prepareQuestions: jest.fn(), markMatchStarted: jest.fn() };
+  const battleService = { createMatch: jest.fn(), prepareQuestions: jest.fn(), markMatchStarted: jest.fn(), cancelMatch: jest.fn().mockResolvedValue(undefined) };
   const featureUsageService = { consume: jest.fn(), refund: jest.fn() };
   const privateRooms = new Map<string, { roomCode: string; hostUserId: string; hostSocketId: string; expiresAt: number }>();
   const battleStateStore = {
@@ -30,6 +30,7 @@ describe('BattleGateway private Friends Battle rooms', () => {
     markPlayerReady: jest.fn(),
     claimAdvance: jest.fn(),
     claimFinish: jest.fn(),
+    claimCancel: jest.fn(async (): Promise<any> => null),
     withMatchLock: jest.fn(),
   };
   const gateway = new BattleGateway(
@@ -130,7 +131,7 @@ describe('BattleGateway private Friends Battle rooms', () => {
     expect(battleStateStore.claimPrivateRoom).toHaveBeenCalledWith(created.roomCode, 'host-cross-node', 'socket-host-cross-node');
   });
 
-  it('persists a disconnect for a battle created on another API replica', async () => {
+  it('immediately cancels a cross-replica match when a participant disconnects', async () => {
     const snapshot = {
       version: 1 as const,
       matchId: 'cross-node-disconnect',
@@ -157,17 +158,16 @@ describe('BattleGateway private Friends Battle rooms', () => {
     battleStateStore.isReady.mockReturnValue(true);
     battleStateStore.listActive.mockResolvedValue([snapshot]);
     battleStateStore.get.mockResolvedValue(snapshot);
+    battleStateStore.claimCancel.mockResolvedValue({ ...snapshot, cancelled: true, finishing: true });
 
     const disconnectedSocket = makeSocket('remote-player', 'socket-remote-player');
     await gateway.handleDisconnect(disconnectedSocket as never);
 
     expect(battleStateStore.listActive).toHaveBeenCalled();
     expect(battleStateStore.get).toHaveBeenCalledWith('cross-node-disconnect');
-    expect(battleStateStore.save).toHaveBeenCalledWith(expect.objectContaining({
-      matchId: 'cross-node-disconnect',
-      socketIds: { 'other-player': 'socket-other-player' },
-      disconnectedAt: expect.objectContaining({ 'remote-player': expect.any(Number) }),
-    }));
+    expect(battleStateStore.claimCancel).toHaveBeenCalledWith('cross-node-disconnect');
+    expect(battleService.cancelMatch).toHaveBeenCalledWith('cross-node-disconnect');
+    expect(battleStateStore.remove).toHaveBeenCalledWith('cross-node-disconnect');
   });
 
   it('rejects malformed invite codes without touching the database', async () => {

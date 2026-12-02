@@ -326,6 +326,22 @@ describe('BattleService — Rank tizimi', () => {
     expect(first.zcChanges).toEqual(second.zcChanges);
   });
 
+  it('bekor qilingan matchni tranzaksiyada bekor holatida qoldiradi va hisoblarni tozalaydi', async () => {
+    setup('ranked');
+    match.scores = { [playerOneId]: 500, [playerTwoId]: 300 };
+    match.winnerId = playerOneId;
+
+    await service.cancelMatch(match.id);
+
+    expect(match.status).toBe('cancelled');
+    expect(match.winnerId).toBeNull();
+    expect(match.scores).toEqual({});
+    expect(match.questionResults).toEqual([]);
+    expect(match.rankChanges).toEqual({});
+    expect(users.get(playerOneId).rankPoints).toBe(100);
+    expect(zcEntries).toHaveLength(0);
+  });
+
   it('Jang tafsilotlari faqat ishtirokchiga ochiladi va savol tahlilini qaytaradi', async () => {
     setup('ranked');
     match.status = 'finished';

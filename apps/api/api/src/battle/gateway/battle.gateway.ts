@@ -75,6 +75,7 @@ interface ActiveBattle {
   resolving: boolean;
   questionResolved: boolean;
   finishing?: boolean;
+  cancelled?: boolean;
   finishAttempts?: number;
   readyPlayers: Set<string>;
   disconnectedAt: Record<string, number>;
@@ -95,7 +96,6 @@ export class BattleGateway
   private readonly queuedSockets = new Map<string, string>();
   private readonly privateRooms = new Map<string, PrivateBattleRoom>();
   private readonly questionDuration = 20_000;
-  private readonly reconnectGracePeriod = 30_000;
   private reconciliationTimer: ReturnType<typeof setInterval> | null = null;
 
   @WebSocketServer()
@@ -134,6 +134,7 @@ export class BattleGateway
         disconnectedAt: { ...saved.disconnectedAt },
         resolving: saved.resolving,
         finishing: saved.finishing,
+        cancelled: Boolean(saved.cancelled),
       };
 
       this.activeBattles.set(battle.matchId, battle);
@@ -180,6 +181,13 @@ export class BattleGateway
   private async reconcileActiveBattles(): Promise<void> {
     if (!this.battleStateStore.isReady()) return;
     const snapshots = await this.battleStateStore.listActive();
+    const activeMatchIds = new Set(snapshots.map((snapshot) => snapshot.matchId));
+    for (const [matchId, localBattle] of this.activeBattles) {
+      if (!activeMatchIds.has(matchId)) {
+        this.clearBattleTimers(localBattle);
+        this.activeBattles.delete(matchId);
+      }
+    }
     const playerIds = [...new Set(snapshots.flatMap((snapshot) => snapshot.playerIds))];
     const activeUsers = playerIds.length
       ? await this.userRepository.find({ where: { id: In(playerIds), status: 'active' }, select: { id: true } })
@@ -187,6 +195,25 @@ export class BattleGateway
     const activeUserIds = new Set(activeUsers.map((user) => user.id));
 
     for (const snapshot of snapshots) {
+      if (snapshot.cancelled) {
+        const local = this.activeBattles.get(snapshot.matchId);
+        try {
+          await this.battleService.cancelMatch(snapshot.matchId);
+          this.server?.to(snapshot.room).emit('battle:cancelled', {
+            matchId: snapshot.matchId,
+            reason: 'O‘yinchilardan biri server bilan aloqani yo‘qotdi. Battle bekor qilindi; natija va mukofotlar hisoblanmaydi.',
+          });
+          if (local) {
+            this.clearBattleTimers(local);
+            this.activeBattles.delete(snapshot.matchId);
+          }
+          await this.battleStateStore.remove(snapshot.matchId);
+        } catch (error) {
+          this.logger.error('Bekor qilingan Battle DBga yozilmadi:', error instanceof Error ? error.stack : String(error));
+        }
+        continue;
+      }
+
       if (snapshot.playerIds.some((playerId) => !activeUserIds.has(playerId))) {
         const local = this.activeBattles.get(snapshot.matchId);
         if (local) this.clearBattleTimers(local);
@@ -253,6 +280,7 @@ export class BattleGateway
       resolving: battle.resolving,
       questionResolved: battle.questionResolved,
       finishing: Boolean(battle.finishing),
+      cancelled: Boolean(battle.cancelled),
       finishAttempts: battle.finishAttempts || 0,
       readyPlayers: [...battle.readyPlayers],
       disconnectedAt: { ...battle.disconnectedAt },
@@ -273,6 +301,7 @@ export class BattleGateway
       disconnectTimers: new Map<string, ReturnType<typeof setTimeout>>(),
       readyPlayers: new Set(saved.readyPlayers || []),
       disconnectedAt: { ...saved.disconnectedAt },
+      cancelled: Boolean(saved.cancelled),
     };
   }
 
@@ -287,6 +316,7 @@ export class BattleGateway
     battle.resolving = saved.resolving;
     battle.questionResolved = saved.questionResolved;
     battle.finishing = saved.finishing;
+    battle.cancelled = Boolean(saved.cancelled);
     battle.finishAttempts = saved.finishAttempts;
     battle.readyPlayers = new Set(saved.readyPlayers);
     battle.disconnectedAt = { ...saved.disconnectedAt };
@@ -447,18 +477,30 @@ export class BattleGateway
         `${userId} Battle xonasidan uzildi: ${battle.roomCode}`,
       );
 
-      const oldTimer = battle.disconnectTimers.get(userId);
-      if (oldTimer) clearTimeout(oldTimer);
+      try {
+        const cancelled = this.battleStateStore.isReady()
+          ? await this.battleStateStore.claimCancel(battle.matchId)
+          : { ...this.toSnapshot(battle), cancelled: true, finishing: true };
+        if (!cancelled) continue;
 
-      const timer = setTimeout(() => {
-        void this.handleReconnectTimeout(battle.matchId, userId);
-      }, this.reconnectGracePeriod);
+        this.applySnapshot(battle, cancelled);
+        battle.cancelled = true;
+        battle.finishing = true;
+        const cancelledInDatabase = await this.battleService.cancelMatch(battle.matchId);
 
-      battle.disconnectTimers.set(userId, timer);
-      battle.disconnectedAt[userId] = Date.now();
-      await this.persistBattle(battle).catch((error) =>
-        this.logger.error('Battle uzilish holati saqlanmadi:', error),
-      );
+        if (cancelledInDatabase) {
+          this.server?.to(battle.room).emit('battle:cancelled', {
+            matchId: battle.matchId,
+            reason: 'O‘yinchilardan biri server bilan aloqani yo‘qotdi. Battle bekor qilindi; natija va mukofotlar hisoblanmaydi.',
+          });
+        }
+
+        this.clearBattleTimers(battle);
+        this.activeBattles.delete(battle.matchId);
+        if (this.battleStateStore.isReady()) await this.battleStateStore.remove(battle.matchId);
+      } catch (error) {
+        this.logger.error('Uzilgan Battle bekor qilinmadi:', error instanceof Error ? error.stack : String(error));
+      }
     }
   }
 
@@ -1270,7 +1312,7 @@ export class BattleGateway
   }
 
   private async completeBattle(battle: ActiveBattle): Promise<void> {
-    if (!this.activeBattles.has(battle.matchId)) {
+    if (!this.activeBattles.has(battle.matchId) || battle.cancelled) {
       return;
     }
 
@@ -1371,7 +1413,7 @@ export class BattleGateway
 
     const battle = await this.getActiveBattle(matchId);
 
-    if (!battle || !battle.playerIds.includes(userId)) {
+    if (!battle || battle.cancelled || !battle.playerIds.includes(userId)) {
       client.emit('battle:reconnect:failed', {
         message: 'Davom etayotgan Battle topilmadi.',
       });
@@ -1442,45 +1484,6 @@ export class BattleGateway
 
       this.emitNextReadyStatus(battle);
     }
-  }
-
-  private async handleReconnectTimeout(
-    matchId: string,
-    userId: string,
-  ): Promise<void> {
-    const battle = this.activeBattles.get(matchId);
-
-    if (!battle || battle.socketIds[userId]) {
-      return;
-    }
-
-    const timer = battle.disconnectTimers.get(userId);
-
-    if (timer) {
-      battle.disconnectTimers.delete(userId);
-    }
-
-    this.logger.warn(
-      `${userId} qayta ulanmagan. Battle bekor qilinadi: ${battle.roomCode}`,
-    );
-
-    try {
-      await this.battleService.cancelMatch(matchId);
-    } catch (error) {
-      this.logger.error(
-        'Uzilgan Battle bekor qilinmadi:',
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-
-    this.server.to(battle.room).emit('battle:cancelled', {
-      matchId,
-      reason: 'O‘yinchi 30 soniya ichida qayta ulanmagan.',
-    });
-
-    this.clearBattleTimers(battle);
-    this.activeBattles.delete(matchId);
-    await this.battleStateStore.remove(matchId);
   }
 
   @SubscribeMessage('battle:queue:cancel')
