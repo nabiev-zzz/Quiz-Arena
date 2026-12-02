@@ -16,6 +16,7 @@ import { createHash, randomInt } from 'node:crypto';
 import { User } from '../users/entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
 import { AuthEmailCode } from './entities/auth-email-code.entity';
+import { AuthTokenService } from './auth-token.service';
 
 @Injectable()
 export class EmailAuthService {
@@ -23,6 +24,7 @@ export class EmailAuthService {
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(AuthEmailCode) private readonly codes: Repository<AuthEmailCode>,
     private readonly jwt: JwtService,
+    private readonly authTokens: AuthTokenService,
     private readonly config: ConfigService,
   ) {}
 
@@ -126,9 +128,8 @@ export class EmailAuthService {
   }
 
   private async createSession(user: User) {
-    const accessToken = await this.jwt.signAsync({ sub: user.id, username: user.username, tokenVersion: user.tokenVersion ?? 0 });
     return {
-      accessToken,
+      ...(await this.authTokens.issue(user)),
       user: {
         id: user.id,
         displayName: user.displayName,
