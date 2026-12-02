@@ -472,7 +472,7 @@ function AppContent() {
               <LocalizedText style={[styles.homeGreeting, { color: textColor }]}>Salom, {user?.displayName || 'Bilimdon'}!</LocalizedText>
             </View>
           </View>
-          <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor, position: 'relative' }]} onPress={() => setShowNotificationCenter(true)} accessibilityRole="button" accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button">
+          <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor, position: 'relative' }]} onPress={() => requireAuth(() => setShowNotificationCenter(true))} accessibilityRole="button" accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button">
             <Ionicons name="notifications-outline" size={21} color={textColor} />
             {notificationUnread > 0 ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 19, height: 19, paddingHorizontal: 4, borderRadius: 10, backgroundColor: '#E54868', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.colors.background }}><LocalizedText style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{notificationUnread > 99 ? '99+' : notificationUnread}</LocalizedText></View> : null}
           </Pressable>
@@ -555,7 +555,7 @@ function AppContent() {
         {normalizedQuery.length === 0 && (
           <Pressable
             style={[styles.dailyHomeCard, { backgroundColor: tokens.colors.surface, borderColor, borderWidth: 1 }]}
-            onPress={() => setShowDailyTasks(true)}
+            onPress={() => requireAuth(() => setShowDailyTasks(true))}
             accessibilityRole="button"
             accessibilityLabel="Barcha kunlik vazifalarni ochish"
           >
@@ -734,7 +734,7 @@ function AppContent() {
               setSelectedPublicUsername('__community_messages__');
             }}
             onChallenges={() => { setSelectedPublicUsername(null); openTab('battle'); }}
-            onDailyTasks={() => { openTab('home'); setShowDailyTasks(true); }}
+            onDailyTasks={() => requireAuth(() => { openTab('home'); setShowDailyTasks(true); })}
             onTutor={() => { setSelectedPublicUsername(null); openTab('tutor'); }}
             onUserPress={(username) => setSelectedPublicUsername(username)}
           />
@@ -1014,7 +1014,7 @@ function AppContent() {
               <LocalizedText style={[styles.drawerSectionLabel, { color: mutedColor }]}>BUGUNGI FAOLLIK</LocalizedText>
               <Pressable
                 style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.56)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}
-                onPress={() => { setShowNavigationDrawer(false); setShowDailyTasks(true); }}
+                onPress={() => requireAuth(() => { setShowNavigationDrawer(false); setShowDailyTasks(true); })}
                 accessibilityRole="button"
                 accessibilityLabel="Kunlik vazifalarni ochish"
               >
@@ -1040,7 +1040,7 @@ function AppContent() {
                 </View>
                 <Ionicons name="chevron-forward" size={17} color={mutedColor} />
               </Pressable>
-              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => { setShowNavigationDrawer(false); openTab('learn'); setShowSmartPractice(true); }}>
+              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => requireAuth(() => { setShowNavigationDrawer(false); openTab('learn'); setShowSmartPractice(true); })}>
                 <View style={[styles.drawerItemIcon, { backgroundColor: 'rgba(39,185,138,0.16)' }]}><Ionicons name="bulb-outline" size={19} color="#27B98A" /></View>
                 <View style={styles.drawerItemCopy}>
                   <LocalizedText style={[styles.drawerItemTitle, { color: textColor }]}>Smart Practice</LocalizedText>
@@ -1048,7 +1048,7 @@ function AppContent() {
                 </View>
                 <Ionicons name="chevron-forward" size={17} color={mutedColor} />
               </Pressable>
-              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => { setShowNavigationDrawer(false); openTab('learn'); setShowDocumentQuiz(true); }}>
+              <Pressable style={[styles.drawerItem, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.74)') : tokens.colors.surface }]} onPress={() => requireAuth(() => { setShowNavigationDrawer(false); openTab('learn'); setShowDocumentQuiz(true); })}>
                 <View style={[styles.drawerItemIcon, { backgroundColor: 'rgba(121,88,201,0.16)' }]}><Ionicons name="document-text-outline" size={19} color="#A78BFA" /></View>
                 <View style={styles.drawerItemCopy}>
                   <LocalizedText style={[styles.drawerItemTitle, { color: textColor }]}>Hujjatdan test yaratish</LocalizedText>
@@ -1071,14 +1071,14 @@ function AppContent() {
                   <Ionicons name="chevron-forward" size={16} color={mutedColor} />
                 </Pressable>
               ))}
-              {user.role === 'admin' && (
+              {user?.role === 'admin' && (
                 <Pressable style={[styles.drawerCompactItem, { borderBottomColor: borderColor }]} onPress={() => { setShowNavigationDrawer(false); setShowQaAdmin(true); }}>
                   <Ionicons name="shield-checkmark-outline" size={19} color="#A78BFA" />
                   <LocalizedText style={[styles.drawerCompactTitle, { color: textColor }]}>QA boshqaruvi</LocalizedText>
                   <Ionicons name="chevron-forward" size={16} color={mutedColor} />
                 </Pressable>
               )}
-              <Pressable style={[styles.drawerCompactItem, { borderBottomColor: borderColor }]} onPress={() => { setShowNavigationDrawer(false); openTab('profile'); setShowSettings(true); }}>
+              <Pressable style={[styles.drawerCompactItem, { borderBottomColor: borderColor }]} onPress={() => { setShowNavigationDrawer(false); openTab('profile', () => setShowSettings(true)); }}>
                 <Ionicons name="settings-outline" size={19} color={tokens.colors.primary} />
                 <LocalizedText style={[styles.drawerCompactTitle, { color: textColor }]}>Sozlamalar</LocalizedText>
                 <Ionicons name="chevron-forward" size={16} color={mutedColor} />
