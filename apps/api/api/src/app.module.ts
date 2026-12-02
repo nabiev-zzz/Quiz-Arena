@@ -126,6 +126,7 @@ import { CreateBattleQuestions20261122220000 } from './battle/database/CreateBat
         AllowAdminGrantSubscriptionProvider20261126130000,
         AddCommunityClipInteractions20261127050000,
         AddUserProfileBackground20261129162000,
+        AddUserTokenVersion20261202090000,
       ],
       migrationsRun: process.env.AI_WORKER_PROCESS !== 'true',
       migrationsTableName: 'typeorm_migrations',
