@@ -156,6 +156,24 @@ describe('BattleStateStore (shared Redis)', () => {
     await serverA.remove(state.matchId);
   });
 
+  it('collects both players answers when they submit through different API instances', async () => {
+    const state = createState(randomUUID());
+    await serverA.save(state);
+
+    await expect(
+      serverA.recordAnswer(state.matchId, 'player-a', 'socket-a', 0, 1),
+    ).resolves.toMatchObject({ accepted: true, allAnswered: false });
+
+    await expect(
+      serverB.recordAnswer(state.matchId, 'player-b', 'socket-b', 0, 2),
+    ).resolves.toMatchObject({ accepted: true, allAnswered: true });
+
+    await expect(serverA.get(state.matchId)).resolves.toMatchObject({
+      answers: { 'player-a': 1, 'player-b': 2 },
+    });
+    await serverA.remove(state.matchId);
+  });
+
   it('allows only one API instance to resolve the same question', async () => {
     const state = createState(randomUUID());
     await serverA.save(state);
