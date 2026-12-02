@@ -1,5 +1,6 @@
 import { INestApplicationContext } from '@nestjs/common';
 import { jest } from '@jest/globals';
+import { createServer, type Server as HttpServer } from 'node:http';
 import { RedisIoAdapter } from './redis-io.adapter';
 
 type TestWebSocket = {
@@ -97,13 +98,23 @@ describe('RedisIoAdapter (two real Socket.IO API instances)', () => {
   let ioB: ReturnType<RedisIoAdapter['createIOServer']>;
   let hostClient: TestSocketClient;
   let guestClient: TestSocketClient;
+  let httpServerA: HttpServer;
+  let httpServerB: HttpServer;
 
   beforeAll(async () => {
     adapterA = new RedisIoAdapter({} as INestApplicationContext);
     adapterB = new RedisIoAdapter({} as INestApplicationContext);
     await Promise.all([adapterA.connectToRedis(), adapterB.connectToRedis()]);
-    ioA = adapterA.createIOServer(0, { transports: ['websocket'] });
-    ioB = adapterB.createIOServer(0, { transports: ['websocket'] });
+    httpServerA = createServer();
+    httpServerB = createServer();
+    ioA = adapterA.createIOServer(
+      httpServerA as unknown as number,
+      { transports: ['websocket'] },
+    );
+    ioB = adapterB.createIOServer(
+      httpServerB as unknown as number,
+      { transports: ['websocket'] },
+    );
 
     const namespaceA = ioA.of(namespace);
     const namespaceB = ioB.of(namespace);
@@ -114,8 +125,16 @@ describe('RedisIoAdapter (two real Socket.IO API instances)', () => {
       });
     }
 
-    const httpServerA = ioA.engine.httpServer;
-    const httpServerB = ioB.engine.httpServer;
+    await Promise.all([
+      new Promise<void>((resolve, reject) => {
+        httpServerA.once('error', reject);
+        httpServerA.listen(0, '127.0.0.1', () => resolve());
+      }),
+      new Promise<void>((resolve, reject) => {
+        httpServerB.once('error', reject);
+        httpServerB.listen(0, '127.0.0.1', () => resolve());
+      }),
+    ]);
     const addressA = httpServerA.address();
     const addressB = httpServerB.address();
     if (!addressA || typeof addressA === 'string' || !addressB || typeof addressB === 'string') {
