@@ -88,6 +88,59 @@ describe('BattleStateStore (shared Redis)', () => {
   });
 
 
+
+  it('shares private invite rooms and host ownership across two API stores', async () => {
+    const hostUserId = `private-host-${randomUUID()}`;
+    const room = {
+      roomCode: randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase(),
+      hostUserId,
+      hostSocketId: `socket-${randomUUID()}`,
+      expiresAt: Date.now() + 600_000,
+    };
+
+    await expect(serverA.createPrivateRoom(room, 600)).resolves.toBe(true);
+    await expect(serverB.getPrivateRoom(room.roomCode)).resolves.toMatchObject(room);
+    await expect(serverB.findPrivateRoomForHost(hostUserId)).resolves.toMatchObject(room);
+
+    const duplicateHostRoom = {
+      ...room,
+      roomCode: randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase(),
+    };
+    await expect(serverB.createPrivateRoom(duplicateHostRoom, 600)).resolves.toBe(false);
+
+    await serverA.claimPrivateRoom(room.roomCode, hostUserId, room.hostSocketId);
+    await expect(serverB.getPrivateRoom(room.roomCode)).resolves.toBeNull();
+    await expect(serverA.findPrivateRoomForHost(hostUserId)).resolves.toBeNull();
+  });
+
+  it('allows only one API instance to atomically claim a private invite', async () => {
+    const hostUserId = `private-race-host-${randomUUID()}`;
+    const room = {
+      roomCode: randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase(),
+      hostUserId,
+      hostSocketId: `socket-${randomUUID()}`,
+      expiresAt: Date.now() + 600_000,
+    };
+    await serverA.createPrivateRoom(room, 600);
+
+    const claims = await Promise.all([
+      serverA.claimPrivateRoom(room.roomCode, hostUserId, room.hostSocketId),
+      serverB.claimPrivateRoom(room.roomCode, hostUserId, room.hostSocketId),
+    ]);
+
+    expect(claims.filter(Boolean)).toHaveLength(1);
+    await expect(serverA.findPrivateRoomForHost(hostUserId)).resolves.toBeNull();
+  });
+
+  it('shares private invite rate limits across API instances', async () => {
+    const userId = `private-rate-user-${randomUUID()}`;
+    const counts = await Promise.all([
+      serverA.incrementPrivateJoinAttempts(userId, 60),
+      serverB.incrementPrivateJoinAttempts(userId, 60),
+    ]);
+    expect(counts.sort((a, b) => a - b)).toEqual([1, 2]);
+  });
+
   it('accepts only one answer when two API instances race', async () => {
     const state = createState(randomUUID());
     await serverA.save(state);
