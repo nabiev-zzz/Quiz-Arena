@@ -29,7 +29,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload) {
-    if (!payload.sub || (payload.tokenVersion !== undefined && (!Number.isSafeInteger(payload.tokenVersion) || payload.tokenVersion < 0))) {
+    if (
+      !payload.sub ||
+      (payload.tokenVersion !== undefined &&
+        (!Number.isSafeInteger(payload.tokenVersion) || payload.tokenVersion < 0))
+    ) {
       throw new UnauthorizedException('Token noto‘g‘ri');
     }
 
