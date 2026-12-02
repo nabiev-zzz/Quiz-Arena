@@ -113,14 +113,13 @@ function HomeSnowPattern() {
 
   return (
     <View pointerEvents="none" style={styles.homeSnowOverlay}>
-      <Animated.View style={[styles.homeSnowflake, { left: '7%', top: -12 }, snowOne]}><NativeText style={styles.homeSnowGlyph}>❄</NativeText></Animated.View>
-      <Animated.View style={[styles.homeSnowflake, { left: '19%', top: 8 }, snowTwo]}><NativeText style={styles.homeSnowGlyph}>✦</NativeText></Animated.View>
-      <Animated.View style={[styles.homeSnowflake, { left: '31%', top: -18 }, snowThree]}><NativeText style={styles.homeSnowGlyph}>❄</NativeText></Animated.View>
-      <Animated.View style={[styles.homeSnowflake, { left: '43%', top: 4 }, snowOne]}><NativeText style={styles.homeSnowGlyph}>✦</NativeText></Animated.View>
-      <Animated.View style={[styles.homeSnowflake, { left: '56%', top: -15 }, snowTwo]}><NativeText style={styles.homeSnowGlyph}>❄</NativeText></Animated.View>
-      <Animated.View style={[styles.homeSnowflake, { left: '68%', top: 9 }, snowThree]}><NativeText style={styles.homeSnowGlyph}>✦</NativeText></Animated.View>
-      <Animated.View style={[styles.homeSnowflake, { left: '79%', top: -17 }, snowOne]}><NativeText style={styles.homeSnowGlyph}>❄</NativeText></Animated.View>
-      <Animated.View style={[styles.homeSnowflake, { left: '91%', top: 3 }, snowTwo]}><NativeText style={styles.homeSnowGlyph}>✦</NativeText></Animated.View>
+      <Animated.View style={[styles.homeSnowDot, { left: '8%', top: 1, width: 5, height: 5 }, snowOne]} />
+      <Animated.View style={[styles.homeSnowDot, { left: '23%', top: 7, width: 4, height: 4 }, snowTwo]} />
+      <Animated.View style={[styles.homeSnowDot, { left: '38%', top: 0, width: 6, height: 6 }, snowThree]} />
+      <Animated.View style={[styles.homeSnowDot, { left: '53%', top: 5, width: 4, height: 4 }, snowOne]} />
+      <Animated.View style={[styles.homeSnowDot, { left: '68%', top: 2, width: 5, height: 5 }, snowTwo]} />
+      <Animated.View style={[styles.homeSnowDot, { left: '83%', top: 8, width: 4, height: 4 }, snowThree]} />
+      <Animated.View style={[styles.homeSnowDot, { left: '94%', top: 0, width: 5, height: 5 }, snowOne]} />
     </View>
   );
 }
@@ -1445,8 +1444,7 @@ const styles = StyleSheet.create({
   homeFeatureRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 3 },
   homeFeaturePressed: { opacity: 0.62, transform: [{ scale: 0.99 }] },
   homeSnowOverlay: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', borderRadius: 16, zIndex: 10, elevation: 10 },
-  homeSnowflake: { position: 'absolute' },
-  homeSnowGlyph: { color: '#DCEBFF', fontSize: 15, fontWeight: '900', textShadowColor: 'rgba(220,235,255,0.65)', textShadowRadius: 5 },
+  homeSnowDot: { position: 'absolute', borderRadius: 99, backgroundColor: '#FFFFFF', shadowColor: '#FFFFFF', shadowOpacity: 0.95, shadowRadius: 4, elevation: 4 },
   homeFeatureIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   homeFeatureTitle: { fontSize: 13, fontWeight: '800' },
   homeFeatureDescription: { fontSize: 11, lineHeight: 15, marginTop: 3 },
