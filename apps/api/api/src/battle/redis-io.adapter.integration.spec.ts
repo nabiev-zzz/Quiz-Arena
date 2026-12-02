@@ -1,4 +1,5 @@
 import { INestApplicationContext } from '@nestjs/common';
+import { jest } from '@jest/globals';
 import { RedisIoAdapter } from './redis-io.adapter';
 
 type TestWebSocket = {
