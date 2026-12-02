@@ -259,12 +259,16 @@ export class BattleStateStore implements OnModuleInit, OnModuleDestroy {
     expectedHostSocketId?: string,
   ): Promise<PrivateBattleRoomSnapshot | null> {
     this.assertReady();
+    // Resolve the owner key first so expiry cleanup also removes the host index.
+    const existing = await this.getPrivateRoom(roomCode);
+    if (!existing) return null;
     const script = `
       local raw = redis.call('GET', KEYS[1])
       if not raw then return false end
       local room = cjson.decode(raw)
-      if ARGV[1] ~= '' and room.hostUserId ~= ARGV[1] then return false end
-      if ARGV[2] ~= '' and room.hostSocketId ~= ARGV[2] then return false end
+      if room.hostUserId ~= ARGV[1] then return false end
+      if ARGV[2] ~= '' and room.hostUserId ~= ARGV[2] then return false end
+      if ARGV[3] ~= '' and room.hostSocketId ~= ARGV[3] then return false end
       redis.call('DEL', KEYS[1])
       if redis.call('GET', KEYS[2]) == room.roomCode then redis.call('DEL', KEYS[2]) end
       return raw
@@ -273,7 +277,8 @@ export class BattleStateStore implements OnModuleInit, OnModuleDestroy {
       script,
       2,
       this.privateRoomKey(roomCode),
-      expectedHostUserId ? this.privateRoomHostKey(expectedHostUserId) : `${this.prefix}:battle:private-room-host:unused`,
+      this.privateRoomHostKey(existing.hostUserId),
+      existing.hostUserId,
       expectedHostUserId || '',
       expectedHostSocketId || '',
     );
