@@ -1216,8 +1216,6 @@ function AppContent() {
             setCompletedLessonDurationSeconds(elapsed);
             setLearningLessonMode(false);
           }}
-          bottomDockSpace={96}
-          dockStretch={dockStretch}
         />
       ) : selectedTopic && selectedSubject ? (
         <QuizScreen
@@ -1267,7 +1265,7 @@ function AppContent() {
         )}
       </Animated.ScrollView>
       )}
-      {!battleMatchActive && !showNotificationCenter && !(tab === 'profile' && selectedPublicUsername !== null) && (
+      {!battleMatchActive && !showNotificationCenter && !(tab === 'profile' && selectedPublicUsername !== null) && !(selectedTopic && selectedSubject && learningLessonMode) && (
         <LiquidDock
           items={navigation}
           activeKey={tab === 'tutor' ? 'home' : tab}
