@@ -130,6 +130,46 @@ describe('BattleGateway private Friends Battle rooms', () => {
     expect(battleStateStore.claimPrivateRoom).toHaveBeenCalledWith(created.roomCode, 'host-cross-node', 'socket-host-cross-node');
   });
 
+  it('persists a disconnect for a battle created on another API replica', async () => {
+    const snapshot = {
+      version: 1 as const,
+      matchId: 'cross-node-disconnect',
+      room: 'battle:ROOM123',
+      roomCode: 'ROOM123',
+      mode: 'casual',
+      playerIds: ['remote-player', 'other-player'],
+      usernames: { 'remote-player': 'remote-player', 'other-player': 'other-player' },
+      socketIds: { 'remote-player': 'socket-remote-player', 'other-player': 'socket-other-player' },
+      questions: [],
+      scores: { 'remote-player': 0, 'other-player': 0 },
+      questionIndex: 0,
+      answers: {},
+      results: [],
+      deadline: Date.now() + 20_000,
+      resolving: false,
+      questionResolved: false,
+      finishing: false,
+      finishAttempts: 0,
+      readyPlayers: [],
+      disconnectedAt: {},
+      updatedAt: Date.now(),
+    };
+    battleStateStore.isReady.mockReturnValue(true);
+    battleStateStore.listActive.mockResolvedValue([snapshot]);
+    battleStateStore.get.mockResolvedValue(snapshot);
+
+    const disconnectedSocket = makeSocket('remote-player', 'socket-remote-player');
+    await gateway.handleDisconnect(disconnectedSocket as never);
+
+    expect(battleStateStore.listActive).toHaveBeenCalled();
+    expect(battleStateStore.get).toHaveBeenCalledWith('cross-node-disconnect');
+    expect(battleStateStore.save).toHaveBeenCalledWith(expect.objectContaining({
+      matchId: 'cross-node-disconnect',
+      socketIds: { 'other-player': 'socket-other-player' },
+      disconnectedAt: expect.objectContaining({ 'remote-player': expect.any(Number) }),
+    }));
+  });
+
   it('rejects malformed invite codes without touching the database', async () => {
     const guest = makeSocket('guest-1', 'socket-guest');
     await gateway.joinPrivateRoom(guest as never, { roomCode: 'BAD-CODE' });
