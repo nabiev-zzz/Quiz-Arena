@@ -476,7 +476,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     learningDashboardActionTitle: { color: colors.text, fontSize: 10, fontWeight: '900' },
     learningDashboardActionHint: { color: colors.textMuted, fontSize: 8, lineHeight: 12, marginTop: 3 },
 
-    sectionTabs: { flexDirection: 'row', gap: 4, padding: 5, marginHorizontal: -20, marginBottom: 14, borderRadius: 0, backgroundColor: colors.surface, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
+    sectionTabs: { flexDirection: 'row', gap: 5, padding: 5, marginHorizontal: 8, marginBottom: 17, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     sectionTab: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 3, borderRadius: 12 },
     sectionTabActive: { backgroundColor: colors.primary, shadowColor: colors.primary, shadowOpacity: 0.16, shadowRadius: 8, elevation: 2 },
     sectionTabText: { color: colors.textMuted, fontSize: 9, fontWeight: '800', flexShrink: 1 },
@@ -503,7 +503,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     title: { color: colors.text, fontSize: 27, lineHeight: 34, fontWeight: '900', letterSpacing: -0.7 },
     subtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 20, marginTop: 7 },
     searchBox: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(164,174,224,0.28)', backgroundColor: colors.surface, marginBottom: 17 },
-    searchBoxBleed: { marginHorizontal: 0, borderRadius: 19, borderLeftWidth: 1, borderRightWidth: 1, paddingHorizontal: 16 },
+    searchBoxBleed: { marginHorizontal: 12, minHeight: 48, borderRadius: 28, borderWidth: 1, paddingHorizontal: 17 },
     searchInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: 13, paddingVertical: 10 },
     sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 11 },
     sectionTitle: { color: colors.textMuted, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
