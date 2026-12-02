@@ -51,6 +51,9 @@ export class User {
   status: 'active' | 'blocked';
 
   @Column({ type: 'integer', default: 0 })
+  tokenVersion = 0;
+
+  @Column({ type: 'integer', default: 0 })
   xp: number;
   @Column({ type: 'integer', default: 0 })
   rankPoints: number;

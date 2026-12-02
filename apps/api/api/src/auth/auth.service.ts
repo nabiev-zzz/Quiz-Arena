@@ -169,7 +169,7 @@ export class AuthService {
   }
 
   private async createToken(user: User) {
-    return this.jwtService.signAsync({ sub: user.id, username: user.username });
+    return this.jwtService.signAsync({ sub: user.id, username: user.username, tokenVersion: user.tokenVersion ?? 0 });
   }
 
   async register(dto: RegisterDto) {
@@ -260,8 +260,12 @@ export class AuthService {
     if (!user || !user.phoneVerifiedAt || user.status !== 'active') {
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
-    user.passwordHash = await bcrypt.hash(dto.newPassword, 12);
-    await this.userRepository.save(user);
+    const passwordHash = await bcrypt.hash(dto.newPassword, 12);
+    await this.userRepository.createQueryBuilder()
+      .update(User)
+      .set({ passwordHash, tokenVersion: () => '"tokenVersion" + 1' })
+      .where('id = :id', { id: user.id })
+      .execute();
     return { message: 'Parol muvaffaqiyatli yangilandi. Endi yangi parol bilan kiring.' };
   }
 
