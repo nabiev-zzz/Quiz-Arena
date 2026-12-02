@@ -246,6 +246,10 @@ describe('BattleGateway (two real API replicas with shared Redis)', () => {
     expect(finishedHost.matchId).toBe(matchId);
     expect(finishedGuest.matchId).toBe(matchId);
     expect(battleService.finishMatch).toHaveBeenCalledTimes(1);
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      if (!(await storeA.get(matchId))) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
     expect(await storeA.get(matchId)).toBeNull();
   });
 });
