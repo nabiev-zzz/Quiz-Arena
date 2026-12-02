@@ -156,6 +156,44 @@ describe('BattleStateStore (shared Redis)', () => {
     await serverA.remove(state.matchId);
   });
 
+  it('allows only one API instance to resolve the same question', async () => {
+    const state = createState(randomUUID());
+    await serverA.save(state);
+
+    const claims = await Promise.all([
+      serverA.claimQuestionResolution(state.matchId, 0),
+      serverB.claimQuestionResolution(state.matchId, 0),
+    ]);
+
+    expect(claims.filter(Boolean)).toHaveLength(1);
+    await expect(serverB.get(state.matchId)).resolves.toMatchObject({
+      questionIndex: 0,
+      resolving: true,
+    });
+    await serverA.remove(state.matchId);
+  });
+
+  it('allows only one API instance to advance after every player is ready', async () => {
+    const state = createState(randomUUID());
+    state.questionResolved = true;
+    state.readyPlayers = [...state.playerIds];
+    await serverA.save(state);
+
+    const advances = await Promise.all([
+      serverA.claimAdvance(state.matchId),
+      serverB.claimAdvance(state.matchId),
+    ]);
+
+    expect(advances.filter(Boolean)).toHaveLength(1);
+    await expect(serverA.get(state.matchId)).resolves.toMatchObject({
+      questionIndex: 1,
+      questionResolved: false,
+      readyPlayers: [],
+      answers: {},
+    });
+    await serverA.remove(state.matchId);
+  });
+
   it('allows only one API instance to claim match completion', async () => {
     const state = createState(randomUUID());
     await serverA.save(state);
