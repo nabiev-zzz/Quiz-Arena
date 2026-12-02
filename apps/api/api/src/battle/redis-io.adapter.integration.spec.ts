@@ -88,8 +88,6 @@ describe('RedisIoAdapter (two real Socket.IO API instances)', () => {
   let hostClient: TestSocketClient;
   let guestClient: TestSocketClient;
 
-  const redisHost = process.env.VALKEY_HOST || '127.0.0.1';
-  const redisPort = Number(process.env.VALKEY_PORT || 6379);
 
   beforeAll(async () => {
     adapterA = new RedisIoAdapter({} as INestApplicationContext);
