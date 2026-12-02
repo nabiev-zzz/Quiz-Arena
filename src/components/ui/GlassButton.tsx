@@ -49,8 +49,8 @@ export default function GlassButton({
           minHeight: tokens.component.buttonHeight,
           borderRadius: tokens.radius.md,
           opacity: inactive ? tokens.opacity.disabled : 1,
-          transform: [{ scale: pressed && !inactive ? 0.985 : 1 }],
-          borderWidth: variant === 'outline' ? 1 : 0,
+          transform: [{ translateY: pressed && !inactive ? 3 : 0 }],
+          borderWidth: 1,\n          borderBottomWidth: pressed && !inactive ? 1 : 4,\n          borderBottomColor: variant === 'primary' ? tokens.colors.primaryDark : tokens.colors.borderStrong,
           backgroundColor: isLiquidGlass
             ? glassButtonBackground
             : variant === 'secondary' ? tokens.colors.surfaceElevated : 'transparent',
