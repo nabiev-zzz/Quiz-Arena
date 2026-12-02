@@ -635,7 +635,7 @@ function AppContent() {
             <View style={styles.homeSectionHeader}>
               <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>BARCHA IMKONIYATLAR</LocalizedText>
             </View>
-            <View style={[styles.homeFeaturesPanel, { backgroundColor: tokens.colors.surface, borderColor }]}>
+            <View style={styles.homeFeaturesPanel}>
               {features.map((item) => (
                 <Pressable
                   key={item.key}
@@ -1339,7 +1339,7 @@ const styles = StyleSheet.create({
   homeSectionTitle: { fontSize: 10, fontWeight: '900', letterSpacing: 1.35 },
   homeXpChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(245,196,81,0.12)', borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5 },
   homeXpText: { color: '#F5C451', fontSize: 10, fontWeight: '900' },
-  homeFeaturesPanel: { width: '100%', borderRadius: 18, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 5, marginBottom: 4 },
+  homeFeaturesPanel: { width: '100%', alignSelf: 'stretch', borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0, marginBottom: 4 },
   homeFeatureRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 3 },
   homeFeaturePressed: { opacity: 0.62, transform: [{ scale: 0.99 }] },
   homeFeatureIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
