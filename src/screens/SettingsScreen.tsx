@@ -3,21 +3,21 @@ import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
 
 import Animated, { useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import {
-  ActivityIndicator,
   Alert,
+  ActivityIndicator,
   Linking,
   Modal,
+  TextInput,
   Pressable,
   StyleSheet,
   Switch,
-  TextInput,
   Text as NativeText,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
-import { deleteAccountPermanently, requestAccountDeletionCode } from '../services/authService';
 import { useTheme } from '../theme/ThemeContext';
+import { getAuthSessions, revokeAuthSession, revokeAllAuthSessions, requestAccountDeletionCode, deleteAccountPermanently, type AuthSession } from '../services/authService';
 
 import {
   useAppSettings,
@@ -86,11 +86,6 @@ export default function SettingsScreen({
   dockStretch,
 }: SettingsScreenProps) {
   const { user, logout } = useAuth();
-  const [deletionModalVisible, setDeletionModalVisible] = useState(false);
-  const [deletionCode, setDeletionCode] = useState('');
-  const [deletionDestination, setDeletionDestination] = useState('');
-  const [deletionError, setDeletionError] = useState('');
-  const [deletionBusy, setDeletionBusy] = useState(false);
   const { tokens, isLiquidGlass } = useTheme();
 
   const {
@@ -111,6 +106,66 @@ export default function SettingsScreen({
   } = useAppSettings();
 
   const isDark = theme === 'dark';
+  const [sessions, setSessions] = useState<AuthSession[]>([]);
+  const [sessionsVisible, setSessionsVisible] = useState(false);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionActionId, setSessionActionId] = useState<string | null>(null);
+  const [deletionModalVisible, setDeletionModalVisible] = useState(false);
+  const [deletionCode, setDeletionCode] = useState('');
+  const [deletionDestination, setDeletionDestination] = useState('');
+  const [deletionError, setDeletionError] = useState('');
+  const [deletionBusy, setDeletionBusy] = useState(false);
+
+  const loadSessions = async () => {
+    setSessionsVisible(true);
+    setSessionsLoading(true);
+    try {
+      setSessions(await getAuthSessions());
+    } catch (error) {
+      showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Faol qurilmalarni yuklab bo‘lmadi.');
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  const confirmRevokeSession = (session: AuthSession) => {
+    Alert.alert('Qurilmani chiqarish', 'Ushbu qurilmadagi sessiya bekor qilinadi. Davom etasizmi?', [
+      { text: 'Bekor qilish', style: 'cancel' },
+      { text: 'Bekor qilish', style: 'destructive', onPress: () => {
+        void (async () => {
+          setSessionActionId(session.id);
+          try {
+            await revokeAuthSession(session.id);
+            setSessions((current) => current.filter((item) => item.id !== session.id));
+          } catch (error) {
+            showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Sessiyani bekor qilib bo‘lmadi.');
+          } finally {
+            setSessionActionId(null);
+          }
+        })();
+      } },
+    ]);
+  };
+
+  const confirmRevokeAllSessions = () => {
+    Alert.alert('Barcha qurilmalardan chiqish', 'Barcha faol sessiyalar bekor qilinadi. Bu qurilmada ham qayta kirishingiz kerak bo‘ladi. Davom etasizmi?', [
+      { text: 'Ortga', style: 'cancel' },
+      { text: 'Barchasini bekor qilish', style: 'destructive', onPress: () => {
+        void (async () => {
+          setSessionActionId('all');
+          try {
+            await revokeAllAuthSessions();
+            setSessions([]);
+            showLocalizedAlert('Tayyor', 'Barcha sessiyalar bekor qilindi. Hisobingizdan chiqish uchun ilovani qayta oching.');
+          } catch (error) {
+            showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Sessiyalarni bekor qilib bo‘lmadi.');
+          } finally {
+            setSessionActionId(null);
+          }
+        })();
+      } },
+    ]);
+  };
   const lastDockScrollY = useSharedValue(0);
   const dockScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -176,9 +231,9 @@ export default function SettingsScreen({
 
   const openLegalPage = async (path: string) => {
     try {
-      await Linking.openURL(`https://zukkolab.up.railway.app/${path}`);
+      await Linking.openURL(`https://quiz-arena-website-production.up.railway.app/${path}`);
     } catch {
-      showLocalizedAlert('Xatolik', 'Sahifani ochib bo‘lmadi. nabijonovfaxriyor007@gmail.com manziliga murojaat qiling.');
+      showLocalizedAlert('Xatolik', 'Sahifani ochib bo‘lmadi. zelqencoresupport@gmail.com manziliga murojaat qiling.');
     }
   };
 
@@ -188,8 +243,8 @@ export default function SettingsScreen({
 
   const requestAccountDeletion = () => {
     Alert.alert(
-      'Akkauntni butunlay o‘chirish',
-      'Bu amal qaytarilmaydi. Profil, postlar, izohlar, shaxsiy xabarlar, AI suhbatlar, o‘quv natijalari va akkauntga tegishli media fayllar o‘chiriladi. ZC balansi, virtual buyumlar va obuna yozuvlaridan akkaunt o‘chirilgach foydalana olmaysiz; ularning minimal moliyaviy/audit qismi psevdonimlashtirilgan holda saqlanishi mumkin. Avtomatik yangilanadigan Google Play obunasi bo‘lsa, avval uni Play Store’da bekor qiling — akkauntni o‘chirish tashqi obunani bekor qilmaydi.',
+      'Akkauntni o‘chirish',
+      'Bu amal qaytarilmaydi. Akkaunt, profil, shaxsiy xabarlar, AI suhbatlar, o‘quv natijalari va unga tegishli media fayllar o‘chiriladi. Qonuniy moliyaviy audit yozuvlari psevdonimlashtirilgan holda saqlanishi mumkin. Avtomatik yangilanadigan tashqi obunani avval tegishli do‘konda bekor qiling.',
       [
         { text: 'Bekor qilish', style: 'cancel' },
         {
@@ -217,62 +272,26 @@ export default function SettingsScreen({
   };
 
   const confirmAccountDeletion = async () => {
-    if (!/^\d{6}$/.test(deletionCode)) {
+    if (!/^\\d{6}$/.test(deletionCode)) {
       setDeletionError('6 xonali tasdiqlash kodini kiriting.');
       return;
     }
     setDeletionBusy(true);
     setDeletionError('');
-    let deletionCompleted = false;
     try {
       const result = await deleteAccountPermanently(deletionCode);
-      deletionCompleted = true;
       setDeletionModalVisible(false);
-      try {
-        await logout();
-      } catch {
-        // Server-side deletion is final; local cleanup must not report it as failed.
-      }
+      await logout();
       showLocalizedAlert('Akkaunt o‘chirildi', result.message);
     } catch (error) {
       setDeletionError(error instanceof Error ? error.message : 'Akkauntni o‘chirib bo‘lmadi. Qayta urinib ko‘ring.');
     } finally {
-      if (!deletionCompleted) setDeletionBusy(false);
+      setDeletionBusy(false);
     }
   };
 
+
   return (
-    <>
-    <Modal visible={deletionModalVisible} transparent animationType="fade" onRequestClose={() => setDeletionModalVisible(false)}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'center', padding: 22 }}>
-        <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 24, padding: 22, gap: 13 }}>
-          <LocalizedText style={{ color: colors.text, fontSize: 20, fontWeight: '900' }}>Akkauntni tasdiqlash</LocalizedText>
-          <LocalizedText style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>
-            6 xonali kod {deletionDestination} manziliga yuborildi. Kodni kiriting.
-          </LocalizedText>
-          <TextInput
-            value={deletionCode}
-            onChangeText={(value) => { setDeletionCode(value.replace(/\D/g, '').slice(0, 6)); setDeletionError(''); }}
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            maxLength={6}
-            placeholder="000000"
-            placeholderTextColor={colors.muted}
-            editable={!deletionBusy}
-            style={{ minHeight: 54, borderWidth: 1, borderColor: colors.border, borderRadius: 14, color: colors.text, backgroundColor: colors.background, textAlign: 'center', fontSize: 24, fontWeight: '800', letterSpacing: 8 }}
-          />
-          {!!deletionError && <LocalizedText style={{ color: '#EF4444', fontSize: 12 }}>{deletionError}</LocalizedText>}
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-            <Pressable onPress={() => setDeletionModalVisible(false)} disabled={deletionBusy} style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
-              <LocalizedText style={{ color: colors.text, fontWeight: '800' }}>Bekor qilish</LocalizedText>
-            </Pressable>
-            <Pressable onPress={() => void confirmAccountDeletion()} disabled={deletionBusy || deletionCode.length !== 6} style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: deletionBusy || deletionCode.length !== 6 ? colors.muted : '#DC2626' }}>
-              {deletionBusy ? <ActivityIndicator color="#FFFFFF" /> : <LocalizedText style={{ color: '#FFFFFF', fontWeight: '900' }}>Butunlay o‘chirish</LocalizedText>}
-            </Pressable>
-          </View>
-        </View>
-      </View>
-    </Modal>
     <Animated.ScrollView
       onScroll={dockScrollHandler}
       scrollEventThrottle={16}
@@ -458,170 +477,246 @@ export default function SettingsScreen({
       <LocalizedText style={[styles.sectionTitle, { color: colors.muted }]}>
         BILDIRISHNOMALAR
       </LocalizedText>
-
-      <SettingRow
-        colors={colors}
-        icon="notifications-outline"
-        title="Bildirishnomalar"
-        description="Ilova xabarlari"
-        right={
-          <Switch
-            value={notifications}
-            onValueChange={(value) =>
-              void handleChange(() => setNotifications(value))
-            }
-            trackColor={{ false: '#AAB2C5', true: colors.accent }}
-            thumbColor="#FFFFFF"
-          />
-        }
-      />
-
-      <SettingRow
-        colors={colors}
-        icon="volume-high-outline"
-        title="Ovoz"
-        description="Tovush effektlari"
-        right={
-          <Switch
-            value={sound}
-            onValueChange={(value) =>
-              void handleChange(() => setSound(value))
-            }
-            trackColor={{ false: '#AAB2C5', true: colors.accent }}
-            thumbColor="#FFFFFF"
-          />
-        }
-      />
-
-      <SettingRow
-        colors={colors}
-        icon="phone-portrait-outline"
-        title="Tebranish"
-        description="Javob berishdagi tebranish"
-        right={
-          <Switch
-            value={vibration}
-            onValueChange={(value) =>
-              void handleChange(() => setVibration(value))
-            }
-            trackColor={{ false: '#AAB2C5', true: colors.accent }}
-            thumbColor="#FFFFFF"
-          />
-        }
-      />
+      <View style={[styles.groupCard, styles.compactGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <SettingRow
+          colors={colors}
+          icon="notifications-outline"
+          title="Bildirishnomalar"
+          description="Ilova xabarlari"
+          right={
+            <Switch
+              value={notifications}
+              onValueChange={(value) =>
+                void handleChange(() => setNotifications(value))
+              }
+              trackColor={{ false: '#AAB2C5', true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
+  
+        <SettingRow
+          colors={colors}
+          icon="volume-high-outline"
+          title="Ovoz"
+          description="Tovush effektlari"
+          right={
+            <Switch
+              value={sound}
+              onValueChange={(value) =>
+                void handleChange(() => setSound(value))
+              }
+              trackColor={{ false: '#AAB2C5', true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
+  
+        <SettingRow
+          colors={colors}
+          icon="phone-portrait-outline"
+          title="Tebranish"
+          description="Javob berishdagi tebranish"
+          right={
+            <Switch
+              value={vibration}
+              onValueChange={(value) =>
+                void handleChange(() => setVibration(value))
+              }
+              trackColor={{ false: '#AAB2C5', true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
+      </View>
 
       <LocalizedText style={[styles.sectionTitle, { color: colors.muted }]}>
         HISOB VA XAVFSIZLIK
       </LocalizedText>
-
-      <SettingRow
-        colors={colors}
-        icon="mail-outline"
-        title="Tiklash email manzili"
-        description={user?.email ? (user.emailVerified ? 'Tasdiqlangan: ' + user.email : 'Tasdiqlanmagan: ' + user.email) : 'Email manzili ulanmagan'}
-        right={
-          <Ionicons
-            name={user?.emailVerified ? 'checkmark-circle' : 'alert-circle-outline'}
-            size={20}
-            color={user?.emailVerified ? '#22C55E' : colors.muted}
-          />
-        }
-      />
-      <SettingRow
-        colors={colors}
-        icon="lock-closed-outline"
-        title="Parolni o‘zgartirish"
-        description="Hisobingiz parolini yangilang"
-        right={
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={colors.muted}
-          />
-        }
-        onPress={showPasswordInfo}
-      />
-
-      <SettingRow
-        colors={colors}
-        icon="shield-checkmark-outline"
-        title="Maxfiylik va xavfsizlik"
-        description="Hisob va shaxsiy ma’lumotlar"
-        right={
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={colors.muted}
-          />
-        }
-        onPress={showPrivacy}
-      />
-
-      <SettingRow
-        colors={colors}
-        icon="document-text-outline"
-        title="Maxfiylik siyosati"
-        description="Ma’lumotlardan foydalanish qoidalari"
-        right={
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={colors.muted}
-          />
-        }
-        onPress={() => void openLegalPage('privacy.html')}
-      />
-
-      <SettingRow
-        colors={colors}
-        icon="trash-outline"
-        title="Akkauntni o‘chirish"
-        description="Akkaunt va shaxsiy ma’lumotlarni o‘chirish so‘rovi"
-        right={<Ionicons name="chevron-forward" size={20} color={colors.muted} />}
-        onPress={requestAccountDeletion}
-      />
+      <View style={[styles.groupCard, styles.compactGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <SettingRow
+          colors={colors}
+          icon="mail-outline"
+          title="Tiklash email manzili"
+          description={user?.email ? (user.emailVerified ? 'Tasdiqlangan: ' + user.email : 'Tasdiqlanmagan: ' + user.email) : 'Email manzili ulanmagan'}
+          right={
+            <Ionicons
+              name={user?.emailVerified ? 'checkmark-circle' : 'alert-circle-outline'}
+              size={20}
+              color={user?.emailVerified ? '#22C55E' : colors.muted}
+            />
+          }
+        />
+        <SettingRow
+          colors={colors}
+          icon="phone-portrait-outline"
+          title="Faol qurilmalar"
+          description="Hisobingizga kirgan qurilmalarni ko‘ring va boshqaring"
+          right={<Ionicons name={sessionsVisible ? 'chevron-up' : 'chevron-forward'} size={20} color={colors.muted} />}
+          onPress={() => { if (sessionsVisible) setSessionsVisible(false); else void loadSessions(); }}
+        />
+        {sessionsVisible ? (
+          <View style={[styles.sessionsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            {sessionsLoading ? (
+              <ActivityIndicator color={colors.accent} />
+            ) : sessions.length === 0 ? (
+              <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Faol sessiyalar topilmadi.</LocalizedText>
+            ) : (
+              sessions.map((session) => (
+                <View key={session.id} style={[styles.sessionRow, { borderBottomColor: colors.border }]}>
+                  <View style={[styles.rowIcon, { backgroundColor: 'rgba(80,160,220,0.12)' }]}>
+                    <Ionicons name="phone-portrait-outline" size={20} color={colors.accent} />
+                  </View>
+                  <View style={styles.rowContent}>
+                    <LocalizedText style={[styles.rowTitle, { color: colors.text }]}>Qurilma sessiyasi</LocalizedText>
+                    <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Boshlangan: {new Date(session.createdAt).toLocaleString()}</LocalizedText>
+                    <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>Amal qilish muddati: {new Date(session.expiresAt).toLocaleDateString()}</LocalizedText>
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Sessiyani bekor qilish" disabled={sessionActionId !== null} onPress={() => confirmRevokeSession(session)} style={styles.sessionRevoke}>
+                    {sessionActionId === session.id ? <ActivityIndicator size="small" color="#EF4444" /> : <Ionicons name="log-out-outline" size={20} color="#EF4444" />}
+                  </Pressable>
+                </View>
+              ))
+            )}
+            {sessions.length > 0 ? (
+              <Pressable disabled={sessionActionId !== null} onPress={confirmRevokeAllSessions} style={[styles.revokeAllButton, { borderColor: '#EF4444' }]}>
+                {sessionActionId === 'all' ? <ActivityIndicator color="#EF4444" /> : <LocalizedText style={styles.revokeAllText}>Barcha qurilmalardan chiqish</LocalizedText>}
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => void loadSessions()} style={styles.refreshSessionsButton}>
+              <Ionicons name="refresh" size={16} color={colors.accent} />
+              <LocalizedText style={[styles.refreshSessionsText, { color: colors.accent }]}>Yangilash</LocalizedText>
+            </Pressable>
+          </View>
+        ) : null}
+  
+        <SettingRow
+          colors={colors}
+          icon="lock-closed-outline"
+          title="Parolni o‘zgartirish"
+          description="Hisobingiz parolini yangilang"
+          right={
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.muted}
+            />
+          }
+          onPress={showPasswordInfo}
+        />
+  
+        <SettingRow
+          colors={colors}
+          icon="shield-checkmark-outline"
+          title="Maxfiylik va xavfsizlik"
+          description="Hisob va shaxsiy ma’lumotlar"
+          right={
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.muted}
+            />
+          }
+          onPress={showPrivacy}
+        />
+  
+        <SettingRow
+          colors={colors}
+          icon="document-text-outline"
+          title="Maxfiylik siyosati"
+          description="Ma’lumotlardan foydalanish qoidalari"
+          right={
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.muted}
+            />
+          }
+          onPress={() => void openLegalPage('privacy.html')}
+        />
+  
+        <SettingRow
+          colors={colors}
+          icon="trash-outline"
+          title="Akkauntni o‘chirish"
+          description="Akkaunt va shaxsiy ma’lumotlarni o‘chirish so‘rovi"
+          right={<Ionicons name="chevron-forward" size={20} color={colors.muted} />}
+          onPress={requestAccountDeletion}
+        />
+      </View>
 
       <LocalizedText style={[styles.sectionTitle, { color: colors.muted }]}>
         YORDAM
       </LocalizedText>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Savol berish va yordam"
-        testID="settings-help-button"
-        hitSlop={8}
-        style={({ pressed }) => [
-          styles.row,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-            opacity: pressed ? 0.72 : 1,
-            transform: [{ scale: pressed ? 0.99 : 1 }],
-            zIndex: 5,
-            elevation: 5,
-          },
-        ]}
-        onPress={onHelp}
-      >
-        <View style={styles.rowIcon}>
-          <Ionicons name="help-circle-outline" size={21} color={colors.accent} />
-        </View>
-        <View style={styles.rowContent}>
-          <LocalizedText style={[styles.rowTitle, { color: colors.text }]}>
-            Savol berish va yordam
-          </LocalizedText>
-          <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>
-            Yordam xizmatiga murojaat
-          </LocalizedText>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-      </Pressable>
+      <View style={[styles.groupCard, styles.compactGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Savol berish va yordam"
+          testID="settings-help-button"
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.row,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              opacity: pressed ? 0.72 : 1,
+              transform: [{ scale: pressed ? 0.99 : 1 }],
+              zIndex: 5,
+              elevation: 5,
+            },
+          ]}
+          onPress={onHelp}
+        >
+          <View style={styles.rowIcon}>
+            <Ionicons name="help-circle-outline" size={21} color={colors.accent} />
+          </View>
+          <View style={styles.rowContent}>
+            <LocalizedText style={[styles.rowTitle, { color: colors.text }]}>
+              Savol berish va yordam
+            </LocalizedText>
+            <LocalizedText style={[styles.rowDescription, { color: colors.muted }]}>
+              Yordam xizmatiga murojaat
+            </LocalizedText>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+        </Pressable>
+      </View>
 
       <LocalizedText style={[styles.version, { color: colors.muted }]}>
         ZukkoLab • Sozlamalar
       </LocalizedText>
+      <Modal visible={deletionModalVisible} transparent animationType="fade" onRequestClose={() => setDeletionModalVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'center', padding: 22 }}>
+          <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 24, padding: 22, gap: 13 }}>
+            <LocalizedText style={{ color: colors.text, fontSize: 20, fontWeight: '900' }}>Akkauntni tasdiqlash</LocalizedText>
+            <LocalizedText style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>
+              6 xonali kod {deletionDestination} manziliga yuborildi. Kodni kiriting.
+            </LocalizedText>
+            <TextInput
+              value={deletionCode}
+              onChangeText={(value) => { setDeletionCode(value.replace(/\\D/g, '').slice(0, 6)); setDeletionError(''); }}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              maxLength={6}
+              placeholder="000000"
+              placeholderTextColor={colors.muted}
+              editable={!deletionBusy}
+              style={{ minHeight: 54, borderWidth: 1, borderColor: colors.border, borderRadius: 14, color: colors.text, backgroundColor: colors.background, textAlign: 'center', fontSize: 24, fontWeight: '800', letterSpacing: 8 }}
+            />
+            {!!deletionError && <LocalizedText style={{ color: '#EF4444', fontSize: 12 }}>{deletionError}</LocalizedText>}
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+              <Pressable onPress={() => setDeletionModalVisible(false)} disabled={deletionBusy} style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
+                <LocalizedText style={{ color: colors.text, fontWeight: '800' }}>Bekor qilish</LocalizedText>
+              </Pressable>
+              <Pressable onPress={() => void confirmAccountDeletion()} disabled={deletionBusy || deletionCode.length !== 6} style={{ flex: 1, minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: deletionBusy || deletionCode.length !== 6 ? colors.muted : '#DC2626' }}>
+                {deletionBusy ? <ActivityIndicator color="#FFFFFF" /> : <LocalizedText style={{ color: '#FFFFFF', fontWeight: '900' }}>Butunlay o‘chirish</LocalizedText>}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Animated.ScrollView>
-    </>
   );
 }
 
@@ -650,17 +745,22 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   sectionTitle: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 1.2,
-    marginTop: 21,
-    marginBottom: 11,
+    letterSpacing: 0.9,
+    marginTop: 15,
+    marginBottom: 7,
   },
   groupCard: {
-    borderRadius: 25,
+    borderRadius: 20,
     borderWidth: 1,
-    padding: 16,
+    padding: 12,
     marginBottom: 5,
+  },
+  compactGroup: {
+    padding: 7,
+    borderWidth: 0,
+    gap: 3,
   },
   optionHeader: {
     flexDirection: 'row',
@@ -710,20 +810,20 @@ const styles = StyleSheet.create({
   },
   selectedVisualStyle: { backgroundColor: 'rgba(80,160,220,0.10)', borderRadius: 14 },
   row: {
-    minHeight: 72,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 22,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    marginBottom: 9,
-    gap: 12,
+    borderRadius: 14,
+    borderWidth: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 0,
+    gap: 9,
   },
   rowIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 34,
+    height: 34,
+    borderRadius: 11,
     backgroundColor: 'rgba(80,160,220,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -732,14 +832,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   rowTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
   },
   rowDescription: {
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 4,
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: 2,
   },
+  sessionsCard: { borderRadius: 14, borderWidth: 0, padding: 7, marginTop: 2, marginBottom: 4, gap: 8 },
+  sessionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, borderBottomWidth: 0 },
+  sessionRevoke: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(239,68,68,0.08)' },
+  revokeAllButton: { minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  revokeAllText: { color: '#EF4444', fontSize: 13, fontWeight: '800' },
+  refreshSessionsButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 8 },
+  refreshSessionsText: { fontSize: 12, fontWeight: '700' },
   securityInput: {
     minHeight: 48,
     borderRadius: 12,
