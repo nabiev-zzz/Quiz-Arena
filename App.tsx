@@ -908,6 +908,9 @@ function AppContent() {
           >
             <Ionicons name="close" size={23} color={textColor} />
           </Pressable>
+          <LocalizedText style={{ color: mutedColor, fontSize: 13, fontWeight: '700', textAlign: 'center', paddingHorizontal: 24, paddingTop: 8 }}>
+            Avval tizimga kiring — shundan so‘ng tanlagan imkoniyatingiz ochiladi.
+          </LocalizedText>
           {authScreen === 'login' ? (
             <LoginScreen
               onLogin={login}
