@@ -247,8 +247,7 @@ export class SubscriptionPaymentsService {
   }
 
   async verifyGooglePlayPurchase(userId: string, purchaseToken: string) {
-    const account = await this.users.findOne({ where: { id: userId, status: 'active' }, select: { id: true } });
-    if (!account) throw new UnauthorizedException('ZukkoLab akkaunti faol emas');
+    // JwtAuthGuard/JwtStrategy already rejects missing or inactive users before this method runs.
     if (!purchaseToken || purchaseToken.length > 2048) throw new BadRequestException('Purchase token noto‘g‘ri');
     const packageName = process.env.GOOGLE_PLAY_PACKAGE_NAME || 'uz.zukkolab.app';
     const serviceAccountRaw = process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON;
