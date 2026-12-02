@@ -21,6 +21,7 @@ import { PhoneRegisterDto, PasswordResetDto } from './dto/phone-otp.dto';
 import { AuthOtpService } from './auth-otp.service';
 import { AuthOAuthCode } from './entities/auth-oauth-code.entity';
 import { TelegramBotAuthSession } from './entities/telegram-bot-auth-session.entity';
+import { AuthTokenService } from './auth-token.service';
 import { NotificationsService } from '../users/notifications.service';
 
 export interface UpdateProfileInput {
@@ -40,6 +41,7 @@ export class AuthService {
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
     private readonly jwtService: JwtService,
+    private readonly authTokens: AuthTokenService,
     private readonly otpService: AuthOtpService,
     private readonly config: ConfigService,
     @InjectRepository(AuthOAuthCode)
@@ -168,8 +170,27 @@ export class AuthService {
     }
   }
 
-  private async createToken(user: User) {
-    return this.jwtService.signAsync({ sub: user.id, username: user.username });
+  async refreshTokens(refreshToken: string) {
+    return this.authTokens.rotate(refreshToken);
+  }
+
+  async logout(refreshToken?: string) {
+    await this.authTokens.revoke(refreshToken);
+    return { message: 'Qurilma sessiyasi yakunlandi' };
+  }
+
+  async listSessions(userId: string) {
+    return this.authTokens.listSessions(userId);
+  }
+
+  async revokeSession(userId: string, sessionId: string) {
+    await this.authTokens.revokeSession(userId, sessionId);
+    return { message: 'Qurilma sessiyasi bekor qilindi' };
+  }
+
+  async logoutAll(userId: string) {
+    await this.authTokens.revokeAll(userId);
+    return { message: 'Barcha qurilmalardagi sessiyalar yakunlandi' };
   }
 
   async register(dto: RegisterDto) {
@@ -202,7 +223,7 @@ export class AuthService {
 
     try {
       const savedUser = await this.userRepository.save(user);
-      return { accessToken: await this.createToken(savedUser), user: this.getSafeUser(savedUser) };
+      return { ...(await this.authTokens.issue(savedUser)), user: this.getSafeUser(savedUser) };
     } catch (error) {
       if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
         throw new ConflictException('Username yoki email allaqachon band');
@@ -238,7 +259,7 @@ export class AuthService {
       passwordHash: await bcrypt.hash(dto.password, 12), role: 'user', status: 'active',
     });
     const savedUser = await this.userRepository.save(user);
-    return { accessToken: await this.createToken(savedUser), user: this.getSafeUser(savedUser) };
+    return { ...(await this.authTokens.issue(savedUser)), user: this.getSafeUser(savedUser) };
   }
 
   async requestPasswordReset(phoneNumber: string) {
@@ -260,8 +281,12 @@ export class AuthService {
     if (!user || !user.phoneVerifiedAt || user.status !== 'active') {
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
-    user.passwordHash = await bcrypt.hash(dto.newPassword, 12);
-    await this.userRepository.save(user);
+    const passwordHash = await bcrypt.hash(dto.newPassword, 12);
+    await this.userRepository.createQueryBuilder()
+      .update(User)
+      .set({ passwordHash, tokenVersion: () => '"tokenVersion" + 1' })
+      .where('id = :id', { id: user.id })
+      .execute();
     return { message: 'Parol muvaffaqiyatli yangilandi. Endi yangi parol bilan kiring.' };
   }
 
@@ -306,7 +331,7 @@ export class AuthService {
     if (!user || !user.phoneVerifiedAt || user.status !== 'active') {
       throw new UnauthorizedException('Kod noto‘g‘ri yoki muddati tugagan');
     }
-    return { accessToken: await this.createToken(user), user: this.getSafeUser(user) };
+    return { ...(await this.authTokens.issue(user)), user: this.getSafeUser(user) };
   }
 
 
@@ -490,7 +515,7 @@ export class AuthService {
     if (user.status !== 'active') {
       throw new UnauthorizedException('Hisobingiz bloklangan');
     }
-    return { accessToken: await this.createToken(user), user: this.getSafeUser(user) };
+    return { ...(await this.authTokens.issue(user)), user: this.getSafeUser(user) };
   }
 
 
@@ -698,7 +723,7 @@ export class AuthService {
       .where('id = :id', { id: session.id }).andWhere('"consumedAt" IS NULL')
       .andWhere('attempts < 5').execute();
     if (consumed.affected !== 1) throw new UnauthorizedException('Kod avval ishlatilgan yoki muddati tugagan');
-    return { accessToken: await this.createToken(user), user: this.getSafeUser(user) };
+    return { ...(await this.authTokens.issue(user)), user: this.getSafeUser(user) };
   }
 
   private getGoogleRedirectUri(): string {
@@ -804,7 +829,7 @@ export class AuthService {
     }
     const user = await this.userRepository.findOne({ where: { id: challenge.userId } });
     if (!user || user.status !== 'active') throw new UnauthorizedException('Hisob topilmadi yoki bloklangan');
-    return { accessToken: await this.createToken(user), user: this.getSafeUser(user) };
+    return { ...(await this.authTokens.issue(user)), user: this.getSafeUser(user) };
   }
 
   async loginWithGoogle(idToken: string, expectedNonce?: string) {
@@ -862,7 +887,7 @@ export class AuthService {
       user = await this.userRepository.save(user);
     }
     if (user.status !== 'active') throw new UnauthorizedException('Hisobingiz bloklangan');
-    return { accessToken: await this.createToken(user), user: this.getSafeUser(user) };
+    return { ...(await this.authTokens.issue(user)), user: this.getSafeUser(user) };
   }
 
   private async ensureOwnerAccount(username: string) {
@@ -982,11 +1007,10 @@ export class AuthService {
       .where('user.username = :username', { username })
       .getOne();
 
-    if (!user || user.status !== 'active') {
-      throw new UnauthorizedException('Username yoki parol noto‘g‘ri');
-    }
+    if (!user) throw new UnauthorizedException('Username yoki parol noto‘g‘ri');
     const passwordMatches = await bcrypt.compare(dto.password, user.passwordHash);
     if (!passwordMatches) throw new UnauthorizedException('Username yoki parol noto‘g‘ri');
-    return { accessToken: await this.createToken(user), user: this.getSafeUser(user) };
+    if (user.status !== 'active') throw new UnauthorizedException('Hisobingiz bloklangan');
+    return { ...(await this.authTokens.issue(user)), user: this.getSafeUser(user) };
   }
 }
