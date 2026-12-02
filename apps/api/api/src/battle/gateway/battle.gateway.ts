@@ -977,16 +977,43 @@ export class BattleGateway
       await this.persistBattle(battle);
       this.activeBattles.set(matchId, battle);
 
+      const battleUsers = await this.userRepository.find({
+        where: { id: In(battle.playerIds) },
+        select: {
+          id: true,
+          displayName: true,
+          avatarUrl: true,
+          level: true,
+          rankPoints: true,
+        },
+      });
+      const playersById = new Map(battleUsers.map((player) => [player.id, player]));
+      const players = battle.playerIds.map((id) => {
+        const player = playersById.get(id);
+        const rankPoints = player?.rankPoints ?? 0;
+        const rankTier = rankPoints >= 1400 ? 'Grandmaster'
+          : rankPoints >= 1100 ? 'Master'
+            : rankPoints >= 800 ? 'Diamond'
+              : rankPoints >= 600 ? 'Platinum'
+                : rankPoints >= 400 ? 'Gold'
+                  : rankPoints >= 200 ? 'Silver' : 'Bronze';
+        return {
+          id,
+          displayName: player?.displayName || 'ZukkoLab foydalanuvchisi',
+          avatarUrl: player?.avatarUrl ?? null,
+          level: player?.level ?? 1,
+          rankPoints,
+          rankTier,
+        };
+      });
+
       this.server.to(room).emit('battle:started', {
         matchId,
         roomCode,
         mode,
         totalQuestions: questions.length,
         questionDuration: this.questionDuration / 1000,
-        players: battle.playerIds.map((id) => ({
-          id,
-          username: battle.usernames[id],
-        })),
+        players,
         message: 'Battle boshlandi!',
       });
 
