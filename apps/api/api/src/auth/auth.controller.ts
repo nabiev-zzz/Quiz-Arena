@@ -19,7 +19,6 @@ import { AuthService } from './auth.service';
 import { AccountDeletionService } from './account-deletion.service';
 import { AccountDeletionCodeDto } from './dto/account-deletion-code.dto';
 import { AccountDeletionWebConfirmDto, AccountDeletionWebRequestDto } from './dto/account-deletion-web.dto';
-import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { TelegramBotVerifyDto } from './dto/telegram-bot-verify.dto';
 import { TelegramBotService } from './telegram-bot.service';
 import { EmailAuthService } from './email-auth.service';
@@ -252,37 +251,6 @@ export class AuthController {
   @Delete('account')
   deleteAccount(@Request() request: AuthenticatedRequest, @Body() dto: AccountDeletionCodeDto) {
     return this.accountDeletion.confirmAndDelete(request.user.id, dto.code);
-  }
-
-  @Post('refresh')
-  refresh(@Body() dto: RefreshTokenDto) {
-    return this.authService.refreshTokens(dto.refreshToken);
-  }
-
-  @Post('logout')
-  logout(@Body() dto: RefreshTokenDto) {
-    return this.authService.logout(dto.refreshToken);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Get('sessions')
-  listSessions(@Request() request: AuthenticatedRequest) {
-    return this.authService.listSessions(request.user.id);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Delete('sessions/:sessionId')
-  revokeSession(
-    @Request() request: AuthenticatedRequest,
-    @Param('sessionId', new ParseUUIDPipe()) sessionId: string,
-  ) {
-    return this.authService.revokeSession(request.user.id, sessionId);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Post('logout-all')
-  logoutAll(@Request() request: AuthenticatedRequest) {
-    return this.authService.logoutAll(request.user.id);
   }
 
   @UseGuards(JwtAuthGuard)
