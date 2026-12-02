@@ -197,10 +197,17 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
         </>
       ) : (
         <>
+          {activeSection === 'subjects' && (
+            <View style={[styles.searchBox, styles.searchBoxBleed]}>
+              <Ionicons name="search-outline" size={19} color={colors.textMuted} />
+              <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Fanlarni qidiring..." placeholderTextColor={colors.textMuted} style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
+              {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={colors.textMuted} /></Pressable>}
+            </View>
+          )}
           <View style={styles.sectionTabs}>
             {([
               { key: 'subjects', label: 'Fanlar', icon: 'library-outline' },
-              { key: 'my-learning', label: 'Mening ta’limim', icon: 'school-outline' },
+              { key: 'my-learning', label: 'Mening ta’lim', icon: 'school-outline' },
               { key: 'statistics', label: 'Statistika', icon: 'stats-chart-outline' },
             ] as const).map((tab) => (
               <Pressable key={tab.key} onPress={() => {
@@ -419,11 +426,6 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
           </>
           ) : activeSection === 'subjects' ? (
             <>
-          <View style={styles.searchBox}>
-            <Ionicons name="search-outline" size={19} color={colors.textMuted} />
-            <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Fanlarni qidiring..." placeholderTextColor={colors.textMuted} style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
-            {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={colors.textMuted} /></Pressable>}
-          </View>
           <View style={styles.sectionHeader}>
             <LocalizedText style={styles.sectionTitle}>BARCHA FANLAR</LocalizedText>
             <LocalizedText style={styles.sectionCount}>{filteredSubjects.length} ta</LocalizedText>
@@ -474,7 +476,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     learningDashboardActionTitle: { color: colors.text, fontSize: 10, fontWeight: '900' },
     learningDashboardActionHint: { color: colors.textMuted, fontSize: 8, lineHeight: 12, marginTop: 3 },
 
-    sectionTabs: { flexDirection: 'row', gap: 4, padding: 5, marginBottom: 14, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    sectionTabs: { flexDirection: 'row', gap: 4, padding: 5, marginHorizontal: -20, marginBottom: 14, borderRadius: 0, backgroundColor: colors.surface, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
     sectionTab: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 3, borderRadius: 12 },
     sectionTabActive: { backgroundColor: colors.primary, shadowColor: colors.primary, shadowOpacity: 0.16, shadowRadius: 8, elevation: 2 },
     sectionTabText: { color: colors.textMuted, fontSize: 9, fontWeight: '800', flexShrink: 1 },
@@ -501,6 +503,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     title: { color: colors.text, fontSize: 27, lineHeight: 34, fontWeight: '900', letterSpacing: -0.7 },
     subtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 20, marginTop: 7 },
     searchBox: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(164,174,224,0.28)', backgroundColor: colors.surface, marginBottom: 17 },
+    searchBoxBleed: { marginHorizontal: -20, borderRadius: 0, borderLeftWidth: 0, borderRightWidth: 0, paddingHorizontal: 20 },
     searchInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: 13, paddingVertical: 10 },
     sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 11 },
     sectionTitle: { color: colors.textMuted, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
