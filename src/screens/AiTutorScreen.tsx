@@ -387,7 +387,7 @@ export default function AiTutorScreen({
               </Pressable>
               <Pressable onPress={() => void handleLessonComplete()} disabled={sending || completingLesson || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, styles.lessonActionButton, (sending || completingLesson || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')) && styles.lessonCompleteButtonDisabled]} accessibilityRole="button">
                 <Ionicons name="clipboard-outline" size={16} color="#FFFFFF" />
-                <LocalizedText style={[styles.lessonCompleteText, styles.lessonActionLabel]}>{completingLesson ? 'Saqlanmoqda…' : 'Darsni yakunlab testni boshlash'}</LocalizedText>
+                <LocalizedText style={[styles.lessonCompleteText, styles.lessonActionLabel]}>{completingLesson ? 'Saqlanmoqda…' : 'Testni boshlash'}</LocalizedText>
               </Pressable>
             </View>
           </View>
@@ -647,15 +647,15 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     backgroundColor: 'transparent',
   },
   keyboardContainer: { flex: 1 },
-  lessonBanner: { marginHorizontal: 14, marginBottom: 8, padding: 12, borderRadius: 16, backgroundColor: colors.primary + '12', borderWidth: 1, borderColor: colors.primary + '35', flexDirection: 'column', alignItems: 'stretch', gap: 10 },
+  lessonBanner: { marginHorizontal: 10, marginBottom: 5, paddingHorizontal: 2, paddingVertical: 7, borderRadius: 0, backgroundColor: 'transparent', borderWidth: 0, flexDirection: 'column', alignItems: 'stretch', gap: 7 },
   lessonBannerInfo: { width: '100%', minWidth: 0, flexShrink: 1 },
-  lessonActions: { width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: 8 },
+  lessonActions: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 7 },
   lessonBannerEyebrow: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
   lessonBannerTitle: { color: colors.text, fontSize: 12, fontWeight: '900', marginTop: 4 },
   lessonBannerHint: { color: colors.textMuted, fontSize: 10, lineHeight: 14, marginTop: 3 },
-  lessonCompleteButton: { minHeight: 46, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  lessonCompleteButton: { minHeight: 34, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5 },
   lessonActionButton: { flex: 1, minWidth: 0 },
-  lessonActionLabel: { flexShrink: 1, textAlign: 'center', lineHeight: 14 },
+  lessonActionLabel: { flexShrink: 1, textAlign: 'center', lineHeight: 12, fontSize: 9 },
   lessonCompleteButtonDisabled: { opacity: 0.42 },
   lessonCompleteText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
   header: {
@@ -881,36 +881,36 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     marginTop: 5,
   },
   inputContainer: {
-    minHeight: 58,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'flex-end',
     marginHorizontal: 12,
-    marginTop: 8,
-    padding: 7,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 22,
+    marginTop: 6,
+    paddingHorizontal: 0,
+    paddingVertical: 3,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    borderRadius: 0,
   },
   input: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 38,
     maxHeight: 112,
-    paddingHorizontal: 11,
-    paddingVertical: 10,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
     color: colors.text,
     fontSize: 14,
     backgroundColor: 'transparent',
     textAlignVertical: 'center',
   },
   sendButton: {
-    width: 46,
-    height: 46,
-    borderRadius: 15,
+    width: 34,
+    height: 34,
+    borderRadius: 11,
     backgroundColor: colors.primaryDark,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 6,
+    marginLeft: 5,
   },
   sendButtonDisabled: { opacity: 0.45 },
   sendButtonText: {
