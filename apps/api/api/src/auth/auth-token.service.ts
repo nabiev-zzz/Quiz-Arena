@@ -31,6 +31,7 @@ export class AuthTokenService {
   }
 
   async issue(user: User) {
+    const accessToken = await this.createAccessToken(user);
     const refreshToken = randomBytes(32).toString('base64url');
     await this.refreshTokens.save(this.refreshTokens.create({
       userId: user.id,
@@ -43,7 +44,7 @@ export class AuthTokenService {
     }));
 
     return {
-      accessToken: await this.createAccessToken(user),
+      accessToken,
       refreshToken,
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
       refreshExpiresIn: Math.floor(REFRESH_TOKEN_TTL_MS / 1000),
