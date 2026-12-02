@@ -35,6 +35,7 @@ import { subjects as learningSubjects } from './src/data/subjects';
 import { getDailyTasks, claimDailyTask, type DailyTask } from './src/services/dailyTasksService';
 import { syncPushNotifications } from './src/services/pushNotificationsService';
 import { getNotifications } from './src/services/notificationsService';
+import { getBattleLeaderboard } from './src/services/battleService';
 
 import LearnScreen from './src/screens/LearnScreen';
 import DailyTasksScreen from './src/screens/DailyTasksScreen';
@@ -201,6 +202,7 @@ function AppContent() {
   const [homeDailyTasks, setHomeDailyTasks] = useState<DailyTask[]>([]);
   const homeDailyDateRef = useRef('');
   const [homeDailyLoading, setHomeDailyLoading] = useState(false);
+  const [homeRankPosition, setHomeRankPosition] = useState<number | null>(null);
 
   const loadHomeDailyTasks = async () => {
     if (!user) return;
@@ -270,6 +272,15 @@ function AppContent() {
     });
   };
 
+  const openInstagramChannel = () => {
+    void Linking.openURL('https://www.instagram.com/zukko_lab?hvrq=N3RtODliYzRhYzNh').catch(() => {
+      Alert.alert(
+        'Instagram',
+        language === 'ru' ? 'Не удалось открыть Instagram.' : language === 'en' ? 'Could not open Instagram.' : 'Instagram ochilmadi. Qayta urinib ko‘ring.',
+      );
+    });
+  };
+
   const dismissTelegramWelcome = () => setShowTelegramWelcome(false);
 
   useEffect(() => {
@@ -325,13 +336,20 @@ function AppContent() {
   useEffect(() => {
     if (tab !== 'home' || !user) return;
     void loadHomeDailyTasks();
+    let active = true;
+    void getBattleLeaderboard(100).then((entries) => {
+      if (!active) return;
+      const ordered = [...entries].sort((a, b) => (b.rankPoints ?? 0) - (a.rankPoints ?? 0));
+      const index = ordered.findIndex((entry) => entry.userId === user.id);
+      setHomeRankPosition(index >= 0 ? (ordered[index].rank ?? index + 1) : null);
+    }).catch(() => { if (active) setHomeRankPosition(null); });
     const refreshAtDayChange = setInterval(() => {
       const tashkentDate = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit',
       }).format(new Date());
       if (homeDailyDateRef.current && tashkentDate !== homeDailyDateRef.current) void loadHomeDailyTasks();
     }, 60_000);
-    return () => clearInterval(refreshAtDayChange);
+    return () => { active = false; clearInterval(refreshAtDayChange); };
   }, [tab, user?.id]);
 
 
@@ -367,14 +385,12 @@ function AppContent() {
   const renderHome = () => {
     const normalizedQuery = searchQuery.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
     const features = [
-      { key: 'learn', title: translateText('Fanlar va testlar', language), detail: translateText('Fanlarni tanlang, mavzularni yeching', language), icon: 'book-outline' as const },
-      { key: 'battle', title: 'Battle', detail: translateText('Raqiblar bilan bilim bellashuvi', language), icon: 'flash-outline' as const },
-      { key: 'ranking', title: translateText('Reyting', language), detail: translateText('Liderlar va natijalarni ko‘ring', language), icon: 'trophy-outline' as const },
-      { key: 'tutor', title: translateText('Asosiy AI Ustoz', language), detail: translateText('Erkin savol-javob va shaxsiy yordam', language), icon: 'sparkles-outline' as const },
-      { key: 'friends', title: translateText('Hamjamiyat', language), detail: translateText('Bilimdonlarni toping va kuzating', language), icon: 'people-outline' as const },
-      { key: 'profile', title: translateText('Profil', language), detail: translateText('Hisob, avatar va yutuqlaringiz', language), icon: 'person-outline' as const },
-      { key: 'premium', title: 'Premium', detail: translateText('Qo‘shimcha tarif va imkoniyatlar', language), icon: 'diamond-outline' as const },
-      { key: 'settings', title: translateText('Sozlamalar', language), detail: translateText('Til, mavzu va bildirishnomalar', language), icon: 'settings-outline' as const },
+      { key: 'learn', title: translateText('Fanlar va testlar', language), detail: translateText('Fanlarni tanlang va bilimingizni sinang', language), icon: 'book-outline' as const },
+      { key: 'battle', title: 'Battle', detail: translateText('Eng kuchlisi bo‘l', language), icon: 'flash-outline' as const },
+      { key: 'ranking', title: translateText('Reyting', language), detail: translateText('Kimligingni ko‘rsat', language), icon: 'trophy-outline' as const },
+      { key: 'tutor', title: 'AI Ustoz', detail: translateText('Bilmaganlaringni o‘rgan', language), icon: 'sparkles-outline' as const },
+      { key: 'friends', title: translateText('Hamjamiyat', language), detail: translateText('Do‘stlar orttir', language), icon: 'people-outline' as const },
+      { key: 'premium', title: 'Premium', detail: translateText('Bilimingga investitsiya kirit', language), icon: 'diamond-outline' as const },
     ];
     const featureMatches = normalizedQuery
       ? features.filter((item) => `${item.title} ${item.detail}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery))
@@ -482,16 +498,28 @@ function AppContent() {
         )}
 
         {normalizedQuery.length === 0 && (
-          <Pressable
-            style={[styles.telegramHomeButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(35,105,170,0.20)' : 'rgba(45,145,220,0.10)') : isDark ? 'rgba(45,145,220,0.16)' : 'rgba(45,145,220,0.08)', borderColor: isDark ? 'rgba(85,170,235,0.28)' : 'rgba(45,145,220,0.18)' }]}
-            onPress={openTelegramChannel}
-            accessibilityRole="button"
-            accessibilityLabel={language === 'ru' ? 'Открыть Telegram канал' : language === 'en' ? 'Open Telegram channel' : 'Telegram kanalini ochish'}
-          >
-            <Ionicons name="paper-plane" size={13} color="#2996D6" />
-            <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
-            <Ionicons name="open-outline" size={12} color="#2996D6" />
-          </Pressable>
+          <View style={styles.homeSocialLinks}>
+            <Pressable
+              style={[styles.telegramHomeButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(35,105,170,0.20)' : 'rgba(45,145,220,0.10)') : isDark ? 'rgba(45,145,220,0.16)' : 'rgba(45,145,220,0.08)', borderColor: isDark ? 'rgba(85,170,235,0.28)' : 'rgba(45,145,220,0.18)' }]}
+              onPress={openTelegramChannel}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ru' ? 'Открыть Telegram канал' : language === 'en' ? 'Open Telegram channel' : 'Telegram kanalini ochish'}
+            >
+              <Ionicons name="paper-plane" size={13} color="#2996D6" />
+              <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
+              <Ionicons name="open-outline" size={12} color="#2996D6" />
+            </Pressable>
+            <Pressable
+              style={[styles.instagramHomeButton, { backgroundColor: isDark ? 'rgba(225,48,108,0.13)' : 'rgba(225,48,108,0.07)', borderColor: 'rgba(225,48,108,0.22)' }]}
+              onPress={openInstagramChannel}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ru' ? 'Открыть Instagram' : language === 'en' ? 'Open Instagram' : 'Instagram sahifasini ochish'}
+            >
+              <Ionicons name="logo-instagram" size={13} color="#E1306C" />
+              <LocalizedText style={styles.instagramHomeButtonText}>{language === 'ru' ? 'Наш Instagram' : language === 'en' ? 'Our Instagram' : 'Instagram kanalimiz'}</LocalizedText>
+              <Ionicons name="open-outline" size={12} color="#E1306C" />
+            </Pressable>
+          </View>
         )}
 
         <View style={[styles.homeSearch, { borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor, backgroundColor: isLiquidGlass ? (isDark ? 'rgba(18,31,49,0.54)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}>
@@ -551,21 +579,25 @@ function AppContent() {
         )}
 
         {normalizedQuery.length === 0 && (
-          <View style={styles.homeStatsRow}>
-            <View style={[styles.homeStatCard, { backgroundColor: tokens.colors.surface, borderWidth: 1, borderColor }]}>
-              <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(148,99,213,0.14)' }]}><Ionicons name="school-outline" size={17} color="#9463D5" /></View>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>LVL {user?.level ?? 1}</LocalizedText>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>Daraja</LocalizedText>
+          <View style={[styles.homeStatsRow, { backgroundColor: tokens.colors.surface, borderColor }]}>
+            <View style={styles.homeStatCell}>
+              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>LVL</LocalizedText>
+              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{user?.level ?? 1}</LocalizedText>
             </View>
-            <View style={[styles.homeStatCard, { backgroundColor: tokens.colors.surface, borderWidth: 1, borderColor }]}>
-              <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(50,156,131,0.14)' }]}><Ionicons name="sparkles-outline" size={17} color="#329C83" /></View>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{user?.xp ?? 0}</LocalizedText>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>XP ball</LocalizedText>
+            <View style={[styles.homeStatDivider, { backgroundColor: borderColor }]} />
+            <View style={styles.homeStatCell}>
+              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>XP</LocalizedText>
+              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{(user?.xp ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
             </View>
-            <View style={[styles.homeStatCard, { backgroundColor: tokens.colors.surface, borderWidth: 1, borderColor }]}>
-              <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(192,138,36,0.14)' }]}><Ionicons name="wallet-outline" size={17} color="#C08A24" /></View>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{user?.zcBalance ?? 0}</LocalizedText>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>ZC balans</LocalizedText>
+            <View style={[styles.homeStatDivider, { backgroundColor: borderColor }]} />
+            <View style={styles.homeStatCell}>
+              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>ZC</LocalizedText>
+              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{(user?.zcBalance ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
+            </View>
+            <View style={[styles.homeStatDivider, { backgroundColor: borderColor }]} />
+            <View style={[styles.homeStatCell, { flex: 1.55 }]}>
+              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]} numberOfLines={1}>Reytingdagi o‘rni</LocalizedText>
+              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{homeRankPosition ? '#' + homeRankPosition : '—'}</LocalizedText>
             </View>
           </View>
         )}
@@ -602,25 +634,26 @@ function AppContent() {
           <>
             <View style={styles.homeSectionHeader}>
               <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>BARCHA IMKONIYATLAR</LocalizedText>
-              <View style={styles.homeXpChip}>
-                <Ionicons name="star" size={13} color="#F5C451" />
-                <LocalizedText style={styles.homeXpText}>{user?.xp ?? 0} XP</LocalizedText>
-              </View>
             </View>
-            <View style={styles.homeFeatureGrid}>
-              {features.map((item) => {
-                
-                return (
-                <Pressable key={item.key} style={({ pressed }) => [styles.homeFeatureCard, { backgroundColor: tokens.colors.surface, borderColor, borderWidth: 1 }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)}>{isLiquidGlass && Platform.OS !== 'android' ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+            <View style={styles.homeFeaturesPanel}>
+              {features.map((item) => (
+                <Pressable
+                  key={item.key}
+                  style={({ pressed }) => [styles.homeFeatureRow, pressed && styles.homeFeaturePressed]}
+                  onPress={() => openFeature(item.key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.title}. ${item.detail}`}
+                >
                   <View style={[styles.homeFeatureIcon, { backgroundColor: isDark ? 'rgba(139,203,255,0.12)' : 'rgba(36,125,184,0.08)' }]}>
-                    <Ionicons name={item.icon} size={21} color={tokens.colors.primary} />
+                    <Ionicons name={item.icon} size={19} color={tokens.colors.primary} />
                   </View>
-                  <LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{item.title}</LocalizedText>
-                  <LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]} numberOfLines={2}>{item.detail}</LocalizedText>
-                  <View style={styles.homeFeatureArrow}><Ionicons name="arrow-forward" size={15} color={mutedColor} /></View>
+                  <View style={styles.homeFeatureCopy}>
+                    <LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{item.title}</LocalizedText>
+                    <LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]} numberOfLines={1}>{item.detail}</LocalizedText>
+                  </View>
+                  <Ionicons name="chevron-forward" size={17} color={mutedColor} />
                 </Pressable>
-                );
-              })}
+              ))}
             </View>
             <LocalizedText style={[styles.homeFooterText, { color: mutedColor }]}>Bilimingni oshir. Bellash. Natijangni ko‘rsat.</LocalizedText>
           </>
@@ -1254,6 +1287,9 @@ const styles = StyleSheet.create({
   telegramWelcomeButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   telegramWelcomeLater: { paddingHorizontal: 18, paddingVertical: 12, marginTop: 3 },
   telegramWelcomeLaterText: { fontSize: 12, fontWeight: '700' },
+  homeSocialLinks: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, marginTop: -7, marginBottom: 13 },
+  instagramHomeButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  instagramHomeButtonText: { color: '#E1306C', fontSize: 10, fontWeight: '800' },
   telegramHomeButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, marginTop: -7, marginBottom: 13 },
   telegramHomeButtonText: { color: '#2996D6', fontSize: 10, fontWeight: '800' },
   homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 19 },
@@ -1294,23 +1330,21 @@ const styles = StyleSheet.create({
   dailyClaimedText: { color: '#27B98A', fontSize: 9, fontWeight: '800', marginLeft: 33, marginTop: 7 },
   dailyHomeFooter: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 13, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(140,130,170,0.2)' },
   dailyHomeFooterText: { fontSize: 9, flex: 1 },
-  homeStatsRow: { flexDirection: 'row', gap: 9, marginTop: -5, marginBottom: 22 },
-  homeStatCard: { flex: 1, minWidth: 0, minHeight: 96, borderRadius: 19, borderWidth: 1, borderColor: 'rgba(128,140,155,0.14)', padding: 12, justifyContent: 'center' },
-  homeStatIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
-  homeStatValue: { fontSize: 16, fontWeight: '900', letterSpacing: -0.3 },
-  homeStatLabel: { fontSize: 9, fontWeight: '700', marginTop: 3 },
+  homeStatsRow: { width: '100%', minHeight: 58, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 13, marginTop: -5, marginBottom: 22, paddingHorizontal: 7, paddingVertical: 8 },
+  homeStatCell: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  homeStatDivider: { width: StyleSheet.hairlineWidth, height: 27 },
+  homeStatValue: { fontSize: 13, fontWeight: '800', letterSpacing: -0.2 },
+  homeStatLabel: { fontSize: 8, fontWeight: '700', marginTop: 0, textAlign: 'center' },
   homeSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   homeSectionTitle: { fontSize: 10, fontWeight: '900', letterSpacing: 1.35 },
   homeXpChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(245,196,81,0.12)', borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5 },
   homeXpText: { color: '#F5C451', fontSize: 10, fontWeight: '900' },
-  homeFeatureGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 13 },
-  homeFeatureCard: {
-    overflow: 'hidden', width: '48.5%', minHeight: 154, borderRadius: 20, borderWidth: 1, padding: 15, position: 'relative', justifyContent: 'flex-start' },
-  homeFeaturePressed: { opacity: 0.72, transform: [{ scale: 0.985 }] },
-  homeFeatureIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  homeFeatureTitle: { fontSize: 14, fontWeight: '900' },
-  homeFeatureDescription: { fontSize: 11, lineHeight: 16, marginTop: 6, paddingRight: 7 },
-  homeFeatureArrow: { position: 'absolute', right: 10, top: 11, opacity: 0.7 },
+  homeFeaturesPanel: { width: '100%', alignSelf: 'stretch', borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0, marginBottom: 4 },
+  homeFeatureRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 3 },
+  homeFeaturePressed: { opacity: 0.62, transform: [{ scale: 0.99 }] },
+  homeFeatureIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  homeFeatureTitle: { fontSize: 13, fontWeight: '800' },
+  homeFeatureDescription: { fontSize: 11, lineHeight: 15, marginTop: 3 },
   homeFeatureCopy: { flex: 1, minWidth: 0 },
   homeSearchResults: { gap: 8, marginBottom: 20 },
   homeSearchRow: { minHeight: 68, borderRadius: 17, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },

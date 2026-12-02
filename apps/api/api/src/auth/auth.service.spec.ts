@@ -48,7 +48,9 @@ describe('AuthService cosmetic ownership', () => {
       {} as any,
       {} as any,
       {} as any,
+      {} as any,
       storeItems,
+      {} as any,
     );
   });
 
