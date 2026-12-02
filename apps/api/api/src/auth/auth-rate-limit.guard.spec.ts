@@ -32,9 +32,9 @@ describe('AuthRateLimitGuard', () => {
 
   it('blocks requests after the general auth limit', async () => {
     for (let i = 0; i < 120; i += 1) {
-      await guard.canActivate(makeContext('/api/auth/login'));
+      await guard.canActivate(makeContext('/api/auth/me'));
     }
-    await expect(guard.canActivate(makeContext('/api/auth/login'))).rejects.toMatchObject({
+    await expect(guard.canActivate(makeContext('/api/auth/me'))).rejects.toMatchObject({
       status: 429,
     });
   });
