@@ -385,14 +385,12 @@ function AppContent() {
   const renderHome = () => {
     const normalizedQuery = searchQuery.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
     const features = [
-      { key: 'learn', title: translateText('Fanlar va testlar', language), detail: translateText('Fanlarni tanlang, mavzularni yeching', language), icon: 'book-outline' as const },
-      { key: 'battle', title: 'Battle', detail: translateText('Raqiblar bilan bilim bellashuvi', language), icon: 'flash-outline' as const },
-      { key: 'ranking', title: translateText('Reyting', language), detail: translateText('Liderlar va natijalarni ko‘ring', language), icon: 'trophy-outline' as const },
-      { key: 'tutor', title: translateText('Asosiy AI Ustoz', language), detail: translateText('Erkin savol-javob va shaxsiy yordam', language), icon: 'sparkles-outline' as const },
-      { key: 'friends', title: translateText('Hamjamiyat', language), detail: translateText('Bilimdonlarni toping va kuzating', language), icon: 'people-outline' as const },
-      { key: 'profile', title: translateText('Profil', language), detail: translateText('Hisob, avatar va yutuqlaringiz', language), icon: 'person-outline' as const },
-      { key: 'premium', title: 'Premium', detail: translateText('Qo‘shimcha tarif va imkoniyatlar', language), icon: 'diamond-outline' as const },
-      { key: 'settings', title: translateText('Sozlamalar', language), detail: translateText('Til, mavzu va bildirishnomalar', language), icon: 'settings-outline' as const },
+      { key: 'learn', title: translateText('Fanlar va testlar', language), detail: translateText('Fanlarni tanlang va bilimingizni sinang', language), icon: 'book-outline' as const },
+      { key: 'battle', title: 'Battle', detail: translateText('Eng kuchlisi bo‘l', language), icon: 'flash-outline' as const },
+      { key: 'ranking', title: translateText('Reyting', language), detail: translateText('Kimligingni ko‘rsat', language), icon: 'trophy-outline' as const },
+      { key: 'tutor', title: 'AI Ustoz', detail: translateText('Bilmaganlaringni o‘rgan', language), icon: 'sparkles-outline' as const },
+      { key: 'friends', title: translateText('Hamjamiyat', language), detail: translateText('Do‘stlar orttir', language), icon: 'people-outline' as const },
+      { key: 'premium', title: 'Premium', detail: translateText('Bilimingga investitsiya kirit', language), icon: 'diamond-outline' as const },
     ];
     const featureMatches = normalizedQuery
       ? features.filter((item) => `${item.title} ${item.detail}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery))
@@ -636,25 +634,26 @@ function AppContent() {
           <>
             <View style={styles.homeSectionHeader}>
               <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>BARCHA IMKONIYATLAR</LocalizedText>
-              <View style={styles.homeXpChip}>
-                <Ionicons name="star" size={13} color="#F5C451" />
-                <LocalizedText style={styles.homeXpText}>{user?.xp ?? 0} XP</LocalizedText>
-              </View>
             </View>
-            <View style={styles.homeFeatureGrid}>
-              {features.map((item) => {
-                
-                return (
-                <Pressable key={item.key} style={({ pressed }) => [styles.homeFeatureCard, { backgroundColor: tokens.colors.surface, borderColor, borderWidth: 1 }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)}>{isLiquidGlass && Platform.OS !== 'android' ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+            <View style={[styles.homeFeaturesPanel, { backgroundColor: tokens.colors.surface, borderColor }]}>
+              {features.map((item) => (
+                <Pressable
+                  key={item.key}
+                  style={({ pressed }) => [styles.homeFeatureRow, pressed && styles.homeFeaturePressed]}
+                  onPress={() => openFeature(item.key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.title}. ${item.detail}`}
+                >
                   <View style={[styles.homeFeatureIcon, { backgroundColor: isDark ? 'rgba(139,203,255,0.12)' : 'rgba(36,125,184,0.08)' }]}>
-                    <Ionicons name={item.icon} size={21} color={tokens.colors.primary} />
+                    <Ionicons name={item.icon} size={19} color={tokens.colors.primary} />
                   </View>
-                  <LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{item.title}</LocalizedText>
-                  <LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]} numberOfLines={2}>{item.detail}</LocalizedText>
-                  <View style={styles.homeFeatureArrow}><Ionicons name="arrow-forward" size={15} color={mutedColor} /></View>
+                  <View style={styles.homeFeatureCopy}>
+                    <LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{item.title}</LocalizedText>
+                    <LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]} numberOfLines={1}>{item.detail}</LocalizedText>
+                  </View>
+                  <Ionicons name="chevron-forward" size={17} color={mutedColor} />
                 </Pressable>
-                );
-              })}
+              ))}
             </View>
             <LocalizedText style={[styles.homeFooterText, { color: mutedColor }]}>Bilimingni oshir. Bellash. Natijangni ko‘rsat.</LocalizedText>
           </>
@@ -1340,14 +1339,12 @@ const styles = StyleSheet.create({
   homeSectionTitle: { fontSize: 10, fontWeight: '900', letterSpacing: 1.35 },
   homeXpChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(245,196,81,0.12)', borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5 },
   homeXpText: { color: '#F5C451', fontSize: 10, fontWeight: '900' },
-  homeFeatureGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 13 },
-  homeFeatureCard: {
-    overflow: 'hidden', width: '48.5%', minHeight: 154, borderRadius: 20, borderWidth: 1, padding: 15, position: 'relative', justifyContent: 'flex-start' },
-  homeFeaturePressed: { opacity: 0.72, transform: [{ scale: 0.985 }] },
-  homeFeatureIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  homeFeatureTitle: { fontSize: 14, fontWeight: '900' },
-  homeFeatureDescription: { fontSize: 11, lineHeight: 16, marginTop: 6, paddingRight: 7 },
-  homeFeatureArrow: { position: 'absolute', right: 10, top: 11, opacity: 0.7 },
+  homeFeaturesPanel: { width: '100%', borderRadius: 18, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 5, marginBottom: 4 },
+  homeFeatureRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 3 },
+  homeFeaturePressed: { opacity: 0.62, transform: [{ scale: 0.99 }] },
+  homeFeatureIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  homeFeatureTitle: { fontSize: 13, fontWeight: '800' },
+  homeFeatureDescription: { fontSize: 11, lineHeight: 15, marginTop: 3 },
   homeFeatureCopy: { flex: 1, minWidth: 0 },
   homeSearchResults: { gap: 8, marginBottom: 20 },
   homeSearchRow: { minHeight: 68, borderRadius: 17, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
