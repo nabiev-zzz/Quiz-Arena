@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - 'App.tsx'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/zelqen-core-ota-update.yml'
       - 'src/**/*.ts'
       - 'src/**/*.tsx'
@@ -49,4 +51,4 @@ jobs:
             echo "Missing GitHub Actions secret EXPO_TOKEN. Add an Expo access token at Settings > Secrets and variables > Actions."
             exit 1
           fi
-          CI=1 npx eas-cli update --channel production --platform android --message "main ${GITHUB_SHA::7}" --non-interactive
+          npx eas-cli update --channel production --message "main ${GITHUB_SHA::7}" --non-interactive
