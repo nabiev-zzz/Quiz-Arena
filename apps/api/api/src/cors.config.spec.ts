@@ -9,7 +9,6 @@ describe('CORS origin policy', () => {
     } as NodeJS.ProcessEnv);
 
     expect(origins).toEqual([
-      'https://zukkolab.up.railway.app',
       'https://quiz-arena-website-production.up.railway.app',
       'https://custom.example',
       'https://admin.example',
