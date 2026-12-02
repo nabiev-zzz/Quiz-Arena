@@ -221,5 +221,5 @@ describe('BattleGateway (two real API replicas with shared Redis)', () => {
     }
     expect(await storeA.get(matchId)).toBeNull();
     expect(await storeB.get(matchId)).toBeNull();
-  });;
+  });
 });
