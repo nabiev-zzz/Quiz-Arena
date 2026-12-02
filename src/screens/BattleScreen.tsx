@@ -172,6 +172,7 @@ export default function BattleScreen({
     setReadyForNext(false);
     setReadyCount(0);
     setResult(null);
+    setQuestionReviews([]);
     setFinished(null);
     setScores({});
     setRemaining(20);
