@@ -509,6 +509,22 @@ function AppContent() {
         </View>
 
         {normalizedQuery.length === 0 && (
+          <View style={[styles.homeLevelCard, { backgroundColor: isDark ? '#211934' : tokens.colors.surface, borderColor }]}>
+            <View style={styles.homeLevelBadge}>
+              <Ionicons name="trophy" size={23} color="#F5C451" />
+            </View>
+            <View style={styles.homeLevelCopy}>
+              <LocalizedText style={[styles.homeLevelTitle, { color: textColor }]}>Daraja {user?.level ?? 1}</LocalizedText>
+              <LocalizedText style={[styles.homeLevelSubtitle, { color: mutedColor }]}>Bilim yo‘lingizda davom eting</LocalizedText>
+            </View>
+            <View style={styles.homeLevelBalance}>
+              <LocalizedText style={styles.homeLevelBalanceLabel}>ZC BALANS</LocalizedText>
+              <LocalizedText style={[styles.homeLevelBalanceValue, { color: textColor }]}>{(user?.zcBalance ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
+            </View>
+          </View>
+        )}
+
+        {normalizedQuery.length === 0 && (
           <Pressable
             style={[styles.dailyHomeCard, { backgroundColor: tokens.colors.surface, borderColor, borderWidth: 1 }]}
             onPress={() => requireAuth(() => setShowDailyTasks(true))}
@@ -584,27 +600,55 @@ function AppContent() {
         )}
 
         {normalizedQuery.length === 0 && (
-          <View style={[styles.homeStatsRow, { backgroundColor: tokens.colors.surface, borderColor }]}>
-            <View style={styles.homeStatCell}>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>LVL</LocalizedText>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{user?.level ?? 1}</LocalizedText>
+          <View style={styles.homeStatsGrid}>
+            <View style={[styles.homeStatCard, { backgroundColor: tokens.colors.surface, borderColor }]}>
+              <View style={styles.homeStatCardTop}>
+                <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(169,139,255,0.14)' }]}>
+                  <Ionicons name="flash" size={17} color="#A98BFF" />
+                </View>
+                <LocalizedText style={[styles.homeStatCardLabel, { color: mutedColor }]}>JAMI XP</LocalizedText>
+              </View>
+              <LocalizedText style={[styles.homeStatCardValue, { color: textColor }]}>{(user?.xp ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
             </View>
-            <View style={[styles.homeStatDivider, { backgroundColor: borderColor }]} />
-            <View style={styles.homeStatCell}>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>XP</LocalizedText>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{(user?.xp ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
-            </View>
-            <View style={[styles.homeStatDivider, { backgroundColor: borderColor }]} />
-            <View style={styles.homeStatCell}>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]}>ZC</LocalizedText>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{(user?.zcBalance ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
-            </View>
-            <View style={[styles.homeStatDivider, { backgroundColor: borderColor }]} />
-            <View style={[styles.homeStatCell, { flex: 1.55 }]}>
-              <LocalizedText style={[styles.homeStatLabel, { color: mutedColor }]} numberOfLines={1}>Reytingdagi o‘rni</LocalizedText>
-              <LocalizedText style={[styles.homeStatValue, { color: textColor }]}>{homeRankPosition ? '#' + homeRankPosition : '—'}</LocalizedText>
+            <View style={[styles.homeStatCard, { backgroundColor: tokens.colors.surface, borderColor }]}>
+              <View style={styles.homeStatCardTop}>
+                <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(245,196,81,0.13)' }]}>
+                  <Ionicons name="trophy-outline" size={17} color="#F5C451" />
+                </View>
+                <LocalizedText style={[styles.homeStatCardLabel, { color: mutedColor }]}>REYTING</LocalizedText>
+              </View>
+              <LocalizedText style={[styles.homeStatCardValue, { color: textColor }]}>{homeRankPosition ? '#' + homeRankPosition : '—'}</LocalizedText>
             </View>
           </View>
+        )}
+
+        {normalizedQuery.length === 0 && (
+          <>
+            <View style={styles.homeSectionHeader}>
+              <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>FANLARINGIZ</LocalizedText>
+              <Pressable onPress={() => openTab('learn')} hitSlop={8}>
+                <LocalizedText style={styles.homeViewAll}>Barchasi</LocalizedText>
+              </Pressable>
+            </View>
+            <View style={styles.homeSubjectGrid}>
+              {learningSubjects.slice(0, 4).map((subject) => (
+                <Pressable
+                  key={subject.id}
+                  style={({ pressed }) => [styles.homeSubjectCard, { backgroundColor: tokens.colors.surface, borderColor }, pressed && styles.homeFeaturePressed]}
+                  onPress={() => openTab('learn', () => setSelectedSubject(subject))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${subject.name}, ${subject.topics.length} ta mavzu`}
+                >
+                  <View style={[styles.homeSubjectIcon, { backgroundColor: `${subject.color}22` }]}>
+                    <LocalizedText style={[styles.homeSubjectGlyph, { color: subject.color }]}>{subject.icon}</LocalizedText>
+                  </View>
+                  <LocalizedText style={[styles.homeSubjectTitle, { color: textColor }]} numberOfLines={1}>{subject.name}</LocalizedText>
+                  <LocalizedText style={[styles.homeSubjectMeta, { color: mutedColor }]}>{subject.topics.length} ta mavzu</LocalizedText>
+                  <View style={styles.homeSubjectArrow}><Ionicons name="arrow-up-right" size={14} color={tokens.colors.primary} /></View>
+                </Pressable>
+              ))}
+            </View>
+          </>
         )}
 
         {normalizedQuery.length > 0 ? (
@@ -1366,7 +1410,29 @@ const styles = StyleSheet.create({
   dailyClaimedText: { color: '#27B98A', fontSize: 9, fontWeight: '800', marginLeft: 33, marginTop: 7 },
   dailyHomeFooter: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 13, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(140,130,170,0.2)' },
   dailyHomeFooterText: { fontSize: 9, flex: 1 },
-  homeStatsRow: { width: '100%', minHeight: 58, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 13, marginTop: -5, marginBottom: 22, paddingHorizontal: 7, paddingVertical: 8 },
+  homeLevelCard: { width: '100%', minHeight: 82, borderRadius: 23, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 1, marginBottom: 14, overflow: 'hidden' },
+  homeLevelBadge: { width: 49, height: 49, borderRadius: 17, backgroundColor: 'rgba(245,196,81,0.13)', alignItems: 'center', justifyContent: 'center' },
+  homeLevelCopy: { flex: 1, minWidth: 0, gap: 4 },
+  homeLevelTitle: { fontSize: 17, fontWeight: '900' },
+  homeLevelSubtitle: { fontSize: 10, lineHeight: 14 },
+  homeLevelBalance: { alignItems: 'flex-end', gap: 4 },
+  homeLevelBalanceLabel: { color: '#B69AFF', fontSize: 8, fontWeight: '900', letterSpacing: 0.9 },
+  homeLevelBalanceValue: { fontSize: 16, fontWeight: '900' },
+  homeStatsGrid: { flexDirection: 'row', gap: 11, marginTop: 0, marginBottom: 16 },
+  homeStatCard: { flex: 1, minWidth: 0, minHeight: 94, borderRadius: 20, borderWidth: 1, padding: 13, justifyContent: 'space-between' },
+  homeStatCardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  homeStatIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  homeStatCardLabel: { fontSize: 9, fontWeight: '900', letterSpacing: 0.8 },
+  homeStatCardValue: { fontSize: 23, fontWeight: '900', letterSpacing: -0.5 },
+  homeViewAll: { color: '#A98BFF', fontSize: 11, fontWeight: '800' },
+  homeSubjectGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: 22 },
+  homeSubjectCard: { width: '48.5%', minHeight: 122, borderRadius: 19, borderWidth: 1, padding: 12, position: 'relative', overflow: 'hidden' },
+  homeSubjectIcon: { width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  homeSubjectGlyph: { fontSize: 20, fontWeight: '900' },
+  homeSubjectTitle: { fontSize: 12, fontWeight: '900' },
+  homeSubjectMeta: { fontSize: 9, marginTop: 4 },
+  homeSubjectArrow: { position: 'absolute', right: 10, top: 10, width: 25, height: 25, borderRadius: 9, backgroundColor: 'rgba(169,139,255,0.10)', alignItems: 'center', justifyContent: 'center' },
+
   homeStatCell: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3 },
   homeStatDivider: { width: StyleSheet.hairlineWidth, height: 27 },
   homeStatValue: { fontSize: 13, fontWeight: '800', letterSpacing: -0.2 },
