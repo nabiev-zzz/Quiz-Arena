@@ -644,7 +644,7 @@ function AppContent() {
                   </View>
                   <LocalizedText style={[styles.homeSubjectTitle, { color: textColor }]} numberOfLines={1}>{subject.name}</LocalizedText>
                   <LocalizedText style={[styles.homeSubjectMeta, { color: mutedColor }]}>{subject.topics.length} ta mavzu</LocalizedText>
-                  <View style={styles.homeSubjectArrow}><Ionicons name="arrow-up-right" size={14} color={tokens.colors.primary} /></View>
+                  <View style={styles.homeSubjectArrow}><Ionicons name="arrow-up-right-box" size={14} color={tokens.colors.primary} /></View>
                 </Pressable>
               ))}
             </View>
