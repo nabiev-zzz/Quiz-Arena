@@ -179,6 +179,15 @@ export class AuthService {
     return { message: 'Qurilma sessiyasi yakunlandi' };
   }
 
+  async listSessions(userId: string) {
+    return this.authTokens.listSessions(userId);
+  }
+
+  async revokeSession(userId: string, sessionId: string) {
+    await this.authTokens.revokeSession(userId, sessionId);
+    return { message: 'Qurilma sessiyasi bekor qilindi' };
+  }
+
   async logoutAll(userId: string) {
     await this.authTokens.revokeAll(userId);
     return { message: 'Barcha qurilmalardagi sessiyalar yakunlandi' };

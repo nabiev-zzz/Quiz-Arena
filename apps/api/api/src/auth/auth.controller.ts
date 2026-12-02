@@ -1,9 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Headers,
   Get,
   Patch,
+  Param,
+  ParseUUIDPipe,
   Post,
   Query,
   Request,
@@ -76,6 +79,21 @@ export class AuthController {
   @Post('logout')
   logout(@Body() dto: RefreshTokenDto) {
     return this.authService.logout(dto.refreshToken);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('sessions')
+  listSessions(@Request() request: AuthenticatedRequest) {
+    return this.authService.listSessions(request.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete('sessions/:sessionId')
+  revokeSession(
+    @Request() request: AuthenticatedRequest,
+    @Param('sessionId', new ParseUUIDPipe()) sessionId: string,
+  ) {
+    return this.authService.revokeSession(request.user.id, sessionId);
   }
 
   @UseGuards(JwtAuthGuard)
