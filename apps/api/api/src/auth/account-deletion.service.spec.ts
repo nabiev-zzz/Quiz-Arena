@@ -23,6 +23,7 @@ describe('AccountDeletionService', () => {
   let emailAuth: any;
   let otp: any;
   let storage: any;
+  let telegramBot: any;
 
   beforeEach(() => {
     users = { findOne: jest.fn().mockResolvedValue({ ...user }) };
@@ -43,10 +44,13 @@ describe('AccountDeletionService', () => {
     emailAuth = {
       issueAccountDeletionCode: jest.fn().mockResolvedValue(undefined),
       verifyAccountDeletionCode: jest.fn().mockResolvedValue('person@example.com'),
+      issueTelegramAccountDeletionCode: jest.fn().mockResolvedValue(undefined),
+      verifyTelegramAccountDeletionCode: jest.fn().mockResolvedValue(undefined),
     };
     otp = { issue: jest.fn().mockResolvedValue(undefined), verify: jest.fn().mockResolvedValue('998901234567') };
     storage = { delete: jest.fn().mockResolvedValue({ deleted: true }), deleteUserMediaPrefix: jest.fn().mockResolvedValue(undefined) };
-    service = new AccountDeletionService(users, dataSource, emailAuth, otp, storage);
+    telegramBot = { sendAccountDeletionCode: jest.fn().mockResolvedValue(undefined), getStartUrl: jest.fn().mockReturnValue('https://t.me/zukkolab_bot?start=delete_account') };
+    service = new AccountDeletionService(users, dataSource, emailAuth, otp, storage, telegramBot);
   });
 
   it('sends the code only to the account email that is already verified', async () => {
@@ -57,6 +61,30 @@ describe('AccountDeletionService', () => {
     });
     expect(emailAuth.issueAccountDeletionCode).toHaveBeenCalledWith('person@example.com');
     expect(otp.issue).not.toHaveBeenCalled();
+  });
+
+  it('sends the account deletion code to the linked Telegram bot before email or SMS', async () => {
+    users.findOne.mockResolvedValue({ ...user, telegramSubject: '123456789' });
+    await expect(service.requestCode('user-1')).resolves.toMatchObject({
+      channel: 'telegram',
+      destination: 'Telegram bot',
+      expiresInSeconds: 300,
+      botUrl: 'https://t.me/zukkolab_bot?start=delete_account',
+    });
+    expect(emailAuth.issueTelegramAccountDeletionCode).toHaveBeenCalledWith('123456789', expect.any(Function));
+    expect(emailAuth.issueAccountDeletionCode).not.toHaveBeenCalled();
+    expect(otp.issue).not.toHaveBeenCalled();
+  });
+
+  it('asks the user to start the Telegram bot before retrying when the bot chat is not open', async () => {
+    users.findOne.mockResolvedValue({ ...user, telegramSubject: '123456789' });
+    emailAuth.issueTelegramAccountDeletionCode.mockImplementation(async (_id: string, deliver: (code: string) => Promise<void>) => deliver('123456'));
+    telegramBot.sendAccountDeletionCode.mockRejectedValue(new ForbiddenException('Botni avval oching'));
+    await expect(service.requestCode('user-1')).resolves.toMatchObject({
+      channel: 'telegram',
+      requiresBotStart: true,
+      botUrl: 'https://t.me/zukkolab_bot?start=delete_account',
+    });
   });
 
   it('supports the external web request without revealing whether an account exists', async () => {
@@ -105,6 +133,14 @@ describe('AccountDeletionService', () => {
     expect(sql).toContain('DELETE FROM auth_refresh_tokens WHERE "userId" = $1');
     expect(sql).toContain('DELETE FROM users WHERE id = $1');
     expect(sql).toContain('account_deletion_media_cleanup');
+  });
+
+  it('verifies Telegram deletion codes for accounts linked to Telegram', async () => {
+    users.findOne.mockResolvedValue({ ...user, telegramSubject: '123456789' });
+    const result = await service.confirmAndDelete('user-1', '123456');
+    expect(result.deleted).toBe(true);
+    expect(emailAuth.verifyTelegramAccountDeletionCode).toHaveBeenCalledWith('123456789', '123456');
+    expect(emailAuth.verifyAccountDeletionCode).not.toHaveBeenCalled();
   });
 
   it('blocks code issuance while an external auto-renewing subscription is active', async () => {
