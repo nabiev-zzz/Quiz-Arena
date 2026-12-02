@@ -73,6 +73,7 @@ import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import LiquidDock, { type LiquidDockItem } from './src/components/LiquidDock';
 // @ts-ignore Keep the animated splash as the requested plain JavaScript component.
 import AnimatedSplash from './src/components/AnimatedSplash';
+import CarbonFiberBackground from './src/components/CarbonFiberBackground';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -832,6 +833,7 @@ function AppContent() {
         edges={['top', 'bottom']}
       >
         <StatusBar style={isDark ? 'light' : 'dark'} />
+        {isDark ? <CarbonFiberBackground /> : null}
 
         {authScreen === 'login' ? (
           <LoginScreen
@@ -868,6 +870,7 @@ function AppContent() {
       edges={['top', 'left', 'right']}
     >
       <StatusBar style={isDark ? 'light' : 'dark'} />
+      {isDark ? <CarbonFiberBackground /> : null}
       {tab !== 'battle' && tab !== 'ranking' && tab !== 'profile' ? (
         <>
         </>
