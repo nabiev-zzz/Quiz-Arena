@@ -408,15 +408,37 @@ export class BattleGateway
       this.queuedSockets.delete(client.id);
     }
 
-    for (const battle of this.activeBattles.values()) {
-      if (!battle.playerIds.includes(userId)) {
-        continue;
+    // A match may have been created by another API replica and not yet
+    // reached this node's reconciliation loop. Resolve disconnect ownership
+    // from Redis before relying on this process's in-memory map.
+    let affectedBattles: ActiveBattle[] = [];
+    if (this.battleStateStore.isReady()) {
+      try {
+        const snapshots = await this.battleStateStore.listActive();
+        for (const snapshot of snapshots) {
+          if (
+            snapshot.playerIds.includes(userId) &&
+            snapshot.socketIds[userId] === client.id
+          ) {
+            const battle = await this.getActiveBattle(snapshot.matchId);
+            if (battle && battle.socketIds[userId] === client.id) {
+              affectedBattles.push(battle);
+            }
+          }
+        }
+      } catch (error) {
+        this.logger.error('Battle uzilish holatini Redisdan olish muvaffaqiyatsiz:', error);
+        return;
       }
+    } else {
+      affectedBattles = [...this.activeBattles.values()].filter(
+        (battle) =>
+          battle.playerIds.includes(userId) &&
+          battle.socketIds[userId] === client.id,
+      );
+    }
 
-      if (battle.socketIds[userId] !== client.id) {
-        continue;
-      }
-
+    for (const battle of affectedBattles) {
       delete battle.socketIds[userId];
 
       this.logger.warn(
@@ -424,10 +446,7 @@ export class BattleGateway
       );
 
       const oldTimer = battle.disconnectTimers.get(userId);
-
-      if (oldTimer) {
-        clearTimeout(oldTimer);
-      }
+      if (oldTimer) clearTimeout(oldTimer);
 
       const timer = setTimeout(() => {
         void this.handleReconnectTimeout(battle.matchId, userId);
@@ -435,7 +454,9 @@ export class BattleGateway
 
       battle.disconnectTimers.set(userId, timer);
       battle.disconnectedAt[userId] = Date.now();
-      await this.persistBattle(battle).catch((error) => this.logger.error('Battle uzilish holati saqlanmadi:', error));
+      await this.persistBattle(battle).catch((error) =>
+        this.logger.error('Battle uzilish holati saqlanmadi:', error),
+      );
     }
   }
 
