@@ -5,6 +5,9 @@ import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
   withSpring,
+  withRepeat,
+  withTiming,
+  useAnimatedStyle,
   FadeInDown,
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
@@ -92,6 +95,30 @@ const navigation: LiquidDockItem[] = [
   { id: 'ranking', icon: 'trophy-outline', activeIcon: 'trophy', label: 'Reyting' },
   { id: 'profile', icon: 'person-outline', activeIcon: 'person', label: 'Profil' },
 ];
+
+function HomeSnowPattern() {
+  const fallOne = useSharedValue(0);
+  const fallTwo = useSharedValue(0);
+  const fallThree = useSharedValue(0);
+
+  useEffect(() => {
+    fallOne.value = withRepeat(withTiming(1, { duration: 2400 }), -1, false);
+    fallTwo.value = withRepeat(withTiming(1, { duration: 3100 }), -1, false);
+    fallThree.value = withRepeat(withTiming(1, { duration: 2800 }), -1, false);
+  }, []);
+
+  const snowOne = useAnimatedStyle(() => ({ transform: [{ translateY: fallOne.value * 24 }], opacity: 0.12 + (1 - fallOne.value) * 0.32 }));
+  const snowTwo = useAnimatedStyle(() => ({ transform: [{ translateY: fallTwo.value * 22 }], opacity: 0.10 + (1 - fallTwo.value) * 0.30 }));
+  const snowThree = useAnimatedStyle(() => ({ transform: [{ translateY: fallThree.value * 26 }], opacity: 0.10 + (1 - fallThree.value) * 0.28 }));
+
+  return (
+    <View pointerEvents="none" style={styles.homeSnowOverlay}>
+      <Animated.View style={[styles.homeSnowflake, { left: '18%', top: -7 }, snowOne]}><NativeText style={styles.homeSnowGlyph}>❄</NativeText></Animated.View>
+      <Animated.View style={[styles.homeSnowflake, { left: '57%', top: -10 }, snowTwo]}><NativeText style={styles.homeSnowGlyph}>✦</NativeText></Animated.View>
+      <Animated.View style={[styles.homeSnowflake, { right: '13%', top: -8 }, snowThree]}><NativeText style={styles.homeSnowGlyph}>❄</NativeText></Animated.View>
+    </View>
+  );
+}
 
 function AppContent() {
   const {
@@ -486,15 +513,16 @@ function AppContent() {
             hitSlop={8}
           >
             <Ionicons name="menu" size={24} color={textColor} />
+            <HomeSnowPattern />
           </Pressable>
           <View style={styles.homeBrand}>
-            <View style={styles.homeBrandIcon}><LocalizedText style={styles.homeBrandLetter}>Z</LocalizedText></View>
             <View style={styles.homeBrandText}>
-              <LocalizedText style={styles.homeAppName}>ZukkoLab</LocalizedText>
+              <LocalizedText style={[styles.homeAppName, { color: textColor }]}>ZukkoLab</LocalizedText>
             </View>
           </View>
           <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor, position: 'relative' }]} onPress={() => requireAuth(() => setShowNotificationCenter(true))} accessibilityRole="button" accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button">
             <Ionicons name="notifications-outline" size={21} color={textColor} />
+            <HomeSnowPattern />
             {notificationUnread > 0 ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 19, height: 19, paddingHorizontal: 4, borderRadius: 10, backgroundColor: '#E54868', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.colors.background }}><LocalizedText style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{notificationUnread > 99 ? '99+' : notificationUnread}</LocalizedText></View> : null}
           </Pressable>
         </View>
@@ -532,6 +560,7 @@ function AppContent() {
           >
             <LocalizedText style={[styles.dailyHomeTitle, { color: textColor }]}>Kunlik vazifalar</LocalizedText>
             <LocalizedText style={[styles.dailyHomeSubtitle, { color: mutedColor }]}>Har kuni vazifalarni qiling va mukofot oling</LocalizedText>
+            <HomeSnowPattern />
           </Pressable>
         )}
 
@@ -545,6 +574,7 @@ function AppContent() {
             >
               <Ionicons name="paper-plane" size={13} color="#2996D6" />
               <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
+              <HomeSnowPattern />
               <Ionicons name="open-outline" size={12} color="#2996D6" />
             </Pressable>
             <Pressable
@@ -555,6 +585,7 @@ function AppContent() {
             >
               <Ionicons name="logo-instagram" size={13} color="#E1306C" />
               <LocalizedText style={styles.instagramHomeButtonText}>{language === 'ru' ? 'Наш Instagram' : language === 'en' ? 'Our Instagram' : 'Instagram kanalimiz'}</LocalizedText>
+              <HomeSnowPattern />
               <Ionicons name="open-outline" size={12} color="#E1306C" />
             </Pressable>
           </View>
@@ -605,6 +636,7 @@ function AppContent() {
                   </View>
                   <LocalizedText style={[styles.homeSubjectTitle, { color: textColor }]} numberOfLines={1}>{subject.name}</LocalizedText>
                   <LocalizedText style={[styles.homeSubjectMeta, { color: mutedColor }]}>{subject.topics.length} ta mavzu</LocalizedText>
+                  <HomeSnowPattern />
                   <View style={styles.homeSubjectArrow}><Ionicons name="arrow-up-right-box" size={14} color={tokens.colors.primary} /></View>
                 </Pressable>
               ))}
@@ -662,6 +694,8 @@ function AppContent() {
                     <LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]} numberOfLines={1}>{item.detail}</LocalizedText>
                   </View>
                   <Ionicons name="chevron-forward" size={17} color={mutedColor} />
+                  <HomeSnowPattern />
+                  <HomeSnowPattern />
                 </Pressable>
               ))}
             </View>
@@ -1334,10 +1368,8 @@ const styles = StyleSheet.create({
   telegramHomeButtonText: { color: '#2996D6', fontSize: 10, fontWeight: '800' },
   homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 19, position: 'relative', zIndex: 5, elevation: 5 },
   homeBrand: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 },
-  homeBrandIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#247DB8', alignItems: 'center', justifyContent: 'center', zIndex: 6, elevation: 6, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
-  homeBrandLetter: { color: '#FFFFFF', fontSize: 23, fontWeight: '900' },
   homeBrandText: { flex: 1, minWidth: 0, justifyContent: 'center' },
-  homeAppName: { color: '#65F7FF', fontSize: 22, fontWeight: '900', letterSpacing: 0.9, textShadowColor: '#00DFFF', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 11 },
+  homeAppName: { fontSize: 22, fontWeight: '900', letterSpacing: 0.15 },
   homeProfileButton: { width: 46, height: 46, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   homeSearchWrap: { marginTop: 2, marginBottom: 18 },
   homeSearch: { minHeight: 40, borderRadius: 20, borderWidth: 1, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
@@ -1404,6 +1436,9 @@ const styles = StyleSheet.create({
   homeFeaturesPanel: { width: '100%', alignSelf: 'stretch', borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0, marginBottom: 4 },
   homeFeatureRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 3 },
   homeFeaturePressed: { opacity: 0.62, transform: [{ scale: 0.99 }] },
+  homeSnowOverlay: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', borderRadius: 16, zIndex: 0 },
+  homeSnowflake: { position: 'absolute' },
+  homeSnowGlyph: { color: '#DCEBFF', fontSize: 11, fontWeight: '700' },
   homeFeatureIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   homeFeatureTitle: { fontSize: 13, fontWeight: '800' },
   homeFeatureDescription: { fontSize: 11, lineHeight: 15, marginTop: 3 },
