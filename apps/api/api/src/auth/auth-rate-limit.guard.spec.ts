@@ -26,7 +26,7 @@ describe('AuthRateLimitGuard', () => {
 
   it('allows requests below the general auth limit', async () => {
     for (let i = 0; i < 120; i += 1) {
-      await expect(guard.canActivate(makeContext('/api/auth/login'))).resolves.toBe(true);
+      await expect(guard.canActivate(makeContext('/api/auth/me'))).resolves.toBe(true);
     }
   });
 
