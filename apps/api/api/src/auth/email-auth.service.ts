@@ -67,7 +67,7 @@ export class EmailAuthService {
     }
   }
 
-  private async issueCode(email: string, purpose: 'verify_email' | 'password_reset') {
+  private async issueCode(email: string, purpose: 'verify_email' | 'password_reset' | 'account_deletion') {
     const now = new Date();
     const recent = await this.codes.find({
       where: { email, purpose, createdAt: MoreThan(new Date(now.getTime() - 60 * 60 * 1000)) },
