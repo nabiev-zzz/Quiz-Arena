@@ -98,6 +98,10 @@ export class AuthRateLimitGuard implements CanActivate, OnModuleInit, OnModuleDe
     for (const [entryKey, entry] of this.localCounters) {
       if (entry.resetAt <= now) this.localCounters.delete(entryKey);
     }
+    if (this.localCounters.size >= 10_000 && !this.localCounters.has(key)) {
+      const oldestKey = this.localCounters.keys().next().value;
+      if (oldestKey) this.localCounters.delete(oldestKey);
+    }
     const current = this.localCounters.get(key);
     if (!current || current.resetAt <= now) {
       const next = { count: 1, resetAt: now + rule.ttlMs };
