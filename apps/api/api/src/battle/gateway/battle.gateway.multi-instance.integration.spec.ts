@@ -36,7 +36,7 @@ async function connectClient(port: number, userId: string): Promise<ClientEvent>
       }, 8_000);
       const onEvent = (payload: unknown) => {
         if (!predicate(payload)) {
-          queued.set(name, [...(queued.get(name) || []), payload]);
+          waiters.set(name, [...(waiters.get(name) || []), onEvent]);
           return;
         }
         clearTimeout(timer);
