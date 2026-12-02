@@ -74,7 +74,7 @@ export class AuthRateLimitGuard implements CanActivate, OnModuleInit, OnModuleDe
     if (/\/(?:request-otp|verification\/request|password-reset\/request)$/.test(path)) {
       rules.push({ bucket: 'otp-send', limit: 8, ttlMs: 15 * 60_000 });
     }
-    if (/\/(?:register|login|phone\/login|google|google\/start|google\/callback|google\/exchange|telegram\/start|telegram\/callback|telegram\/exchange|telegram\/bot\/verify|email\/verify|phone\/register|phone\/password-reset|email\/password-reset)$/.test(path)) {
+    if (/\/(?:register|login|phone\/login|google|google\/start|google\/callback|google\/exchange|telegram\/start|telegram\/callback|telegram\/exchange|telegram\/bot\/verify|email\/verify|phone\/register|phone\/password-reset|email\/password-reset|refresh)$/.test(path)) {
       rules.push({ bucket: 'auth-attempt', limit: 20, ttlMs: 60_000 });
     }
     if (/\/telegram\/bot\/session$/.test(path)) {

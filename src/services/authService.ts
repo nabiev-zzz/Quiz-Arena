@@ -5,6 +5,9 @@ import { API_BASE_URL, apiFetch } from '../config/api';
 export { API_BASE_URL, apiFetch };
 
 const TOKEN_KEY = 'quiz_arena_access_token';
+const REFRESH_TOKEN_KEY = 'quiz_arena_refresh_token';
+const TOKEN_EXPIRY_KEY = 'quiz_arena_access_token_expires_at';
+let refreshInFlight: Promise<string | null> | null = null;
 
 export interface AuthUser {
   id: string;
@@ -32,6 +35,9 @@ export interface AuthUser {
 
 export interface AuthResponse {
   accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  refreshExpiresIn: number;
   user: AuthUser;
 }
 
@@ -68,8 +74,13 @@ async function request<T>(
   return data as T;
 }
 
+export async function saveAuthTokens(result: AuthResponse): Promise<void> {
+  await saveToken(result.accessToken, result.expiresIn);
+  await saveRefreshToken(result.refreshToken);
+}
+
 async function persistAuth(result: AuthResponse): Promise<AuthResponse> {
-  await saveToken(result.accessToken);
+  await saveAuthTokens(result);
   return result;
 }
 
@@ -245,29 +256,107 @@ function getWebSessionStorage() {
   }
 }
 
-export async function saveToken(token: string): Promise<void> {
+async function getStoredValue(key: string): Promise<string | null> {
+  if (Platform.OS === 'web') return getWebSessionStorage()?.getItem(key) ?? null;
+  return SecureStore.getItemAsync(key);
+}
+
+async function setStoredValue(key: string, value: string): Promise<void> {
   if (Platform.OS === 'web') {
     const storage = getWebSessionStorage();
     if (!storage) throw new Error('Brauzer sessiyasi uchun xotira mavjud emas.');
-    storage.setItem(TOKEN_KEY, token);
+    storage.setItem(key, value);
     return;
   }
-  await SecureStore.setItemAsync(TOKEN_KEY, token);
+  await SecureStore.setItemAsync(key, value);
+}
+
+async function clearStoredTokens(): Promise<void> {
+  if (Platform.OS === 'web') {
+    const storage = getWebSessionStorage();
+    storage?.removeItem(TOKEN_KEY);
+    storage?.removeItem(REFRESH_TOKEN_KEY);
+    storage?.removeItem(TOKEN_EXPIRY_KEY);
+    return;
+  }
+  await Promise.all([
+    SecureStore.deleteItemAsync(TOKEN_KEY),
+    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
+    SecureStore.deleteItemAsync(TOKEN_EXPIRY_KEY),
+  ]);
+}
+
+export async function saveToken(token: string, expiresInSeconds?: number): Promise<void> {
+  await setStoredValue(TOKEN_KEY, token);
+  if (expiresInSeconds && Number.isFinite(expiresInSeconds) && expiresInSeconds > 0) {
+    await setStoredValue(TOKEN_EXPIRY_KEY, String(Date.now() + expiresInSeconds * 1000));
+  }
+}
+
+export async function saveRefreshToken(token: string): Promise<void> {
+  await setStoredValue(REFRESH_TOKEN_KEY, token);
+}
+
+export async function getRefreshToken(): Promise<string | null> {
+  return getStoredValue(REFRESH_TOKEN_KEY);
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    const refreshToken = await getRefreshToken();
+    if (!refreshToken) return null;
+    try {
+      const response = await apiFetch(`${API_BASE_URL}/api/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || typeof result.accessToken !== 'string' || typeof result.refreshToken !== 'string') {
+        await clearStoredTokens();
+        return null;
+      }
+      await saveToken(result.accessToken, Number(result.expiresIn));
+      await saveRefreshToken(result.refreshToken);
+      return result.accessToken as string;
+    } catch {
+      // Keep credentials on transient network failures so the user can retry.
+      return null;
+    }
+  })();
+  try {
+    return await refreshInFlight;
+  } finally {
+    refreshInFlight = null;
+  }
 }
 
 export async function getToken(): Promise<string | null> {
-  if (Platform.OS === 'web') {
-    return getWebSessionStorage()?.getItem(TOKEN_KEY) ?? null;
+  const token = await getStoredValue(TOKEN_KEY);
+  if (!token) return null;
+  const expiresAt = Number(await getStoredValue(TOKEN_EXPIRY_KEY));
+  if (Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt <= Date.now() + 60_000) {
+    const refreshedToken = await refreshAccessToken();
+    return refreshedToken ?? getStoredValue(TOKEN_KEY);
   }
-  return SecureStore.getItemAsync(TOKEN_KEY);
+  return token;
 }
 
 export async function removeToken(): Promise<void> {
-  if (Platform.OS === 'web') {
-    getWebSessionStorage()?.removeItem(TOKEN_KEY);
-    return;
+  const refreshToken = await getRefreshToken();
+  if (refreshToken) {
+    try {
+      await apiFetch(`${API_BASE_URL}/api/auth/logout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+    } catch {
+      // Local logout must still complete when the server is unavailable.
+    }
   }
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
+  await clearStoredTokens();
 }
 
 export async function createTelegramBotAuthSession(): Promise<{ sessionId: string; botUrl: string; expiresIn: number }> {

@@ -29,6 +29,7 @@ import {
   PhoneRegisterDto,
 } from './dto/phone-otp.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
 
 interface AuthenticatedRequest {
   user: { id: string };
@@ -65,6 +66,22 @@ export class AuthController {
   @Post('email/password-reset')
   resetEmailPassword(@Body() dto: EmailPasswordResetDto) {
     return this.emailAuthService.resetPassword(dto.email, dto.code, dto.newPassword);
+  }
+
+  @Post('refresh')
+  refresh(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshTokens(dto.refreshToken);
+  }
+
+  @Post('logout')
+  logout(@Body() dto: RefreshTokenDto) {
+    return this.authService.logout(dto.refreshToken);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('logout-all')
+  logoutAll(@Request() request: AuthenticatedRequest) {
+    return this.authService.logoutAll(request.user.id);
   }
 
   @Post('login')
