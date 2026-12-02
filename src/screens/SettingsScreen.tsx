@@ -257,7 +257,17 @@ export default function SettingsScreen({
               setDeletionError('');
               try {
                 const challenge = await requestAccountDeletionCode();
-                setDeletionDestination(challenge.destination);
+                if (challenge.requiresBotStart && challenge.botUrl) {
+                  await Linking.openURL(challenge.botUrl);
+                  showLocalizedAlert(
+                    'Telegram botni ishga tushiring',
+                    'Telegramda Start tugmasini bosing. So‘ng ZukkoLab ilovasiga qaytib, “Akkauntni o‘chirish” orqali kodni qayta so‘rang.',
+                  );
+                  return;
+                }
+                setDeletionDestination(challenge.channel === 'telegram'
+                  ? 'Telegram botiga'
+                  : `${challenge.destination} manziliga`);
                 setDeletionCode('');
                 setDeletionModalVisible(true);
               } catch (error) {
@@ -692,7 +702,7 @@ export default function SettingsScreen({
           <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 24, padding: 22, gap: 13 }}>
             <LocalizedText style={{ color: colors.text, fontSize: 20, fontWeight: '900' }}>Akkauntni tasdiqlash</LocalizedText>
             <LocalizedText style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>
-              6 xonali kod {deletionDestination} manziliga yuborildi. Kodni kiriting.
+              6 xonali kod {deletionDestination} yuborildi. Kodni kiriting.
             </LocalizedText>
             <TextInput
               value={deletionCode}

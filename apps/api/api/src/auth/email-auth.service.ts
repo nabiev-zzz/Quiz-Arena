@@ -147,6 +147,39 @@ export class EmailAuthService {
     await this.issueCode(email.trim().toLowerCase(), 'account_deletion');
   }
 
+  async issueTelegramAccountDeletionCode(
+    telegramUserId: string,
+    deliver: (code: string) => Promise<void>,
+  ) {
+    const recipient = `telegram:${telegramUserId}`;
+    const now = new Date();
+    const recent = await this.codes.find({
+      where: { email: recipient, purpose: 'account_deletion', createdAt: MoreThan(new Date(now.getTime() - 60 * 60 * 1000)) },
+      order: { createdAt: 'DESC' },
+    });
+    if (recent.length > 0 && now.getTime() - recent[0].createdAt.getTime() < 60_000) {
+      throw new HttpException('Yangi kodni 60 soniyadan keyin so‘rang.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    if (recent.length >= 3) {
+      throw new HttpException('Bir soat ichida ko‘pi bilan 3 ta kod so‘rash mumkin.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    await deliver(code);
+    await this.codes.save(this.codes.create({
+      email: recipient,
+      purpose: 'account_deletion',
+      codeHash: this.hash(code),
+      expiresAt: new Date(now.getTime() + 5 * 60 * 1000),
+      attempts: 0,
+      consumedAt: null,
+    }));
+  }
+
+  async verifyTelegramAccountDeletionCode(telegramUserId: string, code: string) {
+    await this.consumeCode(`telegram:${telegramUserId}`, 'account_deletion', code);
+  }
+
   async verifyAccountDeletionCode(email: string, code: string) {
     return this.consumeCode(email, 'account_deletion', code);
   }

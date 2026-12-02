@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  Optional,
   OnModuleDestroy,
   OnModuleInit,
   UnauthorizedException,
@@ -15,8 +16,9 @@ import { User } from '../users/entities/user.entity';
 import { CommunityStorageService } from '../users/community-storage.service';
 import { AuthOtpService } from './auth-otp.service';
 import { EmailAuthService } from './email-auth.service';
+import { TelegramBotService } from './telegram-bot.service';
 
-type DeletionChannel = 'email' | 'phone';
+type DeletionChannel = 'email' | 'phone' | 'telegram';
 const GLOBAL_DELETED_USER_ID = '00000000-0000-4000-8000-000000000001';
 
 @Injectable()
@@ -33,6 +35,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     private readonly emailAuth: EmailAuthService,
     private readonly otp: AuthOtpService,
     private readonly storage: CommunityStorageService,
+    @Optional() private readonly telegramBot?: TelegramBotService,
   ) {}
 
   onModuleInit() {
@@ -140,6 +143,38 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     this.assertDeletableUser(user as User);
     await this.assertBillingAllowsDeletion(userId);
 
+    if (user!.telegramSubject && this.telegramBot) {
+      const telegramUserId = Number(user!.telegramSubject);
+      if (!Number.isSafeInteger(telegramUserId) || telegramUserId <= 0) {
+        throw new ForbiddenException('Telegram hisobingiz tasdiqlash uchun yaroqsiz. Yordam xizmatiga murojaat qiling.');
+      }
+      try {
+        await this.emailAuth.issueTelegramAccountDeletionCode(
+          user!.telegramSubject,
+          (code) => this.telegramBot!.sendAccountDeletionCode(telegramUserId, code),
+        );
+      } catch (error) {
+        if (error instanceof ForbiddenException) {
+          return {
+            channel: 'telegram' as DeletionChannel,
+            destination: 'Telegram bot',
+            botUrl: this.telegramBot.getStartUrl('delete_account'),
+            requiresBotStart: true,
+            expiresInSeconds: 0,
+            message: error.message,
+          };
+        }
+        throw error;
+      }
+      return {
+        channel: 'telegram' as DeletionChannel,
+        destination: 'Telegram bot',
+        botUrl: this.telegramBot.getStartUrl('delete_account'),
+        expiresInSeconds: 300,
+        message: 'Tasdiqlash kodi Telegram botingizga yuborildi.',
+      };
+    }
+
     if (user!.email && user!.emailVerifiedAt) {
       await this.emailAuth.issueAccountDeletionCode(user!.email);
       return {
@@ -168,7 +203,10 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
     this.assertDeletableUser(user as User);
     await this.assertBillingAllowsDeletion(userId);
 
-    if (channel === 'email' || (!channel && user!.email && user!.emailVerifiedAt)) {
+    if (channel === 'telegram' || (!channel && user!.telegramSubject && this.telegramBot)) {
+      if (!user!.telegramSubject) throw new ForbiddenException('Bog‘langan Telegram hisobi topilmadi.');
+      await this.emailAuth.verifyTelegramAccountDeletionCode(user!.telegramSubject, code);
+    } else if (channel === 'email' || (!channel && user!.email && user!.emailVerifiedAt)) {
       if (!user!.email || !user!.emailVerifiedAt) throw new ForbiddenException('Tasdiqlangan email manzili kerak.');
       const verifiedEmail = await this.emailAuth.verifyAccountDeletionCode(user!.email, code);
       if (verifiedEmail !== user!.email) throw new UnauthorizedException('Tasdiqlash kodi noto‘g‘ri yoki muddati tugagan');
@@ -370,7 +408,10 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       await manager.query('DELETE FROM auth_oauth_codes WHERE "userId" = $1', [userId]);
       // Refresh-token rows have an explicit FK to users; remove them before the final FK audit.
       await manager.query('DELETE FROM auth_refresh_tokens WHERE "userId" = $1', [userId]);
-      await manager.query('DELETE FROM auth_email_codes WHERE email = $1', [user!.email ?? '']);
+      await manager.query(
+        'DELETE FROM auth_email_codes WHERE email = $1 OR email = $2',
+        [user!.email ?? '', user!.telegramSubject ? `telegram:${user!.telegramSubject}` : ''],
+      );
       await manager.query('DELETE FROM auth_otps WHERE "phoneNumber" = $1', [user!.phoneNumber ?? '']);
       await manager.query(
         'DELETE FROM telegram_bot_auth_sessions WHERE "telegramUserId" = $1 OR "phoneNumber" = $2',
