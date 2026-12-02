@@ -6,6 +6,10 @@ import { ZcTransaction } from '../users/entities/zc-transaction.entity';
 
 describe('BattleService — Rank tizimi', () => {
   let service: BattleService;
+  let secondService: BattleService;
+  let sharedMatchRepository: any;
+  let sharedConfigService: any;
+  let sharedDailyTasksService: any;
   let match: any;
   let users: Map<string, any>;
   let manager: any;
@@ -96,6 +100,7 @@ describe('BattleService — Rank tizimi', () => {
       find: jest.fn(async () => zcEntries),
     };
 
+    let transactionTail = Promise.resolve();
     manager = {
       getRepository: jest.fn((entity: any) => {
         if (entity === BattleMatch) return matchRepo;
@@ -105,40 +110,41 @@ describe('BattleService — Rank tizimi', () => {
       }),
     };
 
-    const matchRepository: any = {
+    sharedMatchRepository = {
       findOne: jest.fn(async () => match),
       manager: {
         transaction: jest.fn(async (callback: any) => {
-          return callback(manager);
+          const previous = transactionTail;
+          let release!: () => void;
+          transactionTail = new Promise<void>((resolve) => { release = resolve; });
+          await previous;
+          try { return await callback(manager); } finally { release(); }
         }),
       },
     };
 
-    const configService: any = {
-      get: jest.fn(() => undefined),
-    };
+    sharedConfigService = { get: jest.fn(() => undefined) };
 
     const aiService: any = {};
 
     questionRepository = { find: jest.fn(async () => []) };
     const userRepository: any = {};
 
-    const dailyTasksService: any = { recordRankedBattle: jest.fn(async () => undefined) };
+    sharedDailyTasksService = { recordRankedBattle: jest.fn(async () => undefined) };
 
     service = new BattleService(
-      configService,
+      sharedConfigService,
       aiService,
-      dailyTasksService,
-      matchRepository,
+      sharedDailyTasksService,
+      sharedMatchRepository,
       questionRepository,
       userRepository,
     );
   }
 
   afterEach(async () => {
-    if (service) {
-      await service.onModuleDestroy();
-    }
+    if (service) await service.onModuleDestroy();
+    if (secondService) await secondService.onModuleDestroy();
   });
 
   it('Ranked g‘alabada RP to‘g‘ri hisoblanadi', async () => {
@@ -291,6 +297,35 @@ describe('BattleService — Rank tizimi', () => {
     expect(secondResponse.zcChanges[playerTwoId].amount).toBe(5);
     expect(zcEntries).toHaveLength(2);
   });
+  it('ikki mustaqil API service bir vaqtda yakunlasa ham RP, ZC va daily task faqat bir marta beriladi', async () => {
+    setup('ranked', 100, 100);
+    secondService = new BattleService(
+      sharedConfigService,
+      {} as never,
+      sharedDailyTasksService,
+      sharedMatchRepository,
+      questionRepository,
+      {} as never,
+    );
+    const results = createResults(8, 2);
+    const scores = { [playerOneId]: 800, [playerTwoId]: 200 };
+
+    const [first, second] = await Promise.all([
+      service.finishMatch(match.id, scores, results),
+      secondService.finishMatch(match.id, scores, results),
+    ]);
+
+    expect(match.status).toBe('finished');
+    expect(users.get(playerOneId).rankPoints).toBe(127);
+    expect(users.get(playerTwoId).rankPoints).toBe(85);
+    expect(users.get(playerOneId).zcBalance).toBe(20);
+    expect(users.get(playerTwoId).zcBalance).toBe(5);
+    expect(zcEntries).toHaveLength(2);
+    expect(sharedDailyTasksService.recordRankedBattle).toHaveBeenCalledTimes(2);
+    expect(first.rankChanges).toEqual(second.rankChanges);
+    expect(first.zcChanges).toEqual(second.zcChanges);
+  });
+
   it('Jang tafsilotlari faqat ishtirokchiga ochiladi va savol tahlilini qaytaradi', async () => {
     setup('ranked');
     match.status = 'finished';

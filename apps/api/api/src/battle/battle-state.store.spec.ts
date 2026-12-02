@@ -88,6 +88,59 @@ describe('BattleStateStore (shared Redis)', () => {
   });
 
 
+
+  it('shares private invite rooms and host ownership across two API stores', async () => {
+    const hostUserId = `private-host-${randomUUID()}`;
+    const room = {
+      roomCode: randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase(),
+      hostUserId,
+      hostSocketId: `socket-${randomUUID()}`,
+      expiresAt: Date.now() + 600_000,
+    };
+
+    await expect(serverA.createPrivateRoom(room, 600)).resolves.toBe(true);
+    await expect(serverB.getPrivateRoom(room.roomCode)).resolves.toMatchObject(room);
+    await expect(serverB.findPrivateRoomForHost(hostUserId)).resolves.toMatchObject(room);
+
+    const duplicateHostRoom = {
+      ...room,
+      roomCode: randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase(),
+    };
+    await expect(serverB.createPrivateRoom(duplicateHostRoom, 600)).resolves.toBe(false);
+
+    await serverA.claimPrivateRoom(room.roomCode, hostUserId, room.hostSocketId);
+    await expect(serverB.getPrivateRoom(room.roomCode)).resolves.toBeNull();
+    await expect(serverA.findPrivateRoomForHost(hostUserId)).resolves.toBeNull();
+  });
+
+  it('allows only one API instance to atomically claim a private invite', async () => {
+    const hostUserId = `private-race-host-${randomUUID()}`;
+    const room = {
+      roomCode: randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase(),
+      hostUserId,
+      hostSocketId: `socket-${randomUUID()}`,
+      expiresAt: Date.now() + 600_000,
+    };
+    await serverA.createPrivateRoom(room, 600);
+
+    const claims = await Promise.all([
+      serverA.claimPrivateRoom(room.roomCode, hostUserId, room.hostSocketId),
+      serverB.claimPrivateRoom(room.roomCode, hostUserId, room.hostSocketId),
+    ]);
+
+    expect(claims.filter(Boolean)).toHaveLength(1);
+    await expect(serverA.findPrivateRoomForHost(hostUserId)).resolves.toBeNull();
+  });
+
+  it('shares private invite rate limits across API instances', async () => {
+    const userId = `private-rate-user-${randomUUID()}`;
+    const counts = await Promise.all([
+      serverA.incrementPrivateJoinAttempts(userId, 60),
+      serverB.incrementPrivateJoinAttempts(userId, 60),
+    ]);
+    expect(counts.sort((a, b) => a - b)).toEqual([1, 2]);
+  });
+
   it('accepts only one answer when two API instances race', async () => {
     const state = createState(randomUUID());
     await serverA.save(state);
@@ -100,6 +153,62 @@ describe('BattleStateStore (shared Redis)', () => {
     expect(results.filter((result) => result.accepted)).toHaveLength(1);
     const saved = await serverB.get(state.matchId);
     expect(saved?.answers['player-a']).toBeDefined();
+    await serverA.remove(state.matchId);
+  });
+
+  it('collects both players answers when they submit through different API instances', async () => {
+    const state = createState(randomUUID());
+    await serverA.save(state);
+
+    await expect(
+      serverA.recordAnswer(state.matchId, 'player-a', 'socket-a', 0, 1),
+    ).resolves.toMatchObject({ accepted: true, allAnswered: false });
+
+    await expect(
+      serverB.recordAnswer(state.matchId, 'player-b', 'socket-b', 0, 2),
+    ).resolves.toMatchObject({ accepted: true, allAnswered: true });
+
+    await expect(serverA.get(state.matchId)).resolves.toMatchObject({
+      answers: { 'player-a': 1, 'player-b': 2 },
+    });
+    await serverA.remove(state.matchId);
+  });
+
+  it('allows only one API instance to resolve the same question', async () => {
+    const state = createState(randomUUID());
+    await serverA.save(state);
+
+    const claims = await Promise.all([
+      serverA.claimQuestionResolution(state.matchId, 0),
+      serverB.claimQuestionResolution(state.matchId, 0),
+    ]);
+
+    expect(claims.filter(Boolean)).toHaveLength(1);
+    await expect(serverB.get(state.matchId)).resolves.toMatchObject({
+      questionIndex: 0,
+      resolving: true,
+    });
+    await serverA.remove(state.matchId);
+  });
+
+  it('allows only one API instance to advance after every player is ready', async () => {
+    const state = createState(randomUUID());
+    state.questionResolved = true;
+    state.readyPlayers = [...state.playerIds];
+    await serverA.save(state);
+
+    const advances = await Promise.all([
+      serverA.claimAdvance(state.matchId),
+      serverB.claimAdvance(state.matchId),
+    ]);
+
+    expect(advances.filter(Boolean)).toHaveLength(1);
+    await expect(serverA.get(state.matchId)).resolves.toMatchObject({
+      questionIndex: 1,
+      questionResolved: false,
+      readyPlayers: [],
+      answers: {},
+    });
     await serverA.remove(state.matchId);
   });
 
