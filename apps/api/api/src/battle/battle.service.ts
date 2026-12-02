@@ -75,6 +75,7 @@ interface BattleRankingEntry {
   username: string;
   avatarUrl: string | null;
   profileFrame: string | null;
+  avatarDecoration: string | null;
   matches: number;
   wins: number;
   losses: number;
@@ -1046,6 +1047,7 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
         username: true,
         avatarUrl: true,
         profileFrame: true,
+        avatarDecoration: true,
         rankPoints: true,
       },
     });
@@ -1067,6 +1069,7 @@ export class BattleService implements OnModuleInit, OnModuleDestroy {
           username: user.username,
           avatarUrl: user.avatarUrl,
           profileFrame: user.profileFrame ?? null,
+          avatarDecoration: user.avatarDecoration ?? null,
           rankPoints: user.rankPoints ?? 0,
           rankTier: getBattleRankTier(user.rankPoints ?? 0),
           matches: stats.matches,
