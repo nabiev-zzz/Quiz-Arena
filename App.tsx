@@ -38,6 +38,7 @@ import { getDailyTasks, claimDailyTask, type DailyTask } from './src/services/da
 import { syncPushNotifications } from './src/services/pushNotificationsService';
 import { getNotifications } from './src/services/notificationsService';
 import { getBattleLeaderboard } from './src/services/battleService';
+import { getLearningStats } from './src/services/learningService';
 
 import LearnScreen from './src/screens/LearnScreen';
 import DailyTasksScreen from './src/screens/DailyTasksScreen';
@@ -214,6 +215,7 @@ function AppContent() {
   const homeDailyDateRef = useRef('');
   const [homeDailyLoading, setHomeDailyLoading] = useState(false);
   const [homeRankPosition, setHomeRankPosition] = useState<number | null>(null);
+  const [homeSubjectProgress, setHomeSubjectProgress] = useState<Record<string, number>>({});
 
   const loadHomeDailyTasks = async () => {
     if (!user) return;
@@ -368,6 +370,10 @@ function AppContent() {
     if (tab !== 'home' || !user) return;
     void loadHomeDailyTasks();
     let active = true;
+    void getLearningStats().then((stats) => {
+      if (!active) return;
+      setHomeSubjectProgress(Object.fromEntries(stats.subjectBreakdown.map((item) => [item.subjectId, Math.round(item.accuracy)])));
+    }).catch(() => { if (active) setHomeSubjectProgress({}); });
     void getBattleLeaderboard(100).then((entries) => {
       if (!active) return;
       const ordered = [...entries].sort((a, b) => (b.rankPoints ?? 0) - (a.rankPoints ?? 0));
@@ -615,8 +621,8 @@ function AppContent() {
                 <Pressable key={subject.id} style={({ pressed }) => [styles.homeSubjectCard, { backgroundColor: tokens.colors.surface, borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => openTab('learn', () => setSelectedSubject(subject))} accessibilityRole="button" accessibilityLabel={subject.name + ', ' + subject.topics.length + ' ta mavzu'}>
                   <View style={[styles.homeSubjectIcon, { backgroundColor: subject.color + '22' }]}><LocalizedText style={[styles.homeSubjectGlyph, { color: subject.color }]}>{subject.icon}</LocalizedText></View>
                   <LocalizedText style={[styles.homeSubjectTitle, { color: textColor }]} numberOfLines={1}>{subject.name}</LocalizedText>
-                  <LocalizedText style={[styles.homeSubjectMeta, { color: mutedColor }]}>{subject.topics.length} ta mavzu</LocalizedText>
-                  <View style={[styles.homeSubjectProgressTrack, { backgroundColor: isDark ? '#29334B' : '#E5EAF4' }]}><View style={[styles.homeSubjectProgressFill, { backgroundColor: subject.color, width: '0%' }]} /></View>
+                  <LocalizedText style={[styles.homeSubjectMeta, { color: mutedColor }]}>{subject.topics.length} ta mavzu · {homeSubjectProgress[subject.id] ?? 0}%</LocalizedText>
+                  <View style={[styles.homeSubjectProgressTrack, { backgroundColor: isDark ? '#29334B' : '#E5EAF4' }]}><View style={[styles.homeSubjectProgressFill, { backgroundColor: subject.color, width: (homeSubjectProgress[subject.id] ?? 0) + '%' }]} /></View>
                 </Pressable>
               ))}
             </View>
