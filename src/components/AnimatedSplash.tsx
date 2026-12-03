@@ -251,6 +251,16 @@ export default function AnimatedSplash({
     };
   }, [complete, progress, skipFade, startOrResume]);
 
+  const skip = useCallback(() => {
+    if (finishedRef.current || skippingRef.current) return;
+    skippingRef.current = true;
+    pausedRef.current = false;
+    cancelAnimation(progress);
+    skipFade.value = withTiming(0, { duration: 450, easing: Easing.out(Easing.cubic) }, (finished) => {
+      if (finished) runOnJS(complete)();
+    });
+  }, [complete, progress, skipFade]);
+
   useEffect(() => {
     if (Platform.OS !== 'web') {
       const back = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -270,16 +280,6 @@ export default function AnimatedSplash({
       if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeyDown);
     };
   }, [skip]);
-
-  const skip = useCallback(() => {
-    if (finishedRef.current || skippingRef.current) return;
-    skippingRef.current = true;
-    pausedRef.current = false;
-    cancelAnimation(progress);
-    skipFade.value = withTiming(0, { duration: 450, easing: Easing.out(Easing.cubic) }, (finished) => {
-      if (finished) runOnJS(complete)();
-    });
-  }, [complete, progress, skipFade]);
 
   const diskStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 0.18, 0.5], [0, 0.68, 0.86], Extrapolation.CLAMP),
