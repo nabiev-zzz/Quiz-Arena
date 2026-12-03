@@ -19,6 +19,7 @@ import Animated, {
   interpolate,
   runOnJS,
   useAnimatedStyle,
+  useAnimatedReaction,
   useSharedValue,
   withTiming,
   type SharedValue,
@@ -26,6 +27,7 @@ import Animated, {
 
 type AnimatedSplashProps = {
   onFinish: () => void;
+  onReveal?: (duration?: number) => void;
   name?: string;
   slogan?: string;
 };
@@ -134,6 +136,7 @@ function AnimatedSloganLetter({
 
 export default function AnimatedSplash({
   onFinish,
+  onReveal,
   name = 'ZukkoLab',
   slogan = 'Where curiosity becomes craft.',
 }: AnimatedSplashProps) {
@@ -143,6 +146,8 @@ export default function AnimatedSplash({
   const skipFade = useSharedValue(1);
   const [accessibilityChecked, setAccessibilityChecked] = useState(false);
   const finishRef = useRef(onFinish);
+  const revealRef = useRef(onReveal);
+  const revealStartedRef = useRef(false);
   const finishedRef = useRef(false);
   const skippingRef = useRef(false);
   const pausedRef = useRef(false);
@@ -163,7 +168,14 @@ export default function AnimatedSplash({
 
   useEffect(() => {
     finishRef.current = onFinish;
-  }, [onFinish]);
+    revealRef.current = onReveal;
+  }, [onFinish, onReveal]);
+
+  const reveal = useCallback((duration = 750) => {
+    if (revealStartedRef.current) return;
+    revealStartedRef.current = true;
+    revealRef.current?.(duration);
+  }, []);
 
   const complete = useCallback(() => {
     if (finishedRef.current) return;
@@ -212,7 +224,7 @@ export default function AnimatedSplash({
       if (!mounted) return;
       reducedMotionRef.current = enabled;
       setAccessibilityChecked(true);
-      if (enabled) complete();
+      if (enabled) { reveal(0); complete(); }
       else startOrResume();
     }).catch(() => {
       if (mounted) { setAccessibilityChecked(true); startOrResume(); }
@@ -249,17 +261,18 @@ export default function AnimatedSplash({
       cancelAnimation(progress);
       cancelAnimation(skipFade);
     };
-  }, [complete, progress, skipFade, startOrResume]);
+  }, [complete, progress, reveal, skipFade, startOrResume]);
 
   const skip = useCallback(() => {
     if (finishedRef.current || skippingRef.current) return;
     skippingRef.current = true;
     pausedRef.current = false;
+    reveal(450);
     cancelAnimation(progress);
     skipFade.value = withTiming(0, { duration: 450, easing: Easing.out(Easing.cubic) }, (finished) => {
       if (finished) runOnJS(complete)();
     });
-  }, [complete, progress, skipFade]);
+  }, [complete, progress, reveal, skipFade]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
@@ -280,6 +293,16 @@ export default function AnimatedSplash({
       if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeyDown);
     };
   }, [skip]);
+
+  useAnimatedReaction(
+    () => progress.value,
+    (value, previous) => {
+      if (value >= 0.875 && (previous === null || previous < 0.875)) {
+        runOnJS(reveal)(750);
+      }
+    },
+    [reveal],
+  );
 
   const diskStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 0.18, 0.5], [0, 0.68, 0.86], Extrapolation.CLAMP),
