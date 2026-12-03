@@ -1253,11 +1253,19 @@ export default function App() {
     opacity: appReveal.value,
     transform: [{ scale: 0.985 + appReveal.value * 0.015 }],
   }));
+  const appRevealStarted = useRef(!shouldShowIntro.current);
   const nativeSplashHidden = useRef(false);
 
+  const revealApp = (duration = 750) => {
+    if (appRevealStarted.current) return;
+    appRevealStarted.current = true;
+    if (duration <= 0) appReveal.value = 1;
+    else appReveal.value = withTiming(1, { duration });
+  };
+
   const finishIntro = () => {
+    revealApp();
     setShowIntro(false);
-    appReveal.value = withTiming(1, { duration: 450 });
   };
 
   const handleRootLayout = () => {
@@ -1282,7 +1290,7 @@ export default function App() {
           </ThemeProvider>
         </AppSettingsProvider>
 
-        {showIntro && <AnimatedSplash onFinish={finishIntro} />}
+        {showIntro && <AnimatedSplash onFinish={finishIntro} onReveal={revealApp} />}
       </SafeAreaProvider>
     </View>
   );
