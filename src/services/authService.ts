@@ -370,7 +370,7 @@ async function refreshAccessToken(): Promise<string | null> {
       if (!response.ok) {
         // Only a definitive auth rejection means the refresh credential is invalid.
         // Keep tokens on server errors so a temporary outage cannot sign the user out.
-        if (response.status === 401 || response.status === 403) {
+        if (response.status === 400 || response.status === 401 || response.status === 403) {
           await clearStoredTokens();
         }
         return null;
@@ -399,7 +399,18 @@ export async function getToken(): Promise<string | null> {
   const expiresAt = Number(await getStoredValue(TOKEN_EXPIRY_KEY));
   if (Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt <= Date.now() + 60_000) {
     const refreshedToken = await refreshAccessToken();
-    return refreshedToken ?? getStoredValue(TOKEN_KEY);
+    if (refreshedToken) return refreshedToken;
+
+    const [remainingToken, remainingRefreshToken] = await Promise.all([
+      getStoredValue(TOKEN_KEY),
+      getRefreshToken(),
+    ]);
+    if (remainingRefreshToken) {
+      // Refresh failed without a definitive auth rejection (for example, a
+      // timeout or 5xx). Stop session restoration and preserve both tokens.
+      throw new AuthRequestError('Server bilan vaqtincha aloqa yo‘q. Qayta urinib ko‘ring.', 503);
+    }
+    return remainingToken;
   }
   return token;
 }
