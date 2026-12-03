@@ -2,6 +2,7 @@ import { LocalizedText, LocalizedTextInput, showLocalizedAlert } from '../i18n/L
 import React, { useEffect, useRef, useState } from 'react';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { AccessibilityInfo, ActivityIndicator, Alert, AppState, Image, Modal, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -53,6 +54,7 @@ function getAvatarUrl(style: string, seed: string) {
 export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPress, onPremiumPress, onShopPress, onTransactionsPress, onUserPress, dockStretch }: ProfileScreenProps) {
   const { user, updateProfile, refreshUser, logout } = useAuth();
   const { tokens, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const C = {
     background: tokens.colors.background,
     surface: tokens.colors.surface,
@@ -361,14 +363,13 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
       <View pointerEvents="none" style={styles.atmosphereClip}>
         <ProfileAtmosphere value={user.profileFrame} active={effectsVisible} reducedMotion={reduceMotion} />
       </View>
-      <LinearGradient pointerEvents="none" colors={['transparent', isDark ? '#080D1A' : '#EDF4FF']} style={styles.bottomDockBackdrop} />
       <Animated.ScrollView
         onScroll={dockScrollHandler}
         scrollEventThrottle={16}
         stickyHeaderIndices={[3]}
         removeClippedSubviews
         style={styles.container}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: 104 + Math.max(insets.bottom, 8) }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
@@ -783,6 +784,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
           <LocalizedText style={styles.logoutText}>Hisobdan chiqish</LocalizedText>
         </Pressable>
       </Animated.ScrollView>
+      <LinearGradient pointerEvents="none" colors={['transparent', isDark ? '#080D1A' : '#EDF4FF']} style={[styles.bottomDockBackdrop, { height: 104 + Math.max(insets.bottom, 8) }]} />
 
       <Modal visible={avatarPickerVisible} transparent animationType="slide" onRequestClose={() => setAvatarPickerVisible(false)}>
         <View style={styles.modalBackground}>
@@ -837,7 +839,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
   return StyleSheet.create({
     screen: { flex: 1, width: '100%', alignSelf: 'stretch', backgroundColor: C.background, position: 'relative', margin: 0, padding: 0 },
     container: { flex: 1, width: '100%', backgroundColor: 'transparent', margin: 0, padding: 0 },
-    content: { width: '100%', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 196 },
+    content: { width: '100%', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 104 },
     bottomDockBackdrop: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 112, zIndex: 8 },
     atmosphereClip: { position: 'absolute', top: 0, left: 0, right: 0, height: 252, overflow: 'hidden', zIndex: 0 },
     loading: { flex: 1, backgroundColor: 'transparent', justifyContent: 'center', alignItems: 'center' },
