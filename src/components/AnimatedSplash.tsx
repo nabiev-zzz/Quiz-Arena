@@ -150,7 +150,7 @@ function AnimatedSloganLetter({
       ],
     };
   });
-  return <Animated.Text style={[styles.sloganLetter, { fontSize }, style]}>{letter === ' ' ? '\u00A0' : letter}</Animated.Text>;
+  return <Animated.Text style={[styles.sloganLetter, { fontSize, letterSpacing: fontSize * 0.14 }, style]}>{letter === ' ' ? '\u00A0' : letter}</Animated.Text>;
 }
 
 export default function AnimatedSplash({
