@@ -147,48 +147,33 @@ function AppContent() {
     if (!ready || otaCheckStarted.current || !Updates.isEnabled) return;
     let active = true;
 
-    const checkForAppUpdate = async () => {
+    const checkAndInstallUpdate = async () => {
       try {
-        const result = await Updates.checkForUpdateAsync();
-        if (!active || !result.isAvailable) return;
-        const copy = language === 'ru'
-          ? { title: 'Доступно обновление', body: 'Для ZukkoLab доступна новая версия. Обновить приложение сейчас?', update: 'Обновить', later: 'Позже', downloading: 'Загрузка обновления…', ready: 'Обновление загружено. Перезапустить приложение?', restart: 'Перезапустить', error: 'Не удалось загрузить обновление. Попробуйте позже.' }
-          : language === 'en'
-            ? { title: 'Update available', body: 'A new ZukkoLab update is ready. Would you like to update now?', update: 'Update', later: 'Later', downloading: 'Downloading update…', ready: 'Update downloaded. Restart the app now?', restart: 'Restart now', error: 'Could not download the update. Please try again later.' }
-            : { title: 'Yangi versiya mavjud', body: 'ZukkoLab uchun sinov yangilanishi tayyor. Yangilash tugmasi orqali o‘rnating.', update: 'Yangilash', later: 'Keyinroq', downloading: 'Yangilanish yuklanmoqda…', ready: 'Yangilanish yuklandi. Ilovani qayta ochamizmi?', restart: 'Hozir qayta ochish', error: 'Yangilanishni yuklab bo‘lmadi. Keyinroq urinib ko‘ring.' };
+        const update = await Updates.checkForUpdateAsync();
+        if (!active || !update.isAvailable) return;
 
-        Alert.alert(copy.title, copy.body, [
-          { text: copy.later, style: 'cancel' },
-          {
-            text: copy.update,
-            onPress: () => {
-              void (async () => {
-                try {
-                  const downloaded = await Updates.fetchUpdateAsync();
-                  if (!active || !downloaded.isNew) return;
-                  Alert.alert(copy.title, copy.ready, [
-                    { text: copy.later, style: 'cancel' },
-                    { text: copy.restart, onPress: () => { void Updates.reloadAsync(); } },
-                  ]);
-                } catch {
-                  if (active) Alert.alert(copy.title, copy.error);
-                }
-              })();
-            },
-          },
-        ]);
-      } catch {
-        // OTA checks are optional; network/update-service issues must not block app startup.
+        const downloaded = await Updates.fetchUpdateAsync();
+        if (!active || !downloaded.isNew) return;
+
+        // Apply the downloaded bundle immediately so users do not remain on an old UI.
+        await Updates.reloadAsync();
+      } catch (error) {
+        // OTA is best-effort: never block app startup when offline or the update service is unavailable.
+        if (__DEV__) console.warn('ZukkoLab OTA update check failed:', error);
       }
     };
 
     const timer = setTimeout(() => {
       if (!active || otaCheckStarted.current) return;
       otaCheckStarted.current = true;
-      void checkForAppUpdate();
-    }, 1800);
-    return () => { active = false; clearTimeout(timer); };
-  }, [ready, language]);
+      void checkAndInstallUpdate();
+    }, 1200);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [ready]);
 
   const dockStretch = useSharedValue(0);
   const lastDockScrollY = useSharedValue(0);
