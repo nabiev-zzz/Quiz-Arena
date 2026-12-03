@@ -373,7 +373,7 @@ export default function AnimatedSplash({
 
 const styles = StyleSheet.create({
   container: { ...StyleSheet.absoluteFill, zIndex: 1000, elevation: 1000 },
-  backdrop: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#07080D', alignItems: 'center' },
+  backdrop: { ...StyleSheet.absoluteFill, overflow: 'hidden', backgroundColor: '#07080D', alignItems: 'center' },
   largeDisk: { position: 'absolute', backgroundColor: '#1F3535', shadowColor: '#6EE7D0', shadowOpacity: 0.16, shadowRadius: 44, elevation: 2 },
   logoGroup: { position: 'absolute', alignItems: 'center' },
   logoStage: { position: 'absolute', top: 0, alignItems: 'center', justifyContent: 'center' },
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   appLetter: { color: '#EAF2FF', fontWeight: '800', letterSpacing: 0.25, includeFontPadding: false },
   tagline: { position: 'absolute', width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10 },
   sloganLetter: { color: '#9AA7BD', fontWeight: '500', letterSpacing: 0 },
-  skipLayer: { ...StyleSheet.absoluteFillObject, zIndex: 2 },
+  skipLayer: { ...StyleSheet.absoluteFill, zIndex: 2 },
   skip: { position: 'absolute', right: 16, minHeight: 34, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(154,167,189,0.55)', backgroundColor: 'rgba(7,8,13,0.35)' },
   skipText: { color: '#9AA7BD', fontSize: 13, fontWeight: '600' },
 });
