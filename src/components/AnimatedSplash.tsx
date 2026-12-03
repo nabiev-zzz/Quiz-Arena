@@ -72,13 +72,11 @@ function Particle({
       t,
       [0.25, 0.375, 0.625],
       [radius * 2.05, radius * (0.91 + (index % 4) * 0.012), 0],
-      Extrapolation.CLAMP,
     );
     const opacity = interpolateEase(
       t,
       [0.245, 0.275, 0.43, 0.625],
       [0, 0.92, 0.82, 0],
-      Extrapolation.CLAMP,
     );
     const size = 2 + (index % 3);
     return {
