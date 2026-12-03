@@ -162,7 +162,9 @@ export default function LiquidDock({
 
 const styles = StyleSheet.create({
   position: {
-    position: 'absolute',
+    // On mobile web the document can scroll independently of the app view.
+    // Pin the dock to the browser viewport instead of the scrolling page.
+    position: Platform.OS === 'web' ? ('fixed' as any) : 'absolute',
     left: 16,
     right: 16,
     zIndex: 100,
