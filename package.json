@@ -45,5 +45,14 @@
     "web": "expo start --web",
     "test:video-fit": "node --test tests/community-video-fit.test.mjs"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "install": {
+      "exclude": [
+        "expo",
+        "expo-file-system",
+        "expo-notifications"
+      ]
+    }
+  }
 }
