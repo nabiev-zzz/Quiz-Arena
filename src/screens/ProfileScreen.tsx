@@ -446,17 +446,17 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
 
         <Pressable style={styles.editButton} onPress={onEditPress} disabled={!onEditPress}>
           <Ionicons name="create-outline" size={17} color="#10233B" />
-          <LocalizedText style={styles.editButtonText}>Profilni tahrirlash</LocalizedText>
+          <LocalizedText style={styles.editButtonText} numberOfLines={1}>Profilni tahrirlash</LocalizedText>
         </Pressable>
 
         <View style={styles.tabs}>
-          <ScrollView ref={tabScrollRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabList}>
+          <ScrollView ref={tabScrollRef} horizontal scrollEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false} style={styles.tabScroll} contentContainerStyle={styles.tabList}>
             {tabs.map((tab, index) => (
               <Pressable key={tab.key} style={[styles.tab, activeTab === tab.key && styles.tabActive]} onPress={() => {
                 setActiveTab(tab.key);
                 requestAnimationFrame(() => tabScrollRef.current?.scrollTo({ x: Math.max(0, index * 86 - 92), animated: true }));
               }} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab.key }}>
-                <LocalizedText style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}>{tab.label}</LocalizedText>
+                <LocalizedText style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]} numberOfLines={1}>{tab.label}</LocalizedText>
               </Pressable>
             ))}
           </ScrollView>
@@ -846,7 +846,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     header: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
     headerButton: { width: 40, height: 40, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
     headerTitle: { color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 2 },
-    identity: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 0, paddingTop: 8, paddingBottom: 8, marginBottom: 4, minHeight: 136 },
+    identity: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 0, paddingTop: 8, paddingBottom: 8, marginBottom: 0, minHeight: 136 },
     avatarColumn: { width: 128, height: 128, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
     avatarStage: { width: 128, height: 128, alignItems: 'center', justifyContent: 'center', position: 'relative' },
     avatarEffectStage: { width: 128, height: 128, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
@@ -890,8 +890,8 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     avatarInitials: { color: C.text, fontSize: 34, fontWeight: '800' },
     cameraButton: { position: 'absolute', right: 16, bottom: 16, width: 34, height: 34, borderRadius: 17, backgroundColor: '#B9DFFF', borderWidth: 3, borderColor: C.background, alignItems: 'center', justifyContent: 'center', zIndex: 6 },
     decoration: { position: 'absolute', top: 8, left: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: C.surfaceRaised, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', zIndex: 4 },
-    nameRow: { flexDirection: 'row', alignItems: 'center', width: '100%', minWidth: 0, gap: 6 },
-    displayName: { color: C.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.35, flex: 1, minWidth: 0 },
+    nameRow: { flexDirection: 'row', alignItems: 'center', width: '100%', minWidth: 0, gap: 8 },
+    displayName: { color: C.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.35, flex: 1, flexShrink: 1, minWidth: 0 },
     rankBadge: { width: 24, height: 24, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
     levelRow: { height: 20, flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
     handleRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 6, minWidth: 0, height: 20, marginTop: 0 },
@@ -899,7 +899,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     handle: { color: C.text, fontSize: 11, lineHeight: 16, flexShrink: 1, minWidth: 0 },
     levelPill: { minHeight: 20, paddingHorizontal: 7, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised },
     levelText: { color: C.text, fontSize: 9, fontWeight: '900', letterSpacing: 0.3 },
-    socialStatsRow: { width: '100%', flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8, marginTop: 4, marginBottom: 12, paddingHorizontal: 4 },
+    socialStatsRow: { width: '100%', flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8, marginTop: 0, marginBottom: 12, paddingHorizontal: 4 },
     socialStat: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 8 },
     socialStatNumber: { color: C.text, fontSize: 16, fontWeight: '900', lineHeight: 19 },
     socialStatLabel: { color: C.text, fontSize: 10, fontWeight: '700', lineHeight: 14, textAlign: 'center', includeFontPadding: false },
@@ -907,12 +907,13 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     badgeSlot: { width: 24, height: 24, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     badgeOverflow: { minWidth: 28, height: 24, paddingHorizontal: 5, borderRadius: 8, backgroundColor: C.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
     badgeOverflowText: { color: C.text, fontSize: 10, fontWeight: '900' },
-    editButton: { height: 48, borderRadius: 16, backgroundColor: '#B9DFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 12 },
-    editButtonText: { color: '#10233B', fontSize: 14, fontWeight: '800' },
-    tabs: { minHeight: 56, flexDirection: 'row', alignItems: 'center', padding: 5, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, marginBottom: 16, zIndex: 10, elevation: 5, overflow: 'hidden' },
-    tabList: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 24 },
+    editButton: { width: '100%', minHeight: 52, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#B9DFFF', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 12 },
+    editButtonText: { color: '#10233B', fontSize: 14, fontWeight: '800', flexShrink: 0 },
+    tabs: { width: '100%', minHeight: 56, flexDirection: 'row', alignItems: 'center', padding: 5, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, marginBottom: 16, zIndex: 10, elevation: 5, overflow: 'hidden' },
+    tabScroll: { flex: 1, minWidth: 0, alignSelf: 'stretch' },
+    tabList: { flexGrow: 0, flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 30 },
     tabsRightFade: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 22 },
-    tab: { minWidth: 82, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderRadius: 12 },
+    tab: { minWidth: 82, minHeight: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderRadius: 12 },
     tabActive: { backgroundColor: C.tabActive, },
     tabText: { color: C.text, fontSize: 11, fontWeight: '700' },
     tabTextActive: { color: '#FFFFFF', fontWeight: '900' },
