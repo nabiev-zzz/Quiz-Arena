@@ -74,6 +74,13 @@ export default function BattleScreen({
   const { user, refreshUser } = useAuth();
 
   const [section, setSection] = useState<Section>(initialSection);
+
+  // BattleScreen stays mounted when the bottom dock switches between Battle and Ranking.
+  // Keep its internal section synchronized with the tab selected by the app shell.
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
+
   const [mode, setMode] = useState<BattleMode>('casual');
 
   const [connected, setConnected] = useState(false);
