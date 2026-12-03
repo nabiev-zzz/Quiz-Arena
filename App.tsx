@@ -32,11 +32,13 @@ import {
 } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { subjects as learningSubjects } from './src/data/subjects';
 import { getDailyTasks, claimDailyTask, type DailyTask } from './src/services/dailyTasksService';
 import { syncPushNotifications } from './src/services/pushNotificationsService';
 import { getNotifications } from './src/services/notificationsService';
 import { getBattleLeaderboard } from './src/services/battleService';
+import { getLearningStats } from './src/services/learningService';
 
 import LearnScreen from './src/screens/LearnScreen';
 import DailyTasksScreen from './src/screens/DailyTasksScreen';
@@ -213,6 +215,7 @@ function AppContent() {
   const homeDailyDateRef = useRef('');
   const [homeDailyLoading, setHomeDailyLoading] = useState(false);
   const [homeRankPosition, setHomeRankPosition] = useState<number | null>(null);
+  const [homeSubjectProgress, setHomeSubjectProgress] = useState<Record<string, number>>({});
 
   const loadHomeDailyTasks = async () => {
     if (!user) return;
@@ -367,6 +370,10 @@ function AppContent() {
     if (tab !== 'home' || !user) return;
     void loadHomeDailyTasks();
     let active = true;
+    void getLearningStats().then((stats) => {
+      if (!active) return;
+      setHomeSubjectProgress(Object.fromEntries(stats.subjectBreakdown.map((item) => [item.subjectId, Math.round(item.accuracy)])));
+    }).catch(() => { if (active) setHomeSubjectProgress({}); });
     void getBattleLeaderboard(100).then((entries) => {
       if (!active) return;
       const ordered = [...entries].sort((a, b) => (b.rankPoints ?? 0) - (a.rankPoints ?? 0));
@@ -493,221 +500,138 @@ function AppContent() {
       { key: 'friends', title: translateText('Hamjamiyat', language), detail: translateText('Do‘stlar orttir', language), icon: 'people-outline' as const },
       { key: 'premium', title: 'Premium', detail: translateText('Bilimingga investitsiya kirit', language), icon: 'diamond-outline' as const },
     ];
-    const featureMatches = normalizedQuery
-      ? features.filter((item) => `${item.title} ${item.detail}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery))
-      : [];
-    const subjectMatches = normalizedQuery
-      ? learningSubjects.filter((subject) => `${subject.name} ${translateText(subject.name, language)} ${subject.description} ${translateText(subject.description, language)}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery)).slice(0, 8)
-      : [];
-    const topicMatches = normalizedQuery
-      ? learningSubjects.flatMap((subject) => subject.topics.filter((topic) => `${subject.name} ${topic.name} ${topic.description}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery)).map((topic) => ({ subject, topic }))).slice(0, 20)
-      : [];
+    const featureMatches = normalizedQuery ? features.filter((item) => (item.title + ' ' + item.detail).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery)) : [];
+    const subjectMatches = normalizedQuery ? learningSubjects.filter((subject) => (subject.name + ' ' + translateText(subject.name, language) + ' ' + subject.description + ' ' + translateText(subject.description, language)).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery)).slice(0, 8) : [];
+    const topicMatches = normalizedQuery ? learningSubjects.flatMap((subject) => subject.topics.filter((topic) => (subject.name + ' ' + topic.name + ' ' + topic.description).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(normalizedQuery)).map((topic) => ({ subject, topic }))).slice(0, 20) : [];
     const openFeature = (key: string) => {
-      if (key === 'friends') {
-        openTab('profile', () => setSelectedPublicUsername('__community__'));
-        return;
-      }
-      if (key === 'premium') {
-        openTab('profile', () => setShowPremium(true));
-        return;
-      }
-      if (key === 'settings') {
-        openTab('profile', () => setShowSettings(true));
-        return;
-      }
+      if (key === 'friends') { openTab('profile', () => setSelectedPublicUsername('__community__')); return; }
+      if (key === 'premium') { openTab('profile', () => setShowPremium(true)); return; }
+      if (key === 'settings') { openTab('profile', () => setShowSettings(true)); return; }
       if (key === 'tutor') {
-        openTab('tutor');
-        setShowSettings(false);
-        setShowPremium(false);
-        setSelectedPublicUsername(null);
-        setSelectedSubject(null);
-        setSelectedTopic(null);
-        return;
+        openTab('tutor'); setShowSettings(false); setShowPremium(false);
+        setSelectedPublicUsername(null); setSelectedSubject(null); setSelectedTopic(null); return;
       }
       openTab(key as Tab);
     };
+    const xp = user?.xp ?? 0;
+    const xpMilestoneProgress = Math.min(100, (xp % 1000) / 10);
+    const completedTasks = homeDailyTasks.filter((task) => task.completed).length;
+    const taskCount = homeDailyTasks.length;
+    const visibleTasks = homeDailyTasks.slice(0, 3);
 
     return (
       <>
         <View style={styles.homeHeader}>
-          <Pressable
-            style={[styles.homeMenuButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(225,238,250,0.16)' : '#FFFFFF') : tokens.colors.surfaceElevated, borderColor: isLiquidGlass ? (isDark ? 'rgba(220,236,250,0.34)' : 'rgba(255,255,255,0.95)') : borderColor,  }]}
-            onPress={() => setShowNavigationDrawer(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Yon menyuni ochish"
-            hitSlop={8}
-          >
-            <Ionicons name="menu" size={24} color={textColor} />
+          <Pressable style={({ pressed }) => [styles.homeMenuButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => setShowNavigationDrawer(true)} accessibilityRole="button" accessibilityLabel="Yon menyuni ochish" hitSlop={8}>
+            <Ionicons name="menu" size={22} color={textColor} />
           </Pressable>
           <View style={styles.homeBrand}>
             <View style={styles.homeBrandText}>
               <LocalizedText style={[styles.homeAppName, { color: textColor }]}>ZukkoLab</LocalizedText>
+              <LocalizedText style={[styles.homeHeaderCaption, { color: mutedColor }]}>Bilim sari har kuni</LocalizedText>
             </View>
           </View>
-          <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor, position: 'relative' }]} onPress={() => requireAuth(() => setShowNotificationCenter(true))} accessibilityRole="button" accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button">
+          <Pressable style={({ pressed }) => [styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => requireAuth(() => setShowNotificationCenter(true))} accessibilityRole="button" accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button">
             <Ionicons name="notifications-outline" size={21} color={textColor} />
             {notificationUnread > 0 ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 19, height: 19, paddingHorizontal: 4, borderRadius: 10, backgroundColor: '#E54868', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.colors.background }}><LocalizedText style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{notificationUnread > 99 ? '99+' : notificationUnread}</LocalizedText></View> : null}
           </Pressable>
         </View>
-
-        <View style={[styles.homeSearchWrap, { width: '98%', alignSelf: 'center' }]}>
-          <View style={[styles.homeSearch, { borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor, backgroundColor: isLiquidGlass ? (isDark ? 'rgba(18,31,49,0.54)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}>
+        <View style={styles.homeSearchWrap}>
+          <View style={[styles.homeSearch, { borderColor, backgroundColor: tokens.colors.surface }]}>
             <Ionicons name="search-outline" size={19} color={mutedColor} />
             <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Funksiya, fan yoki mavzuni qidiring" placeholderTextColor={mutedColor} style={[styles.homeSearchInput, { color: textColor }]} returnKeyType="search" autoCorrect={false} accessibilityLabel="Ilova bo‘ylab qidirish" />
-            {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={mutedColor} /></Pressable>}
+            {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10} style={styles.homeClearSearch}><Ionicons name="close-circle" size={19} color={mutedColor} /></Pressable>}
           </View>
         </View>
 
-        {normalizedQuery.length === 0 && (
-          <View style={[styles.homeLevelCard, { backgroundColor: isDark ? '#211934' : tokens.colors.surface, borderColor }]}>
-            <View style={styles.homeLevelBadge}>
-              <Ionicons name="trophy" size={23} color="#F5C451" />
-            </View>
-            <View style={styles.homeLevelCopy}>
-              <LocalizedText style={[styles.homeLevelTitle, { color: textColor }]}>Daraja {user?.level ?? 1}</LocalizedText>
-              <LocalizedText style={[styles.homeLevelSubtitle, { color: mutedColor }]}>Bilim yo‘lingizda davom eting</LocalizedText>
-            </View>
-            <View style={styles.homeLevelBalance}>
-              <LocalizedText style={styles.homeLevelBalanceLabel}>ZC BALANS</LocalizedText>
-              <LocalizedText style={[styles.homeLevelBalanceValue, { color: textColor }]}>{(user?.zcBalance ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
-            </View>
-          </View>
-        )}
-
-        {normalizedQuery.length === 0 && (
-          <Pressable
-            style={[styles.dailyHomeCard, { backgroundColor: tokens.colors.surface, borderColor, borderWidth: 1 }]}
-            onPress={() => requireAuth(() => setShowDailyTasks(true))}
-            accessibilityRole="button"
-            accessibilityLabel="Barcha kunlik vazifalarni ochish"
-          >
-            <LocalizedText style={[styles.dailyHomeTitle, { color: textColor }]}>Kunlik vazifalar</LocalizedText>
-            <LocalizedText style={[styles.dailyHomeSubtitle, { color: mutedColor }]}>Har kuni vazifalarni qiling va mukofot oling</LocalizedText>
-          </Pressable>
-        )}
-
-        {normalizedQuery.length === 0 && (
-          <View style={styles.homeSocialLinks}>
-            <Pressable
-              style={[styles.telegramHomeButton, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(35,105,170,0.20)' : 'rgba(45,145,220,0.10)') : isDark ? 'rgba(45,145,220,0.16)' : 'rgba(45,145,220,0.08)', borderColor: isDark ? 'rgba(85,170,235,0.28)' : 'rgba(45,145,220,0.18)' }]}
-              onPress={openTelegramChannel}
-              accessibilityRole="button"
-              accessibilityLabel={language === 'ru' ? 'Открыть Telegram канал' : language === 'en' ? 'Open Telegram channel' : 'Telegram kanalini ochish'}
-            >
-              <Ionicons name="paper-plane" size={13} color="#2996D6" />
-              <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
-              <Ionicons name="open-outline" size={12} color="#2996D6" />
-            </Pressable>
-            <Pressable
-              style={[styles.instagramHomeButton, { backgroundColor: isDark ? 'rgba(225,48,108,0.13)' : 'rgba(225,48,108,0.07)', borderColor: 'rgba(225,48,108,0.22)' }]}
-              onPress={openInstagramChannel}
-              accessibilityRole="button"
-              accessibilityLabel={language === 'ru' ? 'Открыть Instagram' : language === 'en' ? 'Open Instagram' : 'Instagram sahifasini ochish'}
-            >
-              <Ionicons name="logo-instagram" size={13} color="#E1306C" />
-              <LocalizedText style={styles.instagramHomeButtonText}>{language === 'ru' ? 'Наш Instagram' : language === 'en' ? 'Our Instagram' : 'Instagram kanalimiz'}</LocalizedText>
-              <Ionicons name="open-outline" size={12} color="#E1306C" />
-            </Pressable>
-          </View>
-        )}
-
-        {normalizedQuery.length === 0 && (
-          <View style={styles.homeStatsGrid}>
-            <View style={[styles.homeStatCard, { backgroundColor: tokens.colors.surface, borderColor }]}>
-              <View style={styles.homeStatCardTop}>
-                <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(169,139,255,0.14)' }]}>
-                  <Ionicons name="flash" size={17} color="#A98BFF" />
-                </View>
-                <LocalizedText style={[styles.homeStatCardLabel, { color: mutedColor }]}>JAMI XP</LocalizedText>
-              </View>
-              <LocalizedText style={[styles.homeStatCardValue, { color: textColor }]}>{(user?.xp ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
-            </View>
-            <View style={[styles.homeStatCard, { backgroundColor: tokens.colors.surface, borderColor }]}>
-              <View style={styles.homeStatCardTop}>
-                <View style={[styles.homeStatIcon, { backgroundColor: 'rgba(245,196,81,0.13)' }]}>
-                  <Ionicons name="trophy-outline" size={17} color="#F5C451" />
-                </View>
-                <LocalizedText style={[styles.homeStatCardLabel, { color: mutedColor }]}>REYTING</LocalizedText>
-              </View>
-              <LocalizedText style={[styles.homeStatCardValue, { color: textColor }]}>{homeRankPosition ? '#' + homeRankPosition : '—'}</LocalizedText>
-            </View>
-          </View>
-        )}
-
-        {normalizedQuery.length === 0 && (
+        {normalizedQuery.length === 0 ? (
           <>
+            <View style={[styles.homeOverviewCard, { backgroundColor: tokens.colors.surface, borderColor }]}>
+              <View style={styles.homeOverviewTop}>
+                <View style={styles.homeLevelBadge}><Ionicons name="trophy" size={21} color="#F5C451" /></View>
+                <View style={styles.homeOverviewLevel}>
+                  <LocalizedText style={[styles.homeOverviewEyebrow, { color: mutedColor }]}>SIZNING DARAJANGIZ</LocalizedText>
+                  <LocalizedText style={[styles.homeLevelTitle, { color: textColor }]}>Daraja {user?.level ?? 1}</LocalizedText>
+                </View>
+                <View style={styles.homeLevelBalance}>
+                  <LocalizedText style={styles.homeLevelBalanceLabel}>ZC BALANS</LocalizedText>
+                  <LocalizedText style={[styles.homeLevelBalanceValue, { color: textColor }]}>{(user?.zcBalance ?? 0).toLocaleString('uz-UZ')}</LocalizedText>
+                </View>
+              </View>
+              <View style={styles.homeXpRow}>
+                <View style={styles.homeXpLabelRow}>
+                  <LocalizedText style={[styles.homeXpCaption, { color: mutedColor }]}>KEYINGI 1 000 XP</LocalizedText>
+                  <LocalizedText style={[styles.homeXpValue, { color: textColor }]}>{xp.toLocaleString('uz-UZ')} XP</LocalizedText>
+                </View>
+                <View style={[styles.homeXpTrack, { backgroundColor: isDark ? '#29334B' : '#E5EAF4' }]}><View style={[styles.homeXpFill, { width: xpMilestoneProgress + '%' }]} /></View>
+              </View>
+              <View style={[styles.homeOverviewFooter, { borderTopColor: borderColor }]}>
+                <View style={styles.homeOverviewFooterItem}>
+                  <Ionicons name="trophy-outline" size={15} color="#F5C451" />
+                  <LocalizedText style={[styles.homeOverviewFooterLabel, { color: mutedColor }]}>REYTING</LocalizedText>
+                  <LocalizedText style={[styles.homeOverviewFooterValue, { color: textColor }]}>{homeRankPosition ? '#' + homeRankPosition : '—'}</LocalizedText>
+                </View>
+                <LocalizedText style={[styles.homeOverviewFooterHint, { color: mutedColor }]}>Har kuni rivojlaning</LocalizedText>
+              </View>
+            </View>
+
+            <Pressable style={({ pressed }) => [styles.dailyHomeCard, { backgroundColor: tokens.colors.surface, borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => requireAuth(() => setShowDailyTasks(true))} accessibilityRole="button" accessibilityLabel="Barcha kunlik vazifalarni ochish">
+              <View style={styles.dailyHomeTop}>
+                <View style={styles.dailyHomeHeading}>
+                  <View style={styles.dailyHomeIcon}><Ionicons name="calendar-outline" size={19} color="#FFFFFF" /></View>
+                  <View style={styles.homeFeatureCopy}>
+                    <LocalizedText style={[styles.dailyHomeTitle, { color: textColor }]}>Kunlik vazifalar</LocalizedText>
+                    <LocalizedText style={[styles.dailyHomeSubtitle, { color: mutedColor }]}>Har kuni vazifalarni qiling va mukofot oling</LocalizedText>
+                  </View>
+                </View>
+                <View style={styles.dailyTodayPill}><LocalizedText style={styles.dailyTodayText}>{homeDailyLoading ? '...' : completedTasks + '/' + (taskCount || 3)}</LocalizedText></View>
+              </View>
+              {homeDailyLoading ? (
+                <View style={styles.homeTaskSkeleton}><View style={[styles.homeSkeletonLine, { width: '72%' }]} /><View style={[styles.homeSkeletonLine, { width: '48%' }]} /></View>
+              ) : visibleTasks.length > 0 ? (
+                <View style={styles.dailyTaskList}>
+                  {visibleTasks.map((task) => {
+                    const progress = task.target > 0 ? Math.min(1, task.progress / task.target) : 0;
+                    return (
+                      <View key={task.id} style={styles.homeTaskRow}>
+                        <View style={styles.homeTaskCopy}>
+                          <LocalizedText style={[styles.homeTaskTitle, { color: textColor }]} numberOfLines={1}>{task.title}</LocalizedText>
+                          <LocalizedText style={[styles.homeTaskMeta, { color: mutedColor }]} numberOfLines={1}>{task.progress}/{task.target}</LocalizedText>
+                        </View>
+                        <View style={[styles.homeTaskProgressTrack, { backgroundColor: isDark ? '#29334B' : '#E5EAF4' }]}><View style={[styles.homeTaskProgressFill, { width: (progress * 100) + '%' }]} /></View>
+                        <View style={styles.dailyRewardPill}><LocalizedText style={styles.dailyRewardText}>+{task.reward} ZC</LocalizedText></View>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : <LocalizedText style={[styles.dailyHomeSubtitle, { color: mutedColor }]}>Vazifalar hozircha mavjud emas. Batafsil ko‘rish uchun bosing.</LocalizedText>}
+              <View style={[styles.homeDailyFooter, { borderTopColor: borderColor }]}>
+                <LocalizedText style={[styles.homeDailyFooterText, { color: mutedColor }]}>{taskCount > 0 ? completedTasks + '/' + taskCount + ' vazifa bajarildi' : 'Bugungi vazifalarni ko‘ring'}</LocalizedText>
+                <LocalizedText style={styles.homeViewAll}>Barchasi</LocalizedText>
+                <Ionicons name="chevron-forward" size={16} color={tokens.colors.primary} />
+              </View>
+            </Pressable>
+
             <View style={styles.homeSectionHeader}>
               <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>FANLARINGIZ</LocalizedText>
-              <Pressable onPress={() => openTab('learn')} hitSlop={8}>
-                <LocalizedText style={styles.homeViewAll}>Barchasi</LocalizedText>
-              </Pressable>
+              <Pressable onPress={() => openTab('learn')} hitSlop={8} style={styles.homeViewAllHit}><LocalizedText style={styles.homeViewAll}>Barchasi</LocalizedText></Pressable>
             </View>
             <View style={styles.homeSubjectGrid}>
-              {learningSubjects.slice(0, 4).map((subject) => (
-                <Pressable
-                  key={subject.id}
-                  style={({ pressed }) => [styles.homeSubjectCard, { backgroundColor: tokens.colors.surface, borderColor }, pressed && styles.homeFeaturePressed]}
-                  onPress={() => openTab('learn', () => setSelectedSubject(subject))}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${subject.name}, ${subject.topics.length} ta mavzu`}
-                >
-                  <View style={[styles.homeSubjectIcon, { backgroundColor: `${subject.color}22` }]}>
-                    <LocalizedText style={[styles.homeSubjectGlyph, { color: subject.color }]}>{subject.icon}</LocalizedText>
-                  </View>
+              {learningSubjects.map((subject) => (
+                <Pressable key={subject.id} style={({ pressed }) => [styles.homeSubjectCard, { backgroundColor: tokens.colors.surface, borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => openTab('learn', () => setSelectedSubject(subject))} accessibilityRole="button" accessibilityLabel={subject.name + ', ' + subject.topics.length + ' ta mavzu'}>
+                  <View style={[styles.homeSubjectIcon, { backgroundColor: subject.color + '22' }]}><LocalizedText style={[styles.homeSubjectGlyph, { color: subject.color }]}>{subject.icon}</LocalizedText></View>
                   <LocalizedText style={[styles.homeSubjectTitle, { color: textColor }]} numberOfLines={1}>{subject.name}</LocalizedText>
-                  <LocalizedText style={[styles.homeSubjectMeta, { color: mutedColor }]}>{subject.topics.length} ta mavzu</LocalizedText>
-                  <View style={styles.homeSubjectArrow}><Ionicons name="arrow-up-right-box" size={14} color={tokens.colors.primary} /></View>
+                  <LocalizedText style={[styles.homeSubjectMeta, { color: mutedColor }]}>{subject.topics.length} ta mavzu · {homeSubjectProgress[subject.id] ?? 0}%</LocalizedText>
+                  <View style={[styles.homeSubjectProgressTrack, { backgroundColor: isDark ? '#29334B' : '#E5EAF4' }]}><View style={[styles.homeSubjectProgressFill, { backgroundColor: subject.color, width: (homeSubjectProgress[subject.id] ?? 0) + '%' }]} /></View>
                 </Pressable>
               ))}
             </View>
-          </>
-        )}
 
-        {normalizedQuery.length > 0 ? (
-          <View style={styles.homeSearchResults}>
-            {featureMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>FUNKSIYALAR</LocalizedText>}
-            {featureMatches.map((item) => (
-              <Pressable key={item.key} style={[styles.homeSearchRow, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.74)' : 'rgba(255,255,255,0.72)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.90)') : borderColor }]} onPress={() => openFeature(item.key)}>
-                <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(36,125,184,0.10)' }]}><Ionicons name={item.icon} size={19} color={tokens.colors.primaryLight} /></View>
-                <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{item.title}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{item.detail}</LocalizedText></View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-              </Pressable>
-            ))}
-            {subjectMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>FANLAR</LocalizedText>}
-            {subjectMatches.map((subject) => (
-              <Pressable key={subject.id} style={[styles.homeSearchRow, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.74)' : 'rgba(255,255,255,0.72)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor }]} onPress={() => { openTab('learn'); setSelectedSubject(subject); }}>
-                <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><LocalizedText style={styles.homeSearchGlyph}>{subject.icon}</LocalizedText></View>
-                <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{subject.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.description}</LocalizedText></View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-              </Pressable>
-            ))}
-            {topicMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>MAVZULAR</LocalizedText>}
-            {topicMatches.map(({ subject, topic }) => (
-              <Pressable key={subject.id + ':' + topic.id} style={[styles.homeSearchRow, { backgroundColor: isLiquidGlass ? (isDark ? 'rgba(25,40,61,0.78)' : 'rgba(255,255,255,0.76)') : tokens.colors.surface, borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.28)' : 'rgba(255,255,255,0.94)') : borderColor }]} onPress={() => { setSelectedSubject(subject); setSelectedTopic(topic); setLearningLessonMode(true); setCompletedLessonDurationSeconds(0); lessonStartedAt.current = Date.now(); setTab('learn'); }}>
-                <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><Ionicons name="book-outline" size={18} color={tokens.colors.primaryLight} /></View>
-                <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{topic.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.name} · {topic.description}</LocalizedText></View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-              </Pressable>
-            ))}
-            {featureMatches.length + subjectMatches.length + topicMatches.length === 0 && <LocalizedText style={[styles.homeEmpty, { color: mutedColor }]}>“{searchQuery}” bo‘yicha natija topilmadi.</LocalizedText>}
-          </View>
-        ) : (
-          <>
-            <View style={styles.homeSectionHeader}>
-              <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>BARCHA IMKONIYATLAR</LocalizedText>
-            </View>
-            <View style={styles.homeFeaturesPanel}>
-              {features.map((item) => (
-                <Pressable
-                  key={item.key}
-                  style={({ pressed }) => [styles.homeFeatureRow, pressed && styles.homeFeaturePressed]}
-                  onPress={() => openFeature(item.key)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.title}. ${item.detail}`}
-                >
-                  <View style={[styles.homeFeatureIcon, { backgroundColor: isDark ? 'rgba(139,203,255,0.12)' : 'rgba(36,125,184,0.08)' }]}>
-                    <Ionicons name={item.icon} size={19} color={tokens.colors.primary} />
-                  </View>
+            <View style={styles.homeSectionHeader}><LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>BOSHQA IMKONIYATLAR</LocalizedText></View>
+            <View style={[styles.homeFeaturesPanel, { backgroundColor: tokens.colors.surface, borderColor }]}>
+              {features.filter((item) => ['tutor', 'friends', 'premium'].includes(item.key)).map((item, index) => (
+                <Pressable key={item.key} style={({ pressed }) => [styles.homeFeatureRow, index < 2 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)} accessibilityRole="button" accessibilityLabel={item.title + '. ' + item.detail}>
+                  <View style={[styles.homeFeatureIcon, { backgroundColor: isDark ? 'rgba(139,203,255,0.12)' : 'rgba(36,125,184,0.08)' }]}><Ionicons name={item.icon} size={19} color={tokens.colors.primary} /></View>
                   <View style={styles.homeFeatureCopy}>
                     <LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{item.title}</LocalizedText>
                     <LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]} numberOfLines={1}>{item.detail}</LocalizedText>
@@ -716,8 +640,52 @@ function AppContent() {
                 </Pressable>
               ))}
             </View>
+
+            <View style={styles.homeSocialSection}>
+              <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>BIZNI KUZATING</LocalizedText>
+              <View style={styles.homeSocialLinks}>
+                <Pressable style={({ pressed }) => [styles.telegramHomeButton, { backgroundColor: 'rgba(45,145,220,0.12)', borderColor: 'rgba(85,170,235,0.28)' }, pressed && styles.homeFeaturePressed]} onPress={openTelegramChannel} accessibilityRole="button" accessibilityLabel={language === 'ru' ? 'Открыть Telegram канал' : language === 'en' ? 'Open Telegram channel' : 'Telegram kanalini ochish'}>
+                  <Ionicons name="paper-plane" size={15} color="#55B7F0" />
+                  <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
+                  <Ionicons name="open-outline" size={13} color="#55B7F0" />
+                </Pressable>
+                <Pressable style={({ pressed }) => [styles.instagramHomeButton, { backgroundColor: 'rgba(225,48,108,0.12)', borderColor: 'rgba(225,48,108,0.28)' }, pressed && styles.homeFeaturePressed]} onPress={openInstagramChannel} accessibilityRole="button" accessibilityLabel={language === 'ru' ? 'Открыть Instagram' : language === 'en' ? 'Open Instagram' : 'Instagram sahifasini ochish'}>
+                  <Ionicons name="logo-instagram" size={15} color="#F06A9A" />
+                  <LocalizedText style={styles.instagramHomeButtonText}>{language === 'ru' ? 'Наш Instagram' : language === 'en' ? 'Our Instagram' : 'Instagram kanalimiz'}</LocalizedText>
+                  <Ionicons name="open-outline" size={13} color="#F06A9A" />
+                </Pressable>
+              </View>
+            </View>
             <LocalizedText style={[styles.homeFooterText, { color: mutedColor }]}>Bilimingni oshir. Bellash. Natijangni ko‘rsat.</LocalizedText>
           </>
+        ) : (
+          <View style={styles.homeSearchResults}>
+            {featureMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>FUNKSIYALAR</LocalizedText>}
+            {featureMatches.map((item) => (
+              <Pressable key={item.key} style={({ pressed }) => [styles.homeSearchRow, { backgroundColor: tokens.colors.surface, borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => openFeature(item.key)}>
+                <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(36,125,184,0.10)' }]}><Ionicons name={item.icon} size={19} color={tokens.colors.primaryLight} /></View>
+                <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{item.title}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{item.detail}</LocalizedText></View>
+                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
+              </Pressable>
+            ))}
+            {subjectMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>FANLAR</LocalizedText>}
+            {subjectMatches.map((subject) => (
+              <Pressable key={subject.id} style={({ pressed }) => [styles.homeSearchRow, { backgroundColor: tokens.colors.surface, borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => { openTab('learn'); setSelectedSubject(subject); }}>
+                <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><LocalizedText style={styles.homeSearchGlyph}>{subject.icon}</LocalizedText></View>
+                <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{subject.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.description}</LocalizedText></View>
+                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
+              </Pressable>
+            ))}
+            {topicMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>MAVZULAR</LocalizedText>}
+            {topicMatches.map(({ subject, topic }) => (
+              <Pressable key={subject.id + ':' + topic.id} style={({ pressed }) => [styles.homeSearchRow, { backgroundColor: tokens.colors.surface, borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => { setSelectedSubject(subject); setSelectedTopic(topic); setLearningLessonMode(true); setCompletedLessonDurationSeconds(0); lessonStartedAt.current = Date.now(); setTab('learn'); }}>
+                <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><Ionicons name="book-outline" size={18} color={tokens.colors.primaryLight} /></View>
+                <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{topic.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.name} · {topic.description}</LocalizedText></View>
+                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
+              </Pressable>
+            ))}
+            {featureMatches.length + subjectMatches.length + topicMatches.length === 0 && <LocalizedText style={[styles.homeEmpty, { color: mutedColor }]}>“{searchQuery}” bo‘yicha natija topilmadi.</LocalizedText>}
+          </View>
         )}
       </>
     );
@@ -1149,23 +1117,12 @@ function AppContent() {
       </Modal>
 
       <View pointerEvents="none" style={styles.ambientBackground}>
-        <View
-          style={[
-            styles.ambientOrb,
-            styles.ambientOrbOne,
-            {
-              backgroundColor: isLiquidGlass ? 'rgba(122,190,235,0.22)' : 'transparent',
-            },
-          ]}
-        />
-        <View
-          style={[
-            styles.ambientOrb,
-            styles.ambientOrbTwo,
-            {
-              backgroundColor: isLiquidGlass ? 'rgba(176,164,235,0.18)' : 'transparent',
-            },
-          ]}
+        <LinearGradient
+          colors={isDark ? ['#1A2450', '#101A35', '#080D1D'] : ['#E5EAFE', '#F3F6FF', '#F8FAFF']}
+          locations={[0, 0.48, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={styles.ambientGradient}
         />
       </View>
 
@@ -1339,7 +1296,40 @@ const styles = StyleSheet.create({
 
 
 
-  homeMenuButton: { width: 46, height: 46, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+
+  homeHeaderCaption: { color: '#A8B3CB', fontSize: 10, fontWeight: '600', marginTop: 2, letterSpacing: 0.2 },
+  homeClearSearch: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  homeOverviewCard: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 14 },
+  homeOverviewTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  homeOverviewLevel: { flex: 1, minWidth: 0, gap: 3 },
+  homeOverviewEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  homeXpRow: { marginTop: 14, gap: 7 },
+  homeXpLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  homeXpCaption: { fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
+  homeXpValue: { fontSize: 11, fontWeight: '800' },
+  homeXpTrack: { height: 6, borderRadius: 99, overflow: 'hidden' },
+  homeXpFill: { height: 6, borderRadius: 99, backgroundColor: '#8B73E6' },
+  homeOverviewFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, marginTop: 12, paddingTop: 10 },
+  homeOverviewFooterItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  homeOverviewFooterLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.6 },
+  homeOverviewFooterValue: { fontSize: 12, fontWeight: '900' },
+  homeOverviewFooterHint: { fontSize: 10 },
+  homeTaskSkeleton: { gap: 9, paddingVertical: 9 },
+  homeSkeletonLine: { height: 9, borderRadius: 8, backgroundColor: 'rgba(145,157,180,0.24)' },
+  homeTaskRow: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  homeTaskCopy: { width: '36%', minWidth: 0 },
+  homeTaskTitle: { fontSize: 10, fontWeight: '800' },
+  homeTaskMeta: { fontSize: 9, marginTop: 2 },
+  homeTaskProgressTrack: { flex: 1, height: 5, borderRadius: 99, overflow: 'hidden' },
+  homeTaskProgressFill: { height: 5, borderRadius: 99, backgroundColor: '#8B73E6' },
+  homeDailyFooter: { flexDirection: 'row', alignItems: 'center', gap: 7, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 11, paddingTop: 10 },
+  homeDailyFooterText: { flex: 1, fontSize: 10 },
+  homeViewAllHit: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 6 },
+  homeSubjectProgressTrack: { height: 4, borderRadius: 99, overflow: 'hidden', marginTop: 9 },
+  homeSubjectProgressFill: { height: 4, borderRadius: 99 },
+  homeSocialSection: { marginTop: 2, marginBottom: 4, gap: 10 },
+
+  homeMenuButton: { width: 48, height: 48, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   drawerOverlay: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(8,7,18,0.56)' },
   drawerBackdrop: StyleSheet.absoluteFill,
   drawerPanel: { width: '86%', maxWidth: 380, height: '100%', borderRightWidth: 1, paddingHorizontal: 17, paddingTop: 8, paddingBottom: 8, overflow: 'hidden' },
@@ -1378,19 +1368,19 @@ const styles = StyleSheet.create({
   telegramWelcomeLater: { paddingHorizontal: 18, paddingVertical: 12, marginTop: 3 },
   telegramWelcomeLaterText: { fontSize: 12, fontWeight: '700' },
   homeSocialLinks: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, marginTop: -7, marginBottom: 13 },
-  instagramHomeButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  instagramHomeButton: { minHeight: 48, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 8 },
   instagramHomeButtonText: { color: '#E1306C', fontSize: 10, fontWeight: '800' },
-  telegramHomeButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, marginTop: -7, marginBottom: 13 },
+  telegramHomeButton: { minHeight: 48, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 8 },
   telegramHomeButtonText: { color: '#2996D6', fontSize: 10, fontWeight: '800' },
-  homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 19, position: 'relative', zIndex: 5, elevation: 5 },
+  homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, position: 'relative', zIndex: 5 },
   homeBrand: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 },
   homeBrandText: { flex: 1, minWidth: 0, justifyContent: 'center' },
   homeAppName: { fontSize: 22, fontWeight: '900', letterSpacing: 0.15 },
-  homeProfileButton: { width: 46, height: 46, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  homeProfileButton: { width: 48, height: 48, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   homeSearchWrap: { marginTop: 2, marginBottom: 18 },
-  homeSearch: { minHeight: 40, borderRadius: 20, borderWidth: 1, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
+  homeSearch: { minHeight: 48, borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
   homeSearchInput: { flex: 1, minWidth: 0, paddingVertical: 12, fontSize: 14 },
-  dailyHomeCard: { width: '100%', alignSelf: 'stretch', borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 15, marginBottom: 18, overflow: 'hidden' },
+  dailyHomeCard: { width: '100%', alignSelf: 'stretch', borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 13, marginBottom: 20, overflow: 'hidden' },
   dailyHomeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
   dailyHomeHeading: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   dailyHomeIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#247DB8', alignItems: 'center', justifyContent: 'center' },
@@ -1434,7 +1424,7 @@ const styles = StyleSheet.create({
   homeStatCardValue: { fontSize: 23, fontWeight: '900', letterSpacing: -0.5 },
   homeViewAll: { color: '#A98BFF', fontSize: 11, fontWeight: '800' },
   homeSubjectGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: 22 },
-  homeSubjectCard: { width: '48.5%', minHeight: 122, borderRadius: 19, borderWidth: 1, padding: 12, position: 'relative', overflow: 'hidden' },
+  homeSubjectCard: { width: '48.5%', minHeight: 116, borderRadius: 16, borderWidth: 1, padding: 12, position: 'relative', overflow: 'hidden' },
   homeSubjectIcon: { width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   homeSubjectGlyph: { fontSize: 20, fontWeight: '900' },
   homeSubjectTitle: { fontSize: 12, fontWeight: '900' },
@@ -1446,12 +1436,12 @@ const styles = StyleSheet.create({
   homeStatValue: { fontSize: 13, fontWeight: '800', letterSpacing: -0.2 },
   homeStatLabel: { fontSize: 8, fontWeight: '700', marginTop: 0, textAlign: 'center' },
   homeSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  homeSectionTitle: { fontSize: 10, fontWeight: '900', letterSpacing: 1.35 },
+  homeSectionTitle: { fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
   homeXpChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(245,196,81,0.12)', borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5 },
   homeXpText: { color: '#F5C451', fontSize: 10, fontWeight: '900' },
-  homeFeaturesPanel: { width: '100%', alignSelf: 'stretch', borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0, marginBottom: 4 },
+  homeFeaturesPanel: { width: '100%', alignSelf: 'stretch', borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 2, marginBottom: 4 },
   homeFeatureRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 3 },
-  homeFeaturePressed: { opacity: 0.62, transform: [{ scale: 0.99 }] },
+  homeFeaturePressed: { opacity: 0.82, transform: [{ scale: 0.97 }] },
   homeFeatureIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   homeFeatureTitle: { fontSize: 13, fontWeight: '800' },
   homeFeatureDescription: { fontSize: 11, lineHeight: 15, marginTop: 3 },
@@ -1509,26 +1499,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#080D1D',
   },
-  ambientBackground: {
-    ...StyleSheet.absoluteFill,
-    overflow: 'hidden',
-  },
-  ambientOrb: {
-    position: 'absolute',
-    borderRadius: 999,
-  },
-  ambientOrbOne: {
-    width: 260,
-    height: 260,
-    top: 20,
-    right: -120,
-  },
-  ambientOrbTwo: {
-    width: 220,
-    height: 220,
-    top: 300,
-    left: -120,
-  },
+  ambientBackground: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  ambientGradient: { position: 'absolute', top: 0, left: 0, right: 0, height: 360 },
+
   loadingScreen: {
     flex: 1,
     backgroundColor: '#0B1020',

@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -51,7 +50,7 @@ function DockItem({
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.item, { width }]}
+      style={({ pressed }) => [styles.item, { width }, pressed && styles.itemPressed]}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       accessibilityLabel={item.label}
@@ -116,15 +115,14 @@ export default function LiquidDock({
           styles.dock,
           {
             borderColor: tokens.colors.borderStrong,
-            backgroundColor: isLiquidGlass ? tokens.colors.surfaceGlass : tokens.colors.surface,
-            shadowOpacity: isLiquidGlass ? 0.20 : 0.06,
-            shadowRadius: isLiquidGlass ? 26 : 8,
-            shadowOffset: { width: 0, height: isLiquidGlass ? 8 : 3 },
-            elevation: isLiquidGlass ? 14 : 2,
+            backgroundColor: isDark ? '#0B1224' : '#F8FAFF',
+            shadowOpacity: 0.08,
+            shadowRadius: 10,
+            shadowOffset: { width: 0, height: 3 },
+            elevation: 4,
           },
         ]}
       >
-        {isLiquidGlass && Platform.OS !== 'android' ? <BlurView pointerEvents="none" intensity={58} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
         {itemWidth > 0 && (
           <Animated.View
             pointerEvents="none"
@@ -170,17 +168,17 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   dock: {
-    height: 72,
-    borderRadius: 24,
+    height: 68,
+    borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.20,
-    shadowRadius: 26,
-    elevation: 14,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 4,
   },
   itemsRow: {
     ...StyleSheet.absoluteFill,
@@ -203,6 +201,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 2,
   },
+  itemPressed: { opacity: 0.84, transform: [{ scale: 0.97 }] },
   itemInner: {
     alignItems: 'center',
     justifyContent: 'center',
