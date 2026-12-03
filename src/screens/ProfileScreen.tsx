@@ -61,7 +61,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
     purple: isDark ? tokens.colors.primary : '#1E6798',
     purpleSoft: isDark ? '#24183D' : '#EEE9FF',
     tabActive: '#245D8A',
-    gold: isDark ? C.gold : '#805A00',
+    gold: isDark ? '#D9B65B' : '#805A00',
     text: tokens.colors.text,
     muted: isDark ? tokens.colors.textSecondary : '#626D7B',
     subtle: isDark ? tokens.colors.textSecondary : '#626D7B',
