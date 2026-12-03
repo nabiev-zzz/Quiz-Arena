@@ -388,6 +388,57 @@ function AppContent() {
   const mutedColor = tokens.colors.textMuted;
   const borderColor = tokens.colors.glassBorder;
 
+  // Keep the web document and its scroll-overscroll area on the app theme.
+  // Without a full-height document, mobile browsers can expose a white body
+  // below the React Native root when the user pulls past the page boundary.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+
+    const html = document.documentElement;
+    const body = document.body;
+    const root = document.getElementById('root');
+    const previous = {
+      htmlMinHeight: html.style.minHeight,
+      htmlBackground: html.style.backgroundColor,
+      bodyMinHeight: body.style.minHeight,
+      bodyHeight: body.style.height,
+      bodyMargin: body.style.margin,
+      bodyBackground: body.style.backgroundColor,
+      bodyOverscroll: body.style.overscrollBehaviorY,
+      rootMinHeight: root?.style.minHeight ?? '',
+      rootHeight: root?.style.height ?? '',
+      rootBackground: root?.style.backgroundColor ?? '',
+    };
+
+    html.style.minHeight = '100%';
+    html.style.backgroundColor = backgroundColor;
+    body.style.minHeight = '100dvh';
+    body.style.height = '100%';
+    body.style.margin = '0';
+    body.style.backgroundColor = backgroundColor;
+    body.style.overscrollBehaviorY = 'none';
+    if (root) {
+      root.style.minHeight = '100dvh';
+      root.style.height = '100%';
+      root.style.backgroundColor = backgroundColor;
+    }
+
+    return () => {
+      html.style.minHeight = previous.htmlMinHeight;
+      html.style.backgroundColor = previous.htmlBackground;
+      body.style.minHeight = previous.bodyMinHeight;
+      body.style.height = previous.bodyHeight;
+      body.style.margin = previous.bodyMargin;
+      body.style.backgroundColor = previous.bodyBackground;
+      body.style.overscrollBehaviorY = previous.bodyOverscroll;
+      if (root) {
+        root.style.minHeight = previous.rootMinHeight;
+        root.style.height = previous.rootHeight;
+        root.style.backgroundColor = previous.rootBackground;
+      }
+    };
+  }, [backgroundColor]);
+
   const requireAuth = (action: () => void) => {
     if (user) {
       action();
