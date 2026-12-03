@@ -4,6 +4,13 @@ import { API_BASE_URL, apiFetch } from '../config/api';
 
 export { API_BASE_URL, apiFetch };
 
+export class AuthRequestError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = 'AuthRequestError';
+  }
+}
+
 const TOKEN_KEY = 'quiz_arena_access_token';
 const REFRESH_TOKEN_KEY = 'quiz_arena_refresh_token';
 const TOKEN_EXPIRY_KEY = 'quiz_arena_access_token_expires_at';
@@ -65,10 +72,11 @@ async function request<T>(
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(
+    throw new AuthRequestError(
       typeof data.message === 'string'
         ? data.message
         : 'Server bilan aloqa qilishda xatolik',
+      response.status,
     );
   }
   return data as T;
@@ -359,8 +367,15 @@ async function refreshAccessToken(): Promise<string | null> {
         body: JSON.stringify({ refreshToken }),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || typeof result.accessToken !== 'string' || typeof result.refreshToken !== 'string') {
-        await clearStoredTokens();
+      if (!response.ok) {
+        // Only a definitive auth rejection means the refresh credential is invalid.
+        // Keep tokens on server errors so a temporary outage cannot sign the user out.
+        if (response.status === 401 || response.status === 403) {
+          await clearStoredTokens();
+        }
+        return null;
+      }
+      if (typeof result.accessToken !== 'string' || typeof result.refreshToken !== 'string') {
         return null;
       }
       await saveToken(result.accessToken, Number(result.expiresIn));
