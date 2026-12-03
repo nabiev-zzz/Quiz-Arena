@@ -65,7 +65,7 @@ export class TelegramChannelService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly config: ConfigService) {
     this.token = this.config.get<string>('TELEGRAM_CHANNEL_BOT_TOKEN')?.trim() || '';
     this.channelId = this.config.get<string>('TELEGRAM_CHANNEL_ID')?.trim() || '@zelqencore';
-    this.appUrl = this.config.get<string>('ZELQEN_APP_URL')?.trim() || 'https://quiz-arena-website-production.up.railway.app/app/';
+    this.appUrl = this.config.get<string>('ZELQEN_APP_URL')?.trim() || 'https://zukkolab.up.railway.app/app/';
     this.prefix = this.config.get<string>('ZELQEN_TELEGRAM_PREFIX')?.trim()
       || `zelqen-core:${process.env.NODE_ENV || 'production'}:telegram`;
     const url = this.config.get<string>('REDIS_URL')?.trim() || this.config.get<string>('VALKEY_URL')?.trim();
