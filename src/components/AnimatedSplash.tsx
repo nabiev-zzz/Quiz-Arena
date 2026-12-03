@@ -10,6 +10,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 type AnimatedSplashProps = {
@@ -33,7 +34,7 @@ function Particle({
   radius,
 }: {
   index: number;
-  progress: Animated.SharedValue<number>;
+  progress: SharedValue<number>;
   radius: number;
 }) {
   const style = useAnimatedStyle(() => {
@@ -74,7 +75,7 @@ function AnimatedLetter({
 }: {
   letter: string;
   index: number;
-  progress: Animated.SharedValue<number>;
+  progress: SharedValue<number>;
   fontSize: number;
 }) {
   const style = useAnimatedStyle(() => {
@@ -92,7 +93,7 @@ function AnimatedLetter({
 
   return (
     <Animated.Text style={[styles.appLetter, { fontSize, lineHeight: fontSize * 1.2 }, style]}>
-      {letter === ' ' ? '\\u00A0' : letter}
+      {letter === ' ' ? '\u00A0' : letter}
     </Animated.Text>
   );
 }
