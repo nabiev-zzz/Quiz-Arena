@@ -28,7 +28,6 @@ type AnimatedSplashProps = {
   onFinish: () => void;
   name?: string;
   slogan?: string;
-  total?: number;
 };
 
 const INTRO_MS = 6000;
@@ -137,7 +136,6 @@ export default function AnimatedSplash({
   onFinish,
   name = 'ZukkoLab',
   slogan = 'Where curiosity becomes craft.',
-  total = 6,
 }: AnimatedSplashProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -216,7 +214,14 @@ export default function AnimatedSplash({
         cancelAnimation(progress);
         cancelAnimation(skipFade);
       } else if (pausedRef.current) {
-        startOrResume();
+        if (skippingRef.current) {
+          pausedRef.current = false;
+          skipFade.value = withTiming(0, { duration: Math.max(1, Math.round(450 * skipFade.value)), easing: Easing.out(Easing.cubic) }, (finished) => {
+            if (finished) runOnJS(complete)();
+          });
+        } else {
+          startOrResume();
+        }
       }
     });
 
@@ -247,7 +252,7 @@ export default function AnimatedSplash({
     return () => {
       if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeyDown);
     };
-  });
+  }, [skip]);
 
   const skip = useCallback(() => {
     if (finishedRef.current || skippingRef.current) return;
