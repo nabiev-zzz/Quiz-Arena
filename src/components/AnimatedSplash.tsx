@@ -106,6 +106,33 @@ function AnimatedLetter({
   );
 }
 
+function AnimatedSloganLetter({
+  letter,
+  index,
+  count,
+  progress,
+  fontSize,
+}: {
+  letter: string;
+  index: number;
+  count: number;
+  progress: SharedValue<number>;
+  fontSize: number;
+}) {
+  const style = useAnimatedStyle(() => {
+    const opacity = interpolate(progress.value, [0.75, 0.875], [0, 1], Extrapolation.CLAMP);
+    const spread = (1 - opacity) * fontSize * 0.18;
+    return {
+      opacity,
+      transform: [
+        { translateX: (index - (count - 1) / 2) * spread },
+        { translateY: (1 - opacity) * 10 },
+      ],
+    };
+  });
+  return <Animated.Text style={[styles.sloganLetter, { fontSize }, style]}>{letter === ' ' ? '\u00A0' : letter}</Animated.Text>;
+}
+
 export default function AnimatedSplash({
   onFinish,
   name = 'ZukkoLab',
@@ -115,6 +142,7 @@ export default function AnimatedSplash({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const progress = useSharedValue(0);
+  const skipFade = useSharedValue(1);
   const [accessibilityChecked, setAccessibilityChecked] = useState(false);
   const finishRef = useRef(onFinish);
   const finishedRef = useRef(false);
@@ -186,6 +214,7 @@ export default function AnimatedSplash({
       if (state !== 'active') {
         pausedRef.current = true;
         cancelAnimation(progress);
+        cancelAnimation(skipFade);
       } else if (pausedRef.current) {
         startOrResume();
       }
@@ -196,8 +225,9 @@ export default function AnimatedSplash({
       reduceSubscription.remove();
       appStateSubscription.remove();
       cancelAnimation(progress);
+      cancelAnimation(skipFade);
     };
-  }, [complete, progress, startOrResume]);
+  }, [complete, progress, skipFade, startOrResume]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
@@ -224,10 +254,10 @@ export default function AnimatedSplash({
     skippingRef.current = true;
     pausedRef.current = false;
     cancelAnimation(progress);
-    progress.value = withTiming(1, { duration: 450, easing: Easing.out(Easing.cubic) }, (finished) => {
+    skipFade.value = withTiming(0, { duration: 450, easing: Easing.out(Easing.cubic) }, (finished) => {
       if (finished) runOnJS(complete)();
     });
-  }, [complete, progress]);
+  }, [complete, progress, skipFade]);
 
   const diskStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 0.18, 0.5], [0, 0.68, 0.86], Extrapolation.CLAMP),
@@ -273,18 +303,11 @@ export default function AnimatedSplash({
     opacity: interpolate(progress.value, [0.625, 0.75], [0, 1], Extrapolation.CLAMP),
   }));
 
-  const sloganStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(progress.value, [0.75, 0.875], [0, 1], Extrapolation.CLAMP);
-    return {
-      opacity,
-      letterSpacing: interpolate(progress.value, [0.75, 0.875], [taglineSize * 0.32, taglineSize * 0.14], Extrapolation.CLAMP),
-      transform: [{ translateY: (1 - opacity) * 10 }],
-    };
-  });
+  const sloganLetters = useMemo(() => Array.from(slogan), [slogan]);
 
   const exitStyle = useAnimatedStyle(() => {
     const fade = interpolate(progress.value, [0.875, 1], [0, 1], Extrapolation.CLAMP);
-    return { opacity: 1 - fade, transform: [{ scale: 1 + fade * 0.05 }] };
+    return { opacity: (1 - fade) * skipFade.value, transform: [{ scale: 1 + fade * 0.05 + (1 - skipFade.value) * 0.02 }] };
   });
 
   const diskSize = width * 1.6;
@@ -321,12 +344,15 @@ export default function AnimatedSplash({
               <AnimatedLetter key={`${letter}-${index}`} letter={letter} index={index} progress={progress} fontSize={fontSize} />
             ))}
           </Animated.View>
-          <Animated.Text style={[styles.tagline, { top: ringSize + unit * 0.045 + fontSize * 1.25, fontSize: taglineSize }, sloganStyle]}>
-            {slogan}
-          </Animated.Text>
+          <View style={[styles.tagline, { top: ringSize + unit * 0.045 + fontSize * 1.25 }]}>
+            {sloganLetters.map((letter, index) => (
+              <AnimatedSloganLetter key={index} letter={letter} index={index} count={sloganLetters.length} progress={progress} fontSize={taglineSize} />
+            ))}
+          </View>
         </Animated.View>
       </Animated.View>
 
+      <Animated.View style={[styles.skipLayer, exitStyle]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Skip intro animation"
@@ -335,6 +361,7 @@ export default function AnimatedSplash({
       >
         <Text style={styles.skipText}>Skip</Text>
       </Pressable>
+      </Animated.View>
     </View>
   );
 }
@@ -357,7 +384,9 @@ const styles = StyleSheet.create({
   zBottom: { bottom: '18%', right: '10%' },
   nameRow: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   appLetter: { color: '#EAF2FF', fontWeight: '800', letterSpacing: 0.25, includeFontPadding: false },
-  tagline: { position: 'absolute', width: '100%', color: '#9AA7BD', fontWeight: '500', textAlign: 'center', paddingHorizontal: 12 },
+  tagline: { position: 'absolute', width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10 },
+  sloganLetter: { color: '#9AA7BD', fontWeight: '500', letterSpacing: 0 },
+  skipLayer: { ...StyleSheet.absoluteFillObject, zIndex: 2 },
   skip: { position: 'absolute', right: 16, minHeight: 34, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(154,167,189,0.55)', backgroundColor: 'rgba(7,8,13,0.35)' },
   skipText: { color: '#9AA7BD', fontSize: 13, fontWeight: '600' },
 });
