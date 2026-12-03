@@ -235,6 +235,7 @@ export default function AnimatedSplash({
       if (enabled) {
         cancelAnimation(progress);
         cancelAnimation(skipFade);
+        reveal(0);
         complete();
       }
     });
