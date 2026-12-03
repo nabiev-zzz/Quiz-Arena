@@ -13,7 +13,6 @@ import { BlurView } from 'expo-blur';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
   withSpring,
 } from 'react-native-reanimated';
 
@@ -48,20 +47,6 @@ function DockItem({
   onPress: () => void;
   colors: ReturnType<typeof useTheme>['tokens']['colors'];
 }) {
-  const bounce = useSharedValue(1);
-
-  useEffect(() => {
-    if (active) {
-      bounce.value = withSequence(
-        withSpring(1.14, SPRING),
-        withSpring(1, SPRING),
-      );
-    }
-  }, [active, bounce]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: bounce.value }],
-  }));
 
   return (
     <Pressable
@@ -72,7 +57,7 @@ function DockItem({
       accessibilityLabel={item.label}
       hitSlop={2}
     >
-      <Animated.View style={[styles.itemInner, animatedStyle]}>
+      <View style={styles.itemInner}>
         <Ionicons
           name={active ? item.activeIcon : item.icon}
           size={22}
@@ -88,7 +73,7 @@ function DockItem({
         >
           {item.label}
         </LocalizedText>
-      </Animated.View>
+      </View>
     </Pressable>
   );
 }
