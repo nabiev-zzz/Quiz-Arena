@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   AppState,
@@ -115,6 +115,7 @@ export default function AnimatedSplash({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const progress = useSharedValue(0);
+  const [accessibilityChecked, setAccessibilityChecked] = useState(false);
   const finishRef = useRef(onFinish);
   const finishedRef = useRef(false);
   const skippingRef = useRef(false);
@@ -146,6 +147,7 @@ export default function AnimatedSplash({
 
   const startOrResume = useCallback(() => {
     if (finishedRef.current || skippingRef.current || reducedMotionRef.current) return;
+    if (AppState.currentState !== 'active') { pausedRef.current = true; return; }
     pausedRef.current = false;
     const remaining = Math.max(0, 1 - progress.value);
     if (remaining <= 0) {
@@ -166,13 +168,11 @@ export default function AnimatedSplash({
     void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
       if (!mounted) return;
       reducedMotionRef.current = enabled;
-      if (enabled) {
-        complete();
-      } else {
-        startOrResume();
-      }
+      setAccessibilityChecked(true);
+      if (enabled) complete();
+      else startOrResume();
     }).catch(() => {
-      if (mounted) startOrResume();
+      if (mounted) { setAccessibilityChecked(true); startOrResume(); }
     });
 
     const reduceSubscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
@@ -278,7 +278,7 @@ export default function AnimatedSplash({
     return {
       opacity,
       letterSpacing: interpolate(progress.value, [0.75, 0.875], [taglineSize * 0.32, taglineSize * 0.14], Extrapolation.CLAMP),
-      transform: [{ translateY: (1 - opacity) * -10 }],
+      transform: [{ translateY: (1 - opacity) * 10 }],
     };
   });
 
@@ -289,6 +289,8 @@ export default function AnimatedSplash({
 
   const diskSize = width * 1.6;
   const stageTop = centerY - radius;
+
+  if (!accessibilityChecked) return null;
 
   return (
     <View pointerEvents="box-none" style={styles.container}>
