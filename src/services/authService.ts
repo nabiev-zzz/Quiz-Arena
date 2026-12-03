@@ -295,7 +295,8 @@ export async function updateCurrentUser(
 function getWebSessionStorage() {
   if (Platform.OS !== 'web') return null;
   try {
-    return globalThis.sessionStorage;
+    // Keep the login across browser tabs and full browser restarts.
+    return globalThis.localStorage;
   } catch {
     return null;
   }
