@@ -64,6 +64,7 @@ function Particle({
   progress: SharedValue<number>;
   radius: number;
 }) {
+  const size = 2 + (index % 3);
   const style = useAnimatedStyle(() => {
     const t = progress.value;
     const phase = easeInOut(clamp01((t - 0.25) / 0.375));
@@ -78,12 +79,8 @@ function Particle({
       [0.245, 0.275, 0.43, 0.625],
       [0, 0.92, 0.82, 0],
     );
-    const size = 2 + (index % 3);
     return {
       opacity,
-      width: size,
-      height: size,
-      borderRadius: size / 2,
       transform: [
         { translateX: Math.cos(angle) * distance },
         { translateY: Math.sin(angle) * distance },
@@ -91,7 +88,7 @@ function Particle({
       ],
     };
   });
-  return <Animated.View pointerEvents="none" style={[styles.particle, style]} />;
+  return <Animated.View pointerEvents="none" style={[styles.particle, { width: size, height: size, borderRadius: size / 2 }, style]} />;
 }
 
 function AnimatedLetter({
