@@ -1263,9 +1263,9 @@ export default function App() {
             </AuthProvider>
           </ThemeProvider>
         </AppSettingsProvider>
-      </SafeAreaProvider>
 
-      {!done && <AnimatedSplash onFinish={() => setDone(true)} />}
+        {!done && <AnimatedSplash onFinish={() => setDone(true)} />}
+      </SafeAreaProvider>
     </View>
   );
 }
