@@ -33,7 +33,7 @@ type AnimatedSplashProps = {
 
 const INTRO_MS = 6000;
 const PARTICLES = Array.from({ length: 28 }, (_, index) => index);
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const clamp01 = (value: number) => { 'worklet'; return Math.min(1, Math.max(0, value)); };
 
 function Particle({
   index,
@@ -79,13 +79,11 @@ function Particle({
 function AnimatedLetter({
   letter,
   index,
-  count,
   progress,
   fontSize,
 }: {
   letter: string;
   index: number;
-  count: number;
   progress: SharedValue<number>;
   fontSize: number;
 }) {
@@ -122,7 +120,6 @@ export default function AnimatedSplash({
   const skippingRef = useRef(false);
   const pausedRef = useRef(false);
   const reducedMotionRef = useRef(false);
-  const motionReady = useSharedValue(0);
 
   const unit = Math.min(width, height);
   const ringSize = unit * 0.4;
@@ -170,7 +167,7 @@ export default function AnimatedSplash({
       if (!mounted) return;
       reducedMotionRef.current = enabled;
       if (enabled) {
-        runOnJS(complete)();
+        complete();
       } else {
         startOrResume();
       }
@@ -319,7 +316,7 @@ export default function AnimatedSplash({
           </View>
           <Animated.View style={[styles.nameRow, { top: ringSize + unit * 0.045, width }, nameRowStyle]}>
             {letters.map((letter, index) => (
-              <AnimatedLetter key={`${letter}-${index}`} letter={letter} index={index} count={letters.length} progress={progress} fontSize={fontSize} />
+              <AnimatedLetter key={`${letter}-${index}`} letter={letter} index={index} progress={progress} fontSize={fontSize} />
             ))}
           </Animated.View>
           <Animated.Text style={[styles.tagline, { top: ringSize + unit * 0.045 + fontSize * 1.25, fontSize: taglineSize }, sloganStyle]}>
