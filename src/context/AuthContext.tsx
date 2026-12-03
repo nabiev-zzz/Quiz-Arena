@@ -12,6 +12,7 @@ import {
   AuthResponse,
   UpdateProfileInput,
   API_BASE_URL,
+  AuthRequestError,
   exchangeGoogleCode,
   exchangeTelegramCode,
   getCurrentUser,
@@ -78,8 +79,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const currentUser = await getCurrentUser();
       setUser(currentUser);
-    } catch {
-      await removeToken();
+    } catch (error) {
+      // Expired/revoked credentials should sign the user out. Network failures,
+      // timeouts and server errors must not destroy a valid saved session.
+      if (error instanceof AuthRequestError && (error.status === 401 || error.status === 403)) {
+        await removeToken();
+      }
       setUser(null);
     } finally {
       setLoading(false);
