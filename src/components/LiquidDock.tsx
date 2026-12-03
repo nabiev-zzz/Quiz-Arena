@@ -32,7 +32,6 @@ type Props = {
   activeKey: string;
   onSelect: (key: string) => void;
   bottomInset: number;
-  scrollStretch: SharedValue<number>;
 };
 
 const SPRING = { damping: 11, stiffness: 160, mass: 0.7 };
@@ -42,14 +41,12 @@ function DockItem({
   active,
   width,
   onPress,
-  scrollStretch,
   colors,
 }: {
   item: LiquidDockItem;
   active: boolean;
   width: number;
   onPress: () => void;
-  scrollStretch: SharedValue<number>;
   colors: ReturnType<typeof useTheme>['tokens']['colors'];
 }) {
   const bounce = useSharedValue(1);
@@ -63,16 +60,9 @@ function DockItem({
     }
   }, [active, bounce]);
 
-  const animatedStyle = useAnimatedStyle(() => {
-    const movement = Math.min(1, Math.abs(scrollStretch.value));
-    return {
-      transform: [
-        { translateY: -scrollStretch.value * 5 },
-        { scaleY: bounce.value * (1 + movement * 0.16) },
-        { scaleX: bounce.value * (1 - movement * 0.08) },
-      ],
-    };
-  });
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: bounce.value }],
+  }));
 
   return (
     <Pressable
@@ -109,7 +99,6 @@ export default function LiquidDock({
   activeKey,
   onSelect,
   bottomInset,
-  scrollStretch,
 }: Props) {
   const { isDark, isLiquidGlass, tokens } = useTheme();
   const [dockWidth, setDockWidth] = useState(0);
@@ -178,7 +167,6 @@ export default function LiquidDock({
               active={item.id === activeKey}
               width={itemWidth}
               onPress={() => onSelect(item.id)}
-              scrollStretch={scrollStretch}
               colors={tokens.colors}
             />
           ))}
