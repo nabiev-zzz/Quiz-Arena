@@ -1,5 +1,6 @@
-﻿import React, { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Animated, {
   Easing,
@@ -8,250 +9,373 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
 type AnimatedSplashProps = {
   onFinish: () => void;
+  name?: string;
+  slogan?: string;
+  total?: number;
 };
 
-const APP_NAME = 'ZukkoLab';
-const LETTERS = Array.from(APP_NAME);
+const DUR = 8;
+const PARTICLES = Array.from({ length: 28 }, (_, index) => index);
 
-function PulseRing({ delay }: { delay: number }) {
-  const progress = useSharedValue(0);
+function clamp(value: number, min = 0, max = 1): number {
+  'worklet';
+  return Math.min(max, Math.max(min, value));
+}
 
-  useEffect(() => {
-    progress.value = withDelay(
-      delay,
-      withRepeat(
-        withSequence(
-          withTiming(1, {
-            duration: 1700,
-            easing: Easing.out(Easing.quad),
-          }),
-          withTiming(0, { duration: 0 }),
-        ),
-        -1,
-        false,
-      ),
-    );
-  }, [delay, progress]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      progress.value,
-      [0, 0.12, 1],
-      [0.42, 0.3, 0],
+function Particle({
+  index,
+  progress,
+  radius,
+}: {
+  index: number;
+  progress: Animated.SharedValue<number>;
+  radius: number;
+}) {
+  const style = useAnimatedStyle(() => {
+    const t = progress.value;
+    const angle = index * 2.399 + t * (0.9 + (index % 5) * 0.25);
+    const distance = interpolate(
+      t,
+      [2, 3, 4, 5],
+      [radius * 2.4, radius, radius, 0],
       Extrapolation.CLAMP,
-    ),
-    transform: [
-      { scale: interpolate(progress.value, [0, 1], [0.6, 2.4]) },
-    ],
-  }));
+    );
+    const pulse = 1 + 0.1 * Math.sin(index * 1.7 + t * 2);
+    const opacity = interpolate(
+      t,
+      [2, 2.4, 4.3, 5],
+      [0, 1, 1, 0],
+      Extrapolation.CLAMP,
+    );
 
-  return <Animated.View pointerEvents="none" style={[styles.ring, animatedStyle]} />;
+    return {
+      opacity,
+      transform: [
+        { translateX: Math.cos(angle) * distance * pulse },
+        { translateY: Math.sin(angle) * distance * pulse },
+        { scale: 0.8 + (index % 3) * 0.25 },
+      ],
+    };
+  });
+
+  return <Animated.View pointerEvents="none" style={[styles.particle, style]} />;
 }
 
 function AnimatedLetter({
   letter,
   index,
+  progress,
+  fontSize,
 }: {
   letter: string;
   index: number;
+  progress: Animated.SharedValue<number>;
+  fontSize: number;
 }) {
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    progress.value = withDelay(
-      index * 70,
-      withSpring(1, { damping: 13, stiffness: 150 }),
+  const style = useAnimatedStyle(() => {
+    const opacity = interpolate(
+      progress.value,
+      [5 + index * 0.06, 5.55 + index * 0.06],
+      [0, 1],
+      Extrapolation.CLAMP,
     );
-  }, [index, progress]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ translateY: (1 - progress.value) * 24 }],
-  }));
+    return {
+      opacity,
+      transform: [{ translateY: (1 - opacity) * fontSize * 0.4 }],
+    };
+  });
 
   return (
-    <Animated.Text style={[styles.appLetter, animatedStyle]}>
-      {letter === ' ' ? '\u00A0' : letter}
+    <Animated.Text style={[styles.appLetter, { fontSize, lineHeight: fontSize * 1.2 }, style]}>
+      {letter === ' ' ? '\\u00A0' : letter}
     </Animated.Text>
   );
 }
 
-export default function AnimatedSplash({ onFinish }: AnimatedSplashProps) {
-  const logoProgress = useSharedValue(0);
-  const glowProgress = useSharedValue(0);
-  const exitProgress = useSharedValue(0);
+export default function AnimatedSplash({
+  onFinish,
+  name = 'ZukkoLab',
+  slogan = 'Where curiosity becomes craft.',
+  total = 6,
+}: AnimatedSplashProps) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const progress = useSharedValue(0);
+  const onFinishRef = useRef(onFinish);
+  const unit = Math.min(width * 1.15, height);
+  const radius = unit * 0.17;
+  const fontSize = clamp(unit * 0.1, 30, 80);
+  const letters = Array.from(name);
 
   useEffect(() => {
-    logoProgress.value = withSpring(1, {
-      damping: 11,
-      stiffness: 125,
-      mass: 0.8,
-    });
-    glowProgress.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 950, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0, { duration: 950, easing: Easing.inOut(Easing.ease) }),
-      ),
-      -1,
-      false,
+    onFinishRef.current = onFinish;
+  }, [onFinish]);
+
+  const complete = useCallback(() => {
+    onFinishRef.current();
+  }, []);
+
+  useEffect(() => {
+    progress.value = withTiming(
+      DUR,
+      { duration: Math.max(1800, total * 1000), easing: Easing.linear },
+      (finished) => {
+        if (finished) runOnJS(complete)();
+      },
     );
 
-    exitProgress.value = withDelay(
-      2800,
-      withTiming(
-        1,
-        { duration: 550, easing: Easing.in(Easing.cubic) },
-        (finished) => {
-          if (finished) {
-            runOnJS(onFinish)();
-          }
-        },
-      ),
+    return () => {
+      progress.value = 0;
+    };
+  }, [complete, progress, total]);
+
+  const skip = () => {
+    progress.value = withTiming(
+      DUR,
+      { duration: 450, easing: Easing.out(Easing.cubic) },
+      (finished) => {
+        if (finished) runOnJS(complete)();
+      },
     );
-  }, [exitProgress, glowProgress, logoProgress, onFinish]);
+  };
 
-  const logoStyle = useAnimatedStyle(() => ({
-    opacity: logoProgress.value,
-    transform: [
-      { scale: logoProgress.value },
-      { rotate: `${interpolate(logoProgress.value, [0, 1], [-120, 0])}deg` },
-    ],
+  const ambientStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0.4, 3], [0, 0.2], Extrapolation.CLAMP),
+    transform: [{ scale: interpolate(progress.value, [0.4, 3], [0.65, 1.15], Extrapolation.CLAMP) }],
   }));
 
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(glowProgress.value, [0, 1], [0.28, 0.62]),
-    transform: [{ scale: interpolate(glowProgress.value, [0, 1], [0.9, 1.18]) }],
+  const lineStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0, 0.35, 1.7, 2], [0, 1, 1, 0], Extrapolation.CLAMP),
+    width: interpolate(progress.value, [0, 1], [0, radius * 2.6], Extrapolation.CLAMP),
+    transform: [{ scaleY: interpolate(progress.value, [0, 4, 5], [1, 1, 1.6], Extrapolation.CLAMP) }],
   }));
 
-  const exitStyle = useAnimatedStyle(() => ({
-    opacity: 1 - exitProgress.value,
-    transform: [{ scale: 1 + exitProgress.value * 0.15 }],
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0.9, 1.6, 2, 5.2], [0, 0.75, 1, 1], Extrapolation.CLAMP),
+    transform: [{ scale: interpolate(progress.value, [0.9, 2, 5], [0.72, 1, 1.04], Extrapolation.CLAMP) }],
   }));
+
+  const diskStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [4, 5, 5.4], [0, 0.13, 0], Extrapolation.CLAMP),
+    transform: [{ scale: interpolate(progress.value, [4, 5], [0.8, 1], Extrapolation.CLAMP) }],
+  }));
+
+  const sweepStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [3, 3.5, 4], [0, 0.55, 0], Extrapolation.CLAMP),
+    transform: [{
+      translateX: interpolate(progress.value, [3, 4], [-radius * 1.7, radius * 1.7], Extrapolation.CLAMP),
+    }],
+  }));
+
+  const markStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [4.1, 4.55, 5], [0, 0.65, 1], Extrapolation.CLAMP),
+  }));
+
+  const sloganStyle = useAnimatedStyle(() => {
+    const opacity = interpolate(progress.value, [6, 7], [0, 1], Extrapolation.CLAMP);
+    return {
+      opacity,
+      transform: [{ translateY: (1 - opacity) * 10 }],
+      letterSpacing: interpolate(progress.value, [6, 7], [5.1, 2.2], Extrapolation.CLAMP),
+    };
+  });
+
+  const exitStyle = useAnimatedStyle(() => {
+    const fade = interpolate(progress.value, [7, 8], [0, 1], Extrapolation.CLAMP);
+    return {
+      opacity: 1 - fade,
+      transform: [{ scale: 1 + fade * 0.05 }],
+    };
+  });
 
   return (
-    // The splash is decorative only. It must never intercept taps on web or mobile.
-    <View pointerEvents="none" style={styles.container}>
+    <View pointerEvents="box-none" style={styles.container}>
       <StatusBar style="light" />
-      <Animated.View style={[styles.content, exitStyle]}>
-        <View style={styles.logoStage}>
-          <Animated.View style={[styles.glow, glowStyle]} />
-          <PulseRing delay={0} />
-          <PulseRing delay={600} />
-          <PulseRing delay={1200} />
-
-          <Animated.View style={[styles.logoMark, logoStyle]}>
-            <View style={styles.logoBack} />
-            <View style={styles.logoFront} />
+      <Animated.View pointerEvents="none" style={[styles.backdrop, exitStyle]}>
+        <Animated.View style={[styles.ambient, { width: unit * 1.2, height: unit * 1.2, borderRadius: unit }, ambientStyle]} />
+        <View style={[styles.logoStage, { width: radius * 2.8, height: radius * 2.8 }]}>
+          <Animated.View style={[styles.openingLine, lineStyle]} />
+          <Animated.View
+            style={[
+              styles.ring,
+              { width: radius * 2, height: radius * 2, borderRadius: radius, borderWidth: Math.max(1.5, unit * 0.006) },
+              ringStyle,
+            ]}
+          />
+          <Animated.View
+            style={[
+              styles.innerDisk,
+              { width: radius * 2, height: radius * 2, borderRadius: radius },
+              diskStyle,
+            ]}
+          />
+          {PARTICLES.map((index) => (
+            <Particle key={index} index={index} progress={progress} radius={radius} />
+          ))}
+          <Animated.View
+            style={[
+              styles.lightSweep,
+              { width: radius * 1.8, height: radius * 1.8, borderRadius: radius },
+              sweepStyle,
+            ]}
+          />
+          <Animated.View style={[styles.zMark, { width: radius, height: radius }, markStyle]}>
+            <Animated.View style={[styles.zStroke, styles.zTop, { width: radius * 0.8, height: Math.max(2, unit * 0.008) }]} />
+            <Animated.View style={[styles.zStroke, styles.zDiagonal, { width: radius * 1.13, height: Math.max(2, unit * 0.008) }]} />
+            <Animated.View style={[styles.zStroke, styles.zBottom, { width: radius * 0.8, height: Math.max(2, unit * 0.008) }]} />
           </Animated.View>
         </View>
 
         <View style={styles.nameRow}>
-          {LETTERS.map((letter, index) => (
+          {letters.map((letter, index) => (
             <AnimatedLetter
               key={`${letter}-${index}`}
               letter={letter}
               index={index}
+              progress={progress}
+              fontSize={fontSize}
             />
           ))}
         </View>
-        <Text style={styles.tagline}>BILIM. TAFAKKUR. KELAJAK.</Text>
+        <Animated.Text style={[styles.tagline, { fontSize: clamp(unit * 0.03, 11, 18) }, sloganStyle]}>
+          {slogan}
+        </Animated.Text>
       </Animated.View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Skip intro animation"
+        onPress={skip}
+        style={[styles.skip, { top: insets.top + 12 }]}
+      >
+        <Text style={styles.skipText}>Skip</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFill,
+    ...StyleSheet.absoluteFillObject,
     zIndex: 1000,
     elevation: 1000,
-    backgroundColor: '#0B0B14',
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    overflow: 'hidden',
+    backgroundColor: '#07080D',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  content: {
-    alignItems: 'center',
-    justifyContent: 'center',
+  ambient: {
+    position: 'absolute',
+    backgroundColor: '#6EE7D0',
+    opacity: 0.12,
   },
   logoStage: {
-    width: 190,
-    height: 190,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 28,
+    marginBottom: 12,
   },
-  glow: {
+  openingLine: {
     position: 'absolute',
-    width: 112,
-    height: 112,
-    borderRadius: 36,
-    backgroundColor: '#7C5CFF',
-    shadowColor: '#7C5CFF',
+    height: 2.5,
+    borderRadius: 99,
+    backgroundColor: '#6EE7D0',
+    shadowColor: '#6EE7D0',
     shadowOpacity: 0.95,
-    shadowRadius: 42,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 22,
+    shadowRadius: 18,
+    elevation: 12,
   },
   ring: {
     position: 'absolute',
-    width: 78,
-    height: 78,
-    borderRadius: 26,
-    borderWidth: 1.5,
-    borderColor: '#22D3EE',
+    borderColor: '#6EE7D0',
+    shadowColor: '#6EE7D0',
+    shadowOpacity: 0.8,
+    shadowRadius: 18,
+    elevation: 10,
   },
-  logoMark: {
-    width: 92,
-    height: 92,
+  innerDisk: {
+    position: 'absolute',
+    backgroundColor: '#6EE7D0',
+  },
+  particle: {
+    position: 'absolute',
+    width: 4,
+    height: 4,
+    borderRadius: 3,
+    backgroundColor: '#EAF2FF',
+    shadowColor: '#EAF2FF',
+    shadowOpacity: 0.8,
+    shadowRadius: 6,
+    elevation: 5,
+  },
+  lightSweep: {
+    position: 'absolute',
+    backgroundColor: 'rgba(234,242,255,0.35)',
+  },
+  zMark: {
+    position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoBack: {
+  zStroke: {
     position: 'absolute',
-    width: 68,
-    height: 68,
-    borderRadius: 21,
-    backgroundColor: '#22D3EE',
-    transform: [{ translateX: 12 }, { translateY: -10 }, { rotate: '12deg' }],
+    borderRadius: 99,
+    backgroundColor: '#EAF2FF',
+    shadowColor: '#6EE7D0',
+    shadowOpacity: 0.9,
+    shadowRadius: 10,
+    elevation: 8,
   },
-  logoFront: {
-    position: 'absolute',
-    width: 68,
-    height: 68,
-    borderRadius: 21,
-    backgroundColor: '#7C5CFF',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.18)',
-    transform: [{ translateX: -10 }, { translateY: 9 }, { rotate: '-10deg' }],
+  zTop: {
+    top: '20%',
+  },
+  zDiagonal: {
+    transform: [{ rotate: '135deg' }],
+  },
+  zBottom: {
+    bottom: '20%',
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 34,
+    minHeight: 38,
+    paddingHorizontal: 16,
   },
   appLetter: {
-    color: '#FFFFFF',
-    fontSize: 25,
-    lineHeight: 32,
+    color: '#EAF2FF',
     fontWeight: '800',
-    letterSpacing: 1.4,
+    letterSpacing: 0.8,
+    includeFontPadding: false,
   },
   tagline: {
-    color: '#8D8BA5',
-    fontSize: 9,
+    color: '#9AA7BD',
     fontWeight: '600',
-    letterSpacing: 2.2,
     marginTop: 12,
+    paddingHorizontal: 20,
+    textAlign: 'center',
+  },
+  skip: {
+    position: 'absolute',
+    right: 16,
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(154,167,189,0.55)',
+    backgroundColor: 'rgba(7,8,13,0.35)',
+  },
+  skipText: {
+    color: '#9AA7BD',
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
-
