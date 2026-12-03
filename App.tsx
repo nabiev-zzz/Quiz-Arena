@@ -7,6 +7,7 @@ import Animated, {
   withSpring,
   useAnimatedStyle,
   FadeInDown,
+  withTiming,
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
@@ -79,6 +80,9 @@ import AnimatedSplash from './src/components/AnimatedSplash';
 import CarbonFiberBackground from './src/components/CarbonFiberBackground';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+// The intro is shown once per JavaScript app session, not on tab or screen navigation.
+let zukkoIntroShownThisSession = false;
 
 
 import type { Subject, Topic } from './src/types';
@@ -1241,8 +1245,20 @@ function AppContent() {
 }
 
 export default function App() {
-  const [done, setDone] = useState(false);
+  const shouldShowIntro = useRef(!zukkoIntroShownThisSession);
+  if (shouldShowIntro.current) zukkoIntroShownThisSession = true;
+  const [showIntro, setShowIntro] = useState(shouldShowIntro.current);
+  const appReveal = useSharedValue(shouldShowIntro.current ? 0 : 1);
+  const appRevealStyle = useAnimatedStyle(() => ({
+    opacity: appReveal.value,
+    transform: [{ scale: 0.985 + appReveal.value * 0.015 }],
+  }));
   const nativeSplashHidden = useRef(false);
+
+  const finishIntro = () => {
+    setShowIntro(false);
+    appReveal.value = withTiming(1, { duration: 450 });
+  };
 
   const handleRootLayout = () => {
     if (nativeSplashHidden.current) {
@@ -1259,12 +1275,14 @@ export default function App() {
         <AppSettingsProvider>
           <ThemeProvider>
             <AuthProvider>
-              <AppContent />
+              <Animated.View style={[{ flex: 1 }, appRevealStyle]}>
+                <AppContent />
+              </Animated.View>
             </AuthProvider>
           </ThemeProvider>
         </AppSettingsProvider>
 
-        {!done && <AnimatedSplash onFinish={() => setDone(true)} />}
+        {showIntro && <AnimatedSplash onFinish={finishIntro} />}
       </SafeAreaProvider>
     </View>
   );
