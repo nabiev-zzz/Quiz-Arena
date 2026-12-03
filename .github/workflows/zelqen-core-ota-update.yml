@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'App.tsx'
+      - 'src/screens/ProfileScreen.tsx'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/zelqen-core-ota-update.yml'
