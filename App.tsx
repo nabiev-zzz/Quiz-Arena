@@ -1286,7 +1286,6 @@ function AppContent() {
           activeKey={tab === 'tutor' ? 'home' : tab}
           onSelect={(key) => openTab(key as Tab)}
           bottomInset={bottomInset}
-          scrollStretch={dockStretch}
         />
       )}
     </SafeAreaView>
