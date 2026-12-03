@@ -58,11 +58,13 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
     surface: tokens.colors.surface,
     surfaceRaised: tokens.colors.surfaceElevated,
     border: tokens.colors.border,
-    purple: tokens.colors.primary,
+    purple: isDark ? tokens.colors.primary : '#1E6798',
     purpleSoft: isDark ? '#24183D' : '#EEE9FF',
+    tabActive: '#245D8A',
+    gold: isDark ? C.gold : '#805A00',
     text: tokens.colors.text,
-    muted: tokens.colors.textMuted,
-    subtle: tokens.colors.textMuted,
+    muted: isDark ? tokens.colors.textSecondary : '#626D7B',
+    subtle: isDark ? tokens.colors.textSecondary : '#626D7B',
   };
   const styles = makeStyles(C);
   const lastDockScrollY = useSharedValue(0);
@@ -464,7 +466,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                   <LocalizedText style={styles.cardTitle}>ZukkoLab Credits</LocalizedText>
                   <LocalizedText style={styles.cardSubtitle}>Ilova ichidagi virtual valyuta</LocalizedText>
                 </View>
-                <NativeText style={{ color: '#D9B65B', fontSize: 16, fontWeight: '900' }}>
+                <NativeText style={{ color: C.gold, fontSize: 16, fontWeight: '900' }}>
                   {Math.max(0, Number(user.zcBalance ?? 0)).toLocaleString('en-US')} ZC
                 </NativeText>
               </View>,
@@ -575,7 +577,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                     <LocalizedText style={styles.cardSubtitle}>Joriy balansingiz</LocalizedText>
                   </View>
                 </View>
-                <NativeText style={{ color: '#D9B65B', fontSize: 29, fontWeight: '900', letterSpacing: -0.7 }}>
+                <NativeText style={{ color: C.gold, fontSize: 29, fontWeight: '900', letterSpacing: -0.7 }}>
                   {Math.max(0, Number(user.zcBalance ?? 0)).toLocaleString('en-US')} ZC
                 </NativeText>
               </View>,
@@ -743,7 +745,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                       <LocalizedText style={styles.cardTitle}>{task.title}</LocalizedText>
                       <LocalizedText style={styles.cardSubtitle}>{task.description}</LocalizedText>
                     </View>
-                    <NativeText style={{ color: '#D9B65B', fontWeight: '900' }}>+{task.reward} ZC</NativeText>
+                    <NativeText style={{ color: C.gold, fontWeight: '900' }}>+{task.reward} ZC</NativeText>
                   </View>
                   <View style={{ height: 7, borderRadius: 6, backgroundColor: C.surfaceRaised, overflow: 'hidden' }}>
                     <View style={{ height: 7, width: `${Math.min(100, (task.progress / task.target) * 100)}%`, borderRadius: 6, backgroundColor: '#65C99A' }} />
@@ -824,7 +826,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
   );
 }
 
-function makeStyles(C: { background: string; surface: string; surfaceRaised: string; border: string; purple: string; purpleSoft: string; text: string; muted: string; subtle: string }) {
+function makeStyles(C: { background: string; surface: string; surfaceRaised: string; border: string; purple: string; purpleSoft: string; tabActive: string; gold: string; text: string; muted: string; subtle: string }) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: 'transparent', position: 'relative' },
     container: { flex: 1, backgroundColor: 'transparent' },
@@ -853,7 +855,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     shopHeroIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.purple },
     shopHeroTitle: { color: C.text, fontSize: 15, fontWeight: '900', letterSpacing: 1 },
     shopBalance: { alignItems: 'flex-end' },
-    shopBalanceValue: { color: '#D9B65B', fontSize: 19, fontWeight: '900' },
+    shopBalanceValue: { color: C.gold, fontSize: 19, fontWeight: '900' },
     shopBalanceLabel: { color: C.muted, fontSize: 10, fontWeight: '800' },
     shopFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 13 },
     shopFilter: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface },
@@ -869,7 +871,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     shopProductName: { color: C.text, fontSize: 13, fontWeight: '800' },
     shopProductDescription: { color: C.muted, fontSize: 10, lineHeight: 14, minHeight: 29, marginTop: 3 },
     shopProductBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, marginTop: 9 },
-    shopPrice: { color: '#D9B65B', fontSize: 11, fontWeight: '900', flexShrink: 1 },
+    shopPrice: { color: C.gold, fontSize: 11, fontWeight: '900', flexShrink: 1 },
     shopBuyButton: { backgroundColor: C.purple, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, minWidth: 62, alignItems: 'center' },
     shopEquippedButton: { backgroundColor: C.surfaceRaised },
     shopBuyText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
@@ -900,7 +902,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     tabs: { minHeight: 56, flexDirection: 'row', alignItems: 'center', padding: 5, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, marginBottom: 16, zIndex: 10, elevation: 5 },
     tabList: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     tab: { minWidth: 76, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderRadius: 12 },
-    tabActive: { backgroundColor: C.purple, },
+    tabActive: { backgroundColor: C.tabActive, },
     tabText: { color: C.text, fontSize: 11, fontWeight: '700' },
     tabTextActive: { color: '#FFFFFF', fontWeight: '900' },
     tabUnderline: { height: 0, width: 0 },
