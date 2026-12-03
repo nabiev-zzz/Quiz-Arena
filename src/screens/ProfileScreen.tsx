@@ -888,7 +888,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     avatar: { width: '100%', height: '100%', borderRadius: 45 },
     avatarFallback: { flex: 1, borderRadius: 45, backgroundColor: C.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
     avatarInitials: { color: C.text, fontSize: 34, fontWeight: '800' },
-    cameraButton: { position: 'absolute', right: 0, bottom: 0, width: 34, height: 34, borderRadius: 17, backgroundColor: '#B9DFFF', borderWidth: 3, borderColor: C.background, alignItems: 'center', justifyContent: 'center', zIndex: 6 },
+    cameraButton: { position: 'absolute', right: 16, bottom: 16, width: 34, height: 34, borderRadius: 17, backgroundColor: '#B9DFFF', borderWidth: 3, borderColor: C.background, alignItems: 'center', justifyContent: 'center', zIndex: 6 },
     decoration: { position: 'absolute', top: 8, left: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: C.surfaceRaised, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', zIndex: 4 },
     nameRow: { flexDirection: 'row', alignItems: 'center', width: '100%', minWidth: 0, gap: 6 },
     displayName: { color: C.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.35, flex: 1, minWidth: 0 },
