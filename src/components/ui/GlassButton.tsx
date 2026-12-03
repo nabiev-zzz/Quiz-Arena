@@ -55,10 +55,10 @@ export default function GlassButton({
             ? glassButtonBackground
             : variant === 'primary' ? 'transparent' : tokens.colors.surfaceElevated,
           shadowColor: isDark ? '#000000' : '#405A70',
-          shadowOpacity: inactive ? 0.06 : (isDark ? 0.48 : 0.24),
-          shadowRadius: pressed && !inactive ? 5 : 16,
-          shadowOffset: { width: 0, height: pressed && !inactive ? 2 : 9 },
-          elevation: pressed && !inactive ? 3 : 10,
+          shadowOpacity: isLiquidGlass ? (inactive ? 0.06 : (isDark ? 0.48 : 0.24)) : 0.06,
+          shadowRadius: isLiquidGlass ? (pressed && !inactive ? 5 : 16) : 5,
+          shadowOffset: { width: 0, height: isLiquidGlass ? (pressed && !inactive ? 2 : 9) : 2 },
+          elevation: isLiquidGlass ? (pressed && !inactive ? 3 : 10) : 1,
         },
         style,
       ]}
