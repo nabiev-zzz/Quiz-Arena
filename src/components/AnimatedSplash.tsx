@@ -320,9 +320,9 @@ export default function AnimatedSplash({
   );
 
   const diskStyle = useAnimatedStyle(() => ({
-    opacity: interpolateEase(progress.value, [0, 0.18, 0.5], [0, 0.68, 0.86]),
+    opacity: interpolateEase(progress.value, [0, 0.125, 0.5], [0, 0.65, 0.86]),
     transform: [{
-      scale: interpolateEase(progress.value, [0, 0.25, 0.5], [0.86, 1, 1.035]),
+      scale: interpolateEase(progress.value, [0, 0.125, 0.5], [0.88, 1, 1.035]),
     }],
   }));
 
