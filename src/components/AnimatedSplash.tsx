@@ -372,7 +372,7 @@ export default function AnimatedSplash({
 }
 
 const styles = StyleSheet.create({
-  container: { ...StyleSheet.absoluteFillObject, zIndex: 1000, elevation: 1000 },
+  container: { ...StyleSheet.absoluteFill, zIndex: 1000, elevation: 1000 },
   backdrop: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: '#07080D', alignItems: 'center' },
   largeDisk: { position: 'absolute', backgroundColor: '#1F3535', shadowColor: '#6EE7D0', shadowOpacity: 0.16, shadowRadius: 44, elevation: 2 },
   logoGroup: { position: 'absolute', alignItems: 'center' },
