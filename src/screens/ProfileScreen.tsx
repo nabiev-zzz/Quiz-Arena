@@ -118,6 +118,11 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
   }, [user]);
 
   useEffect(() => {
+    if (!avatarUri || avatarUri.startsWith('data:')) return;
+    Image.prefetch(avatarUri).catch(() => undefined);
+  }, [avatarUri]);
+
+  useEffect(() => {
     if (!user?.id) return;
     let active = true;
     getCommunityUserPosts(user.id).then((rows) => { if (active) setMyCommunityPosts(rows); })
