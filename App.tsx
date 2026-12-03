@@ -853,7 +853,7 @@ function AppContent() {
       style={[styles.safe, { backgroundColor: isOwnProfileTab ? profileTopBackgroundColor : backgroundColor }]}
       edges={['top', 'left', 'right']}
     >
-      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={isOwnProfileTab ? profileTopBackgroundColor : backgroundColor} />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       {isDark ? <CarbonFiberBackground /> : null}
       {tab !== 'battle' && tab !== 'ranking' && tab !== 'profile' ? (
         <>
