@@ -62,7 +62,12 @@ export function ThemeProvider({
       borderStrong: 'rgba(21,32,48,0.12)',
       glassBorder: 'rgba(21,32,48,0.10)',
       inputBackground: 'rgba(245,246,248,0.92)',
-    }) : base.colors;
+    }) : {
+      ...base.colors,
+      // Classic mode uses fully opaque surfaces and ordinary borders everywhere.
+      surfaceGlass: base.colors.surface,
+      glassBorder: base.colors.border,
+    };
     return {
       mode: theme, visualStyle, isLiquidGlass,
       isDark: theme === 'dark',
