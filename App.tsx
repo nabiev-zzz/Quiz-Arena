@@ -5,8 +5,6 @@ import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
   withSpring,
-  withRepeat,
-  withTiming,
   useAnimatedStyle,
   FadeInDown,
 } from 'react-native-reanimated';
@@ -95,34 +93,6 @@ const navigation: LiquidDockItem[] = [
   { id: 'ranking', icon: 'trophy-outline', activeIcon: 'trophy', label: 'Reyting' },
   { id: 'profile', icon: 'person-outline', activeIcon: 'person', label: 'Profil' },
 ];
-
-function HomeSnowPattern() {
-  const fallOne = useSharedValue(0);
-  const fallTwo = useSharedValue(0);
-  const fallThree = useSharedValue(0);
-
-  useEffect(() => {
-    fallOne.value = withRepeat(withTiming(1, { duration: 2400 }), -1, false);
-    fallTwo.value = withRepeat(withTiming(1, { duration: 3100 }), -1, false);
-    fallThree.value = withRepeat(withTiming(1, { duration: 2800 }), -1, false);
-  }, []);
-
-  const snowOne = useAnimatedStyle(() => ({ transform: [{ translateY: fallOne.value * 62 }], opacity: 0.25 + (1 - fallOne.value) * 0.55 }));
-  const snowTwo = useAnimatedStyle(() => ({ transform: [{ translateY: fallTwo.value * 74 }], opacity: 0.22 + (1 - fallTwo.value) * 0.58 }));
-  const snowThree = useAnimatedStyle(() => ({ transform: [{ translateY: fallThree.value * 68 }], opacity: 0.24 + (1 - fallThree.value) * 0.56 }));
-
-  return (
-    <View pointerEvents="none" style={styles.homeSnowOverlay}>
-      <Animated.View style={[styles.homeSnowDot, { left: '8%', top: 1, width: 5, height: 5 }, snowOne]} />
-      <Animated.View style={[styles.homeSnowDot, { left: '23%', top: 7, width: 4, height: 4 }, snowTwo]} />
-      <Animated.View style={[styles.homeSnowDot, { left: '38%', top: 0, width: 6, height: 6 }, snowThree]} />
-      <Animated.View style={[styles.homeSnowDot, { left: '53%', top: 5, width: 4, height: 4 }, snowOne]} />
-      <Animated.View style={[styles.homeSnowDot, { left: '68%', top: 2, width: 5, height: 5 }, snowTwo]} />
-      <Animated.View style={[styles.homeSnowDot, { left: '83%', top: 8, width: 4, height: 4 }, snowThree]} />
-      <Animated.View style={[styles.homeSnowDot, { left: '94%', top: 0, width: 5, height: 5 }, snowOne]} />
-    </View>
-  );
-}
 
 function AppContent() {
   const {
@@ -517,7 +487,6 @@ function AppContent() {
             hitSlop={8}
           >
             <Ionicons name="menu" size={24} color={textColor} />
-            <HomeSnowPattern />
           </Pressable>
           <View style={styles.homeBrand}>
             <View style={styles.homeBrandText}>
@@ -526,7 +495,6 @@ function AppContent() {
           </View>
           <Pressable style={[styles.homeProfileButton, { backgroundColor: tokens.colors.surfaceElevated, borderColor, position: 'relative' }]} onPress={() => requireAuth(() => setShowNotificationCenter(true))} accessibilityRole="button" accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button">
             <Ionicons name="notifications-outline" size={21} color={textColor} />
-            <HomeSnowPattern />
             {notificationUnread > 0 ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 19, height: 19, paddingHorizontal: 4, borderRadius: 10, backgroundColor: '#E54868', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: tokens.colors.background }}><LocalizedText style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{notificationUnread > 99 ? '99+' : notificationUnread}</LocalizedText></View> : null}
           </Pressable>
         </View>
@@ -535,7 +503,7 @@ function AppContent() {
           <View style={[styles.homeSearch, { borderColor: isLiquidGlass ? (isDark ? 'rgba(210,230,248,0.24)' : 'rgba(255,255,255,0.9)') : borderColor, backgroundColor: isLiquidGlass ? (isDark ? 'rgba(18,31,49,0.54)' : 'rgba(255,255,255,0.50)') : tokens.colors.surface }]}>
             <Ionicons name="search-outline" size={19} color={mutedColor} />
             <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Funksiya, fan yoki mavzuni qidiring" placeholderTextColor={mutedColor} style={[styles.homeSearchInput, { color: textColor }]} returnKeyType="search" autoCorrect={false} accessibilityLabel="Ilova bo‘ylab qidirish" />
-            {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={mutedColor} /><HomeSnowPattern /></Pressable>}
+            {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={mutedColor} /></Pressable>}
           </View>
         </View>
 
@@ -564,7 +532,6 @@ function AppContent() {
           >
             <LocalizedText style={[styles.dailyHomeTitle, { color: textColor }]}>Kunlik vazifalar</LocalizedText>
             <LocalizedText style={[styles.dailyHomeSubtitle, { color: mutedColor }]}>Har kuni vazifalarni qiling va mukofot oling</LocalizedText>
-            <HomeSnowPattern />
           </Pressable>
         )}
 
@@ -578,7 +545,6 @@ function AppContent() {
             >
               <Ionicons name="paper-plane" size={13} color="#2996D6" />
               <LocalizedText style={styles.telegramHomeButtonText}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
-              <HomeSnowPattern />
               <Ionicons name="open-outline" size={12} color="#2996D6" />
             </Pressable>
             <Pressable
@@ -589,7 +555,6 @@ function AppContent() {
             >
               <Ionicons name="logo-instagram" size={13} color="#E1306C" />
               <LocalizedText style={styles.instagramHomeButtonText}>{language === 'ru' ? 'Наш Instagram' : language === 'en' ? 'Our Instagram' : 'Instagram kanalimiz'}</LocalizedText>
-              <HomeSnowPattern />
               <Ionicons name="open-outline" size={12} color="#E1306C" />
             </Pressable>
           </View>
@@ -624,7 +589,6 @@ function AppContent() {
               <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>FANLARINGIZ</LocalizedText>
               <Pressable onPress={() => openTab('learn')} hitSlop={8}>
                 <LocalizedText style={styles.homeViewAll}>Barchasi</LocalizedText>
-                <HomeSnowPattern />
               </Pressable>
             </View>
             <View style={styles.homeSubjectGrid}>
@@ -641,7 +605,6 @@ function AppContent() {
                   </View>
                   <LocalizedText style={[styles.homeSubjectTitle, { color: textColor }]} numberOfLines={1}>{subject.name}</LocalizedText>
                   <LocalizedText style={[styles.homeSubjectMeta, { color: mutedColor }]}>{subject.topics.length} ta mavzu</LocalizedText>
-                  <HomeSnowPattern />
                   <View style={styles.homeSubjectArrow}><Ionicons name="arrow-up-right-box" size={14} color={tokens.colors.primary} /></View>
                 </Pressable>
               ))}
@@ -665,7 +628,6 @@ function AppContent() {
                 <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><LocalizedText style={styles.homeSearchGlyph}>{subject.icon}</LocalizedText></View>
                 <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{subject.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.description}</LocalizedText></View>
                 <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-                <HomeSnowPattern />
               </Pressable>
             ))}
             {topicMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: mutedColor }]}>MAVZULAR</LocalizedText>}
@@ -674,7 +636,6 @@ function AppContent() {
                 <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><Ionicons name="book-outline" size={18} color={tokens.colors.primaryLight} /></View>
                 <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: textColor }]}>{topic.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]}>{subject.name} · {topic.description}</LocalizedText></View>
                 <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-                <HomeSnowPattern />
               </Pressable>
             ))}
             {featureMatches.length + subjectMatches.length + topicMatches.length === 0 && <LocalizedText style={[styles.homeEmpty, { color: mutedColor }]}>“{searchQuery}” bo‘yicha natija topilmadi.</LocalizedText>}
@@ -701,8 +662,6 @@ function AppContent() {
                     <LocalizedText style={[styles.homeFeatureDescription, { color: mutedColor }]} numberOfLines={1}>{item.detail}</LocalizedText>
                   </View>
                   <Ionicons name="chevron-forward" size={17} color={mutedColor} />
-                  <HomeSnowPattern />
-                  <HomeSnowPattern />
                 </Pressable>
               ))}
             </View>
@@ -1443,8 +1402,6 @@ const styles = StyleSheet.create({
   homeFeaturesPanel: { width: '100%', alignSelf: 'stretch', borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0, marginBottom: 4 },
   homeFeatureRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 3 },
   homeFeaturePressed: { opacity: 0.62, transform: [{ scale: 0.99 }] },
-  homeSnowOverlay: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', borderRadius: 16, zIndex: 10, elevation: 10 },
-  homeSnowDot: { position: 'absolute', borderRadius: 99, backgroundColor: '#FFFFFF', shadowColor: '#FFFFFF', shadowOpacity: 0.95, shadowRadius: 4, elevation: 4 },
   homeFeatureIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   homeFeatureTitle: { fontSize: 13, fontWeight: '800' },
   homeFeatureDescription: { fontSize: 11, lineHeight: 15, marginTop: 3 },
