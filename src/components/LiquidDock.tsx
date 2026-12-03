@@ -143,7 +143,11 @@ export default function LiquidDock({
           styles.dock,
           {
             borderColor: tokens.colors.borderStrong,
-            backgroundColor: tokens.colors.surfaceGlass,
+            backgroundColor: isLiquidGlass ? tokens.colors.surfaceGlass : tokens.colors.surface,
+            shadowOpacity: isLiquidGlass ? 0.20 : 0.06,
+            shadowRadius: isLiquidGlass ? 26 : 8,
+            shadowOffset: { width: 0, height: isLiquidGlass ? 8 : 3 },
+            elevation: isLiquidGlass ? 14 : 2,
           },
         ]}
       >
@@ -154,12 +158,13 @@ export default function LiquidDock({
             style={[
               styles.liquidPill,
               {
-                backgroundColor: isDark
-                  ? 'rgba(139,203,255,0.16)'
-                  : 'rgba(36,125,184,0.10)',
-                borderColor: isDark
-                  ? 'rgba(139,203,255,0.30)'
-                  : 'rgba(36,125,184,0.20)',
+                backgroundColor: isLiquidGlass
+                  ? (isDark ? 'rgba(139,203,255,0.16)' : 'rgba(36,125,184,0.10)')
+                  : tokens.colors.primarySoft,
+                borderColor: isLiquidGlass
+                  ? (isDark ? 'rgba(139,203,255,0.30)' : 'rgba(36,125,184,0.20)')
+                  : 'transparent',
+                borderWidth: isLiquidGlass ? 1 : 0,
               },
               indicatorStyle,
             ]}
