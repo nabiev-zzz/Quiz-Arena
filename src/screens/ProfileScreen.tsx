@@ -1,7 +1,8 @@
 import { LocalizedText, LocalizedTextInput, showLocalizedAlert } from '../i18n/LocalizedText';
 import React, { useEffect, useState } from 'react';
-import Animated, { useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
-import { ActivityIndicator, Alert, AppState, Image, Modal, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import { AccessibilityInfo, ActivityIndicator, Alert, AppState, Image, Modal, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
@@ -57,14 +58,28 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
     surface: tokens.colors.surface,
     surfaceRaised: tokens.colors.surfaceElevated,
     border: tokens.colors.border,
-    purple: tokens.colors.primary,
+    purple: isDark ? tokens.colors.primary : '#1E6798',
     purpleSoft: isDark ? '#24183D' : '#EEE9FF',
+    tabActive: '#245D8A',
+    gold: isDark ? '#D9B65B' : '#805A00',
     text: tokens.colors.text,
-    muted: tokens.colors.textMuted,
-    subtle: tokens.colors.textMuted,
+    muted: isDark ? tokens.colors.textSecondary : '#626D7B',
+    subtle: isDark ? tokens.colors.textSecondary : '#626D7B',
   };
   const styles = makeStyles(C);
   const lastDockScrollY = useSharedValue(0);
+  const [effectsVisible, setEffectsVisible] = useState(true);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => { if (mounted) setReduceMotion(enabled); }).catch(() => undefined);
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => { mounted = false; subscription.remove(); };
+  }, []);
+  useAnimatedReaction(
+    () => lastDockScrollY.value < 145,
+    (visible, previous) => { if (visible !== previous) runOnJS(setEffectsVisible)(visible); },
+  );
   const dockScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
       if (!dockStretch) return;
@@ -103,6 +118,11 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
     if (!user) return;
     setAvatarUri(user.avatarUrl);
   }, [user]);
+
+  useEffect(() => {
+    if (!avatarUri || avatarUri.startsWith('data:')) return;
+    Image.prefetch(avatarUri).catch(() => undefined);
+  }, [avatarUri]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -227,6 +247,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
   const nextRank = rankTiers[rankIndex + 1];
   const rankProgress = nextRank ? Math.min(100, ((rankPoints - rankInfo.min) / (nextRank.min - rankInfo.min)) * 100) : 100;
   const initials = user.displayName.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+  const profileBadges = getProfileAchievements(user.xp ?? 0, user.level ?? 1, rankPoints).filter((achievement) => achievement.unlocked);
 
   const applyAvatar = async (uri: string | null) => {
     if (avatarSaving) return;
@@ -330,8 +351,24 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
 
   return (
     <View style={styles.screen}>
-      <ProfileAtmosphere value={user.profileFrame} />
-      <Animated.ScrollView onScroll={dockScrollHandler} scrollEventThrottle={16} style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={isDark ? ['#080D1A', '#10172A', '#0A1020'] : ['#F0F6FF', '#FFFFFF', '#EDF4FF']}
+        locations={[0, 0.48, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View pointerEvents="none" style={styles.atmosphereClip}>
+        <ProfileAtmosphere value={user.profileFrame} active={effectsVisible} reducedMotion={reduceMotion} />
+      </View>
+      <Animated.ScrollView
+        onScroll={dockScrollHandler}
+        scrollEventThrottle={16}
+        stickyHeaderIndices={[3]}
+        removeClippedSubviews
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.header}>
           <Pressable style={styles.headerButton} onPress={onClosePress} accessibilityRole="button" accessibilityLabel="Profilni yopish">
             <Ionicons name="close" size={22} color={C.text} />
@@ -345,31 +382,41 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
 
         <View style={styles.identity}>
           <View style={styles.avatarColumn}>
-          <ProfileEffect value={user.profileFrame} variant="hero" style={styles.avatarEffectStage}>
-          <View style={[styles.avatarWrap, user.avatarDecoration === 'laurel_wreath' && styles.avatarWrapLaurel]}>
-            {user.avatarDecoration === 'laurel_wreath' ? (
-              <LaurelWreathAvatar size={132} imageUri={avatarUri} initials={initials || 'U'} frameColor={user.profileFrame === 'aurora' ? '#A78BFA' : user.profileFrame === 'royal' ? '#F2CE73' : user.profileFrame === 'ocean' ? '#60A5FA' : user.profileFrame === 'neon3d' ? '#E9D5FF' : user.profileFrame === 'inferno3d' ? '#FED7AA' : user.profileFrame === 'frost3d' ? '#BAE6FD' : user.profileFrame === 'galaxy3d' ? '#DDD6FE' : '#FBBF24'} />
-            ) : user.avatarDecoration === 'book_wings' ? (
-              <BookWingsAvatar size={116} imageUri={avatarUri} initials={initials || 'U'} frameColor={user.profileFrame === 'aurora' ? '#A78BFA' : user.profileFrame === 'royal' ? '#F2CE73' : user.profileFrame === 'ocean' ? '#60A5FA' : user.profileFrame === 'neon3d' ? '#E9D5FF' : user.profileFrame === 'inferno3d' ? '#FED7AA' : user.profileFrame === 'frost3d' ? '#BAE6FD' : user.profileFrame === 'galaxy3d' ? '#DDD6FE' : '#FBBF24'} />
-            ) : (
-            <View style={[styles.avatarFrame, user.profileFrame === 'aurora' && styles.frameAurora, user.profileFrame === 'royal' && styles.frameRoyal, user.profileFrame === 'ocean' && styles.frameOcean, user.profileFrame === 'neon3d' && styles.frameNeon3d, user.profileFrame === 'inferno3d' && styles.frameInferno3d, user.profileFrame === 'frost3d' && styles.frameFrost3d, user.profileFrame === 'galaxy3d' && styles.frameGalaxy3d]}>
-              {avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatar} /> : <View style={styles.avatarFallback}><LocalizedText style={styles.avatarInitials}>{initials || '?'}</LocalizedText></View>}
+            <View style={styles.avatarStage}>
+              <ProfileEffect value={user.profileFrame} variant="hero" active={effectsVisible} reducedMotion={reduceMotion} style={styles.avatarEffectStage}>
+                <View style={[styles.avatarWrap, user.avatarDecoration === 'laurel_wreath' && styles.avatarWrapLaurel]}>
+                  {user.avatarDecoration === 'laurel_wreath' ? (
+                    <LaurelWreathAvatar size={96} imageUri={avatarUri} initials={initials || 'U'} frameColor={rankInfo.color} />
+                  ) : user.avatarDecoration === 'book_wings' ? (
+                    <BookWingsAvatar size={96} imageUri={avatarUri} initials={initials || 'U'} frameColor={rankInfo.color} />
+                  ) : (
+                    <View style={[styles.avatarFrame, user.profileFrame === 'aurora' && styles.frameAurora, user.profileFrame === 'royal' && styles.frameRoyal, user.profileFrame === 'ocean' && styles.frameOcean, user.profileFrame === 'neon3d' && styles.frameNeon3d, user.profileFrame === 'inferno3d' && styles.frameInferno3d, user.profileFrame === 'frost3d' && styles.frameFrost3d, user.profileFrame === 'galaxy3d' && styles.frameGalaxy3d]}>
+                      {avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatar} fadeDuration={0} /> : <View style={styles.avatarFallback}><LocalizedText style={styles.avatarInitials}>{initials || '?'}</LocalizedText></View>}
+                    </View>
+                  )}
+                </View>
+              </ProfileEffect>
+              {user.avatarDecoration && user.avatarDecoration !== 'book_wings' && user.avatarDecoration !== 'laurel_wreath' ? (
+                <View pointerEvents="none" style={styles.decoration}><Ionicons name={user.avatarDecoration === 'crown' ? 'ribbon' : user.avatarDecoration === 'laurel' ? 'leaf' : 'star'} size={13} color="#F5D78A" /></View>
+              ) : null}
+              <Pressable style={styles.cameraButton} onPress={chooseAvatar} accessibilityRole="button" accessibilityLabel="Avatarni almashtirish">
+                <Ionicons name="camera" size={17} color="#10233B" />
+              </Pressable>
             </View>
-            )}
-            {user.avatarDecoration && user.avatarDecoration !== 'book_wings' && user.avatarDecoration !== 'laurel_wreath' ? <View style={styles.decoration}><Ionicons name={user.avatarDecoration === 'crown' ? 'ribbon' : user.avatarDecoration === 'laurel' ? 'leaf' : 'star'} size={13} color="#F5D78A" /></View> : null}
-            <Pressable style={styles.cameraButton} onPress={chooseAvatar} accessibilityRole="button" accessibilityLabel="Avatarni almashtirish">
-              <Ionicons name="camera" size={18} color="#FFFFFF" />
-            </Pressable>
-          </View>
-          </ProfileEffect>
-          <Pressable style={styles.handleRow} onPress={copyUsername} accessibilityRole="button" accessibilityLabel={`Username @${user.username}, nusxalash`}>
-            <LocalizedText style={styles.handle} numberOfLines={1} ellipsizeMode="middle">@{user.username}</LocalizedText>
-            <Ionicons name="copy-outline" size={13} color={C.subtle} />
-          </Pressable>
           </View>
           <View style={styles.identityInfo}>
             <View style={styles.nameRow}>
-              <LocalizedText style={styles.displayName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} allowFontScaling>{user.displayName}</LocalizedText>
+              <LocalizedText style={styles.displayName} numberOfLines={1} ellipsizeMode="tail">{user.displayName}</LocalizedText>
+              <View style={[styles.rankBadge, { backgroundColor: rankInfo.color + '22', borderColor: rankInfo.color + '88' }]}>
+                <Ionicons name="medal" size={16} color={rankInfo.color} />
+              </View>
+            </View>
+            <View style={styles.handleRow}>
+              <Pressable style={styles.handleAction} onPress={copyUsername} accessibilityRole="button" accessibilityLabel={`Username @${user.username}, nusxalash`}>
+                <LocalizedText style={styles.handle} numberOfLines={1} ellipsizeMode="middle">@{user.username}</LocalizedText>
+                <Ionicons name="copy-outline" size={13} color={C.text} />
+              </Pressable>
+              <View style={styles.levelPill}><LocalizedText style={styles.levelText}>LVL {user.level ?? 1}</LocalizedText></View>
             </View>
             <View style={styles.socialStatsRow}>
               <View style={styles.socialStat}>
@@ -382,21 +429,30 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                 <LocalizedText style={styles.socialStatLabel}>Kuzatilayotganlar</LocalizedText>
               </View>
             </View>
+            <View style={styles.badges}>
+              {profileBadges.slice(0, 4).map((badge) => (
+                <View key={badge.id} style={[styles.badgeSlot, { borderColor: C.border, backgroundColor: C.surfaceRaised }]} accessibilityLabel={badge.title}>
+                  <Ionicons name={badge.icon} size={15} color={C.purple} />
+                </View>
+              ))}
+              {profileBadges.length > 4 ? <View style={styles.badgeOverflow}><NativeText style={styles.badgeOverflowText}>+{profileBadges.length - 4}</NativeText></View> : null}
+            </View>
           </View>
         </View>
 
         <Pressable style={styles.editButton} onPress={onEditPress} disabled={!onEditPress}>
-          <Ionicons name="create-outline" size={17} color="#FFFFFF" />
+          <Ionicons name="create-outline" size={17} color="#10233B" />
           <LocalizedText style={styles.editButtonText}>Profilni tahrirlash</LocalizedText>
         </Pressable>
 
         <View style={styles.tabs}>
-          {tabs.map((tab) => (
-            <Pressable key={tab.key} style={[styles.tab, activeTab === tab.key && styles.tabActive]} onPress={() => setActiveTab(tab.key)} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab.key }}>
-              <LocalizedText style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}>{tab.label}</LocalizedText>
-              
-            </Pressable>
-          ))}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabList}>
+            {tabs.map((tab) => (
+              <Pressable key={tab.key} style={[styles.tab, activeTab === tab.key && styles.tabActive]} onPress={() => setActiveTab(tab.key)} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab.key }}>
+                <LocalizedText style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}>{tab.label}</LocalizedText>
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
 
         {activeTab === 'main' ? (
@@ -410,10 +466,11 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                   <LocalizedText style={styles.cardTitle}>ZukkoLab Credits</LocalizedText>
                   <LocalizedText style={styles.cardSubtitle}>Ilova ichidagi virtual valyuta</LocalizedText>
                 </View>
-                <NativeText style={{ color: '#D9B65B', fontSize: 16, fontWeight: '900' }}>
+                <NativeText style={{ color: C.gold, fontSize: 16, fontWeight: '900' }}>
                   {Math.max(0, Number(user.zcBalance ?? 0)).toLocaleString('en-US')} ZC
                 </NativeText>
               </View>,
+              styles.walletFeatureCard,
             )}
             {renderCard(
               <Pressable style={styles.row} onPress={onShopPress}>
@@ -424,7 +481,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                 </View>
                 <Ionicons name="chevron-forward" size={19} color={C.muted} />
               </Pressable>,
-              styles.premiumCard,
+              styles.walletFeatureCard,
             )}
             {renderCard(
               <Pressable style={styles.row} onPress={onPremiumPress}>
@@ -435,7 +492,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                 </View>
                 <Ionicons name="chevron-forward" size={19} color={C.muted} />
               </Pressable>,
-              styles.premiumCard,
+              styles.walletFeatureCard,
             )}
             {renderCard(
               <View style={styles.bioRow}>
@@ -520,7 +577,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                     <LocalizedText style={styles.cardSubtitle}>Joriy balansingiz</LocalizedText>
                   </View>
                 </View>
-                <NativeText style={{ color: '#D9B65B', fontSize: 29, fontWeight: '900', letterSpacing: -0.7 }}>
+                <NativeText style={{ color: C.gold, fontSize: 29, fontWeight: '900', letterSpacing: -0.7 }}>
                   {Math.max(0, Number(user.zcBalance ?? 0)).toLocaleString('en-US')} ZC
                 </NativeText>
               </View>,
@@ -688,7 +745,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
                       <LocalizedText style={styles.cardTitle}>{task.title}</LocalizedText>
                       <LocalizedText style={styles.cardSubtitle}>{task.description}</LocalizedText>
                     </View>
-                    <NativeText style={{ color: '#D9B65B', fontWeight: '900' }}>+{task.reward} ZC</NativeText>
+                    <NativeText style={{ color: C.gold, fontWeight: '900' }}>+{task.reward} ZC</NativeText>
                   </View>
                   <View style={{ height: 7, borderRadius: 6, backgroundColor: C.surfaceRaised, overflow: 'hidden' }}>
                     <View style={{ height: 7, width: `${Math.min(100, (task.progress / task.target) * 100)}%`, borderRadius: 6, backgroundColor: '#65C99A' }} />
@@ -769,22 +826,24 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
   );
 }
 
-function makeStyles(C: { background: string; surface: string; surfaceRaised: string; border: string; purple: string; purpleSoft: string; text: string; muted: string; subtle: string }) {
+function makeStyles(C: { background: string; surface: string; surfaceRaised: string; border: string; purple: string; purpleSoft: string; tabActive: string; gold: string; text: string; muted: string; subtle: string }) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: 'transparent', position: 'relative' },
     container: { flex: 1, backgroundColor: 'transparent' },
-    content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 132 },
+    content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 148 },
+    atmosphereClip: { position: 'absolute', top: 0, left: 0, right: 0, height: 252, overflow: 'hidden', zIndex: 0 },
     loading: { flex: 1, backgroundColor: 'transparent', justifyContent: 'center', alignItems: 'center' },
     header: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
     headerButton: { width: 40, height: 40, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
     headerTitle: { color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 2 },
-    identity: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 12, marginHorizontal: -2, marginBottom: 12, width: 'auto' },
-    avatarColumn: { width: 132, flexShrink: 0, alignItems: 'center' },
-    avatarEffectStage: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: [{ translateX: -23 }] },
-    identityInfo: { flex: 1, minWidth: 0, height: 132, justifyContent: 'space-between', paddingVertical: 0 },
-    avatarWrap: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center' },
-    avatarWrapLaurel: { width: 132, height: 132 },
-    avatarFrame: { width: 116, height: 116, borderRadius: 58, padding: 3, backgroundColor: C.purple, borderWidth: 2, borderColor: '#8B68E5' },
+    identity: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 0, paddingTop: 8, paddingBottom: 12, marginBottom: 8, minHeight: 144 },
+    avatarColumn: { width: 128, flexShrink: 0, alignItems: 'center' },
+    avatarStage: { width: 128, height: 128, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+    avatarEffectStage: { width: 128, height: 128, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+    identityInfo: { flex: 1, minWidth: 0, minHeight: 128, justifyContent: 'space-between', paddingVertical: 0 },
+    avatarWrap: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center', borderRadius: 48 },
+    avatarWrapLaurel: { width: 96, height: 96 },
+    avatarFrame: { width: 96, height: 96, borderRadius: 48, padding: 3, backgroundColor: C.purple, borderWidth: 2, borderColor: '#8B68E5' },
     frameAurora: { backgroundColor: '#8B72E8' },
     frameRoyal: { backgroundColor: '#D7A93F' },
     frameOcean: { backgroundColor: '#4D9FC8' },
@@ -796,7 +855,7 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     shopHeroIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.purple },
     shopHeroTitle: { color: C.text, fontSize: 15, fontWeight: '900', letterSpacing: 1 },
     shopBalance: { alignItems: 'flex-end' },
-    shopBalanceValue: { color: '#D9B65B', fontSize: 19, fontWeight: '900' },
+    shopBalanceValue: { color: C.gold, fontSize: 19, fontWeight: '900' },
     shopBalanceLabel: { color: C.muted, fontSize: 10, fontWeight: '800' },
     shopFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 13 },
     shopFilter: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface },
@@ -812,35 +871,44 @@ function makeStyles(C: { background: string; surface: string; surfaceRaised: str
     shopProductName: { color: C.text, fontSize: 13, fontWeight: '800' },
     shopProductDescription: { color: C.muted, fontSize: 10, lineHeight: 14, minHeight: 29, marginTop: 3 },
     shopProductBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, marginTop: 9 },
-    shopPrice: { color: '#D9B65B', fontSize: 11, fontWeight: '900', flexShrink: 1 },
+    shopPrice: { color: C.gold, fontSize: 11, fontWeight: '900', flexShrink: 1 },
     shopBuyButton: { backgroundColor: C.purple, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, minWidth: 62, alignItems: 'center' },
     shopEquippedButton: { backgroundColor: C.surfaceRaised },
     shopBuyText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
-    avatar: { width: '100%', height: '100%', borderRadius: 54 },
-    avatarFallback: { flex: 1, borderRadius: 54, backgroundColor: C.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-    avatarInitials: { color: C.text, fontSize: 46, fontWeight: '800' },
-    cameraButton: { position: 'absolute', right: 4, bottom: 5, width: 39, height: 39, borderRadius: 20, backgroundColor: C.purple, borderWidth: 3, borderColor: C.background, alignItems: 'center', justifyContent: 'center' },
-    decoration: { position: 'absolute', top: 2, left: 1, width: 27, height: 27, borderRadius: 14, backgroundColor: C.surfaceRaised, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-    nameRow: { flexDirection: 'row', alignItems: 'center', width: '100%', minWidth: 0, maxWidth: '100%' },
-    displayName: { color: C.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5, flexShrink: 1, minWidth: 0, maxWidth: '100%' },
-    handleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', alignSelf: 'stretch', gap: 7, minWidth: 0, maxWidth: '100%', height: 22, marginTop: 2, marginLeft: -7, paddingHorizontal: 0, overflow: 'hidden' },
-    handle: { color: C.muted, fontSize: 11.5, lineHeight: 16, flexShrink: 1, minWidth: 0, includeFontPadding: true, textAlign: 'left', textAlignVertical: 'center' },
-    socialStatsRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12, marginTop: 0 },
-    socialStat: { alignItems: 'flex-start', gap: 1 },
-    socialStatNumber: { color: C.text, fontSize: 18, fontWeight: '900', lineHeight: 21 },
-    socialStatLabel: { color: C.muted, fontSize: 9, fontWeight: '700' },
+    avatar: { width: '100%', height: '100%', borderRadius: 45 },
+    avatarFallback: { flex: 1, borderRadius: 45, backgroundColor: C.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+    avatarInitials: { color: C.text, fontSize: 34, fontWeight: '800' },
+    cameraButton: { position: 'absolute', right: 2, bottom: 2, width: 34, height: 34, borderRadius: 17, backgroundColor: '#B9DFFF', borderWidth: 3, borderColor: C.background, alignItems: 'center', justifyContent: 'center', zIndex: 6 },
+    decoration: { position: 'absolute', top: 8, left: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: C.surfaceRaised, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', zIndex: 4 },
+    nameRow: { flexDirection: 'row', alignItems: 'center', width: '100%', minWidth: 0, gap: 6 },
+    displayName: { color: C.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.35, flex: 1, minWidth: 0 },
+    rankBadge: { width: 24, height: 24, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+    handleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch', gap: 6, minWidth: 0, height: 22, marginTop: 1 },
+    handleAction: { flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1, minWidth: 0 },
+    handle: { color: C.text, fontSize: 11, lineHeight: 16, flexShrink: 1, minWidth: 0 },
+    levelPill: { minHeight: 20, paddingHorizontal: 7, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised },
+    levelText: { color: C.text, fontSize: 9, fontWeight: '900', letterSpacing: 0.3 },
+    socialStatsRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8, marginTop: 1 },
+    socialStat: { flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 1 },
+    socialStatNumber: { color: C.text, fontSize: 16, fontWeight: '900', lineHeight: 19 },
+    socialStatLabel: { color: C.text, fontSize: 9, fontWeight: '700' },
     socialStatDivider: { width: 1, height: 27, backgroundColor: C.border },
-    badges: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 7 },
-    editButton: { height: 50, borderRadius: 17, backgroundColor: C.purple, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 16 },
-    editButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
-    tabs: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 4, padding: 5, borderRadius: 19, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, marginBottom: 17 },
-    tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderRadius: 15 },
-    tabActive: { backgroundColor: C.purple, },
-    tabText: { color: C.subtle, fontSize: 11, fontWeight: '700' },
+    badges: { height: 32, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
+    badgeSlot: { width: 24, height: 24, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+    badgeOverflow: { minWidth: 28, height: 24, paddingHorizontal: 5, borderRadius: 8, backgroundColor: C.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+    badgeOverflowText: { color: C.text, fontSize: 10, fontWeight: '900' },
+    editButton: { height: 48, borderRadius: 16, backgroundColor: '#B9DFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 12 },
+    editButtonText: { color: '#10233B', fontSize: 14, fontWeight: '800' },
+    tabs: { minHeight: 56, flexDirection: 'row', alignItems: 'center', padding: 5, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, marginBottom: 16, zIndex: 10, elevation: 5 },
+    tabList: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    tab: { minWidth: 76, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderRadius: 12 },
+    tabActive: { backgroundColor: C.tabActive, },
+    tabText: { color: C.text, fontSize: 11, fontWeight: '700' },
     tabTextActive: { color: '#FFFFFF', fontWeight: '900' },
     tabUnderline: { height: 0, width: 0 },
-    card: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 17, padding: 15, marginBottom: 9 },
+    card: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 15, marginBottom: 8 },
     premiumCard: { borderColor: C.border },
+    walletFeatureCard: { minHeight: 82, justifyContent: 'center', borderRadius: 16 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 },
     iconTile: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(59,145,245,0.14)', alignItems: 'center', justifyContent: 'center' },
     rowBody: { flex: 1, minWidth: 0 },
