@@ -9,18 +9,22 @@ import { leaderboardTheme as t, type LeaderboardPeriod, type LeaderboardUser } f
 import { useTheme } from '../../theme/ThemeContext';
 
 export function GlassCard({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { tokens, isDark } = useTheme();
+  const { tokens, isDark, isLiquidGlass } = useTheme();
   return (
     <View style={[s.glass, { backgroundColor: tokens.colors.surface, borderColor: tokens.colors.border }, style]}>
-      <BlurView intensity={Platform.OS === 'android' ? 18 : 28} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-      <LinearGradient pointerEvents="none" colors={isDark ? ['rgba(255,255,255,0.12)', 'rgba(255,255,255,0.04)'] : ['rgba(255,255,255,0.36)', 'rgba(255,255,255,0.08)']} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill} />
+      {isLiquidGlass ? (
+        <>
+          <BlurView intensity={Platform.OS === 'android' ? 18 : 28} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+          <LinearGradient pointerEvents="none" colors={isDark ? ['rgba(255,255,255,0.12)', 'rgba(255,255,255,0.04)'] : ['rgba(255,255,255,0.36)', 'rgba(255,255,255,0.08)']} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill} />
+        </>
+      ) : null}
       {children}
     </View>
   );
 }
 
 export function SegmentedControl({ value, onChange }: { value: LeaderboardPeriod; onChange: (v: LeaderboardPeriod) => void }) {
-  const { tokens, isDark } = useTheme();
+  const { tokens, isDark, isLiquidGlass } = useTheme();
   const [width, setWidth] = useState(0);
   const x = useSharedValue(0);
   const opts: LeaderboardPeriod[] = ['Haftalik', 'Oylik', 'Hammasi'];
@@ -29,7 +33,7 @@ export function SegmentedControl({ value, onChange }: { value: LeaderboardPeriod
   const pill = useAnimatedStyle(() => ({ width: width / 3, transform: [{ translateX: x.value }] }));
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[s.segment, { backgroundColor: tokens.colors.surface, borderColor: tokens.colors.border }]}>
-      {width > 0 && <Animated.View style={[s.segmentPill, pill]}><LinearGradient colors={['rgba(255,255,255,0.34)','rgba(255,255,255,0.16)']} style={StyleSheet.absoluteFill} /></Animated.View>}
+      {width > 0 && <Animated.View style={[s.segmentPill, { backgroundColor: isLiquidGlass ? 'rgba(255,255,255,0.12)' : tokens.colors.primarySoft, borderColor: isLiquidGlass ? 'rgba(255,255,255,0.28)' : tokens.colors.border }, pill]}>{isLiquidGlass ? <LinearGradient colors={['rgba(255,255,255,0.34)','rgba(255,255,255,0.16)']} style={StyleSheet.absoluteFill} /> : null}</Animated.View>}
       {opts.map((o) => <Pressable key={o} onPress={() => onChange(o)} style={s.segmentItem}><LocalizedText style={[s.segmentText, { color: tokens.colors.textMuted }, value === o && { color: tokens.colors.text }]}>{o}</LocalizedText></Pressable>)}
     </View>
   );
