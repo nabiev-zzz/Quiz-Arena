@@ -58,6 +58,27 @@ describe('TelegramChannelService', () => {
     expect(payload.reply_markup.inline_keyboard[1][0].text).toContain('Do‘st taklif qilish');
   });
 
+
+  it('uses the current ZukkoLab app URL when no URL override is configured', async () => {
+    const values: Record<string, string> = {
+      TELEGRAM_CHANNEL_BOT_TOKEN: 'test-token',
+      TELEGRAM_CHANNEL_ID: '@zelqencore',
+    };
+    service = new TelegramChannelService({ get: (key: string) => values[key] } as unknown as ConfigService);
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await expect(service.publishAnnouncement('Test', 'Body')).resolves.toBe(true);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const payload = JSON.parse(init.body as string) as { text: string; reply_markup: { inline_keyboard: Array<Array<{ url: string }>> } };
+    expect(payload.text).toContain('https://zukkolab.up.railway.app/app/');
+    expect(payload.reply_markup.inline_keyboard[0][0].url).toBe('https://zukkolab.up.railway.app/app/');
+  });
+
   it('waits three full hours after each successful channel post', async () => {
     jest.useFakeTimers();
     const startedAt = Date.parse('2026-11-29T08:00:00.000Z');
