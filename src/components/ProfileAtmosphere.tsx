@@ -52,7 +52,7 @@ export default function ProfileAtmosphere({ value, active = true, reducedMotion 
 }
 
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' },
+  overlay: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   orbit: { position: 'absolute', top: -38, left: '-10%', width: '120%', height: 270, alignItems: 'center', justifyContent: 'center' },
   orbitLine: { position: 'absolute', width: '92%', height: '66%', borderWidth: 2, borderRadius: 999, opacity: 0.35, transform: [{ rotate: '18deg' }] },
   orbitLineTwo: { width: '110%', height: '42%', borderWidth: 1.5, opacity: 0.38, transform: [{ rotate: '-24deg' }] },
