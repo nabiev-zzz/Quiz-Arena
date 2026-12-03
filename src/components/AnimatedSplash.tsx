@@ -14,9 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Animated, {
   Easing,
-  Extrapolation,
   cancelAnimation,
-  interpolate,
   runOnJS,
   useAnimatedStyle,
   useAnimatedReaction,
@@ -36,6 +34,27 @@ const INTRO_MS = 6000;
 const PARTICLES = Array.from({ length: 28 }, (_, index) => index);
 const clamp01 = (value: number) => { 'worklet'; return Math.min(1, Math.max(0, value)); };
 
+function easeInOut(value: number): number {
+  'worklet';
+  const t = clamp01(value);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function interpolateEase(value: number, input: number[], output: number[]): number {
+  'worklet';
+  if (value <= input[0]) return output[0];
+  const last = input.length - 1;
+  if (value >= input[last]) return output[last];
+  for (let i = 0; i < last; i += 1) {
+    if (value <= input[i + 1]) {
+      const local = easeInOut((value - input[i]) / (input[i + 1] - input[i]));
+      return output[i] + (output[i + 1] - output[i]) * local;
+    }
+  }
+  return output[last];
+}
+
+
 function Particle({
   index,
   progress,
@@ -47,15 +66,15 @@ function Particle({
 }) {
   const style = useAnimatedStyle(() => {
     const t = progress.value;
-    const phase = clamp01((t - 0.25) / 0.375);
+    const phase = easeInOut(clamp01((t - 0.25) / 0.375));
     const angle = index * 2.399963 + phase * (Math.PI * 2.1 + index * 0.025);
-    const distance = interpolate(
+    const distance = interpolateEase(
       t,
       [0.25, 0.375, 0.625],
       [radius * 2.05, radius * (0.91 + (index % 4) * 0.012), 0],
       Extrapolation.CLAMP,
     );
-    const opacity = interpolate(
+    const opacity = interpolateEase(
       t,
       [0.245, 0.275, 0.43, 0.625],
       [0, 0.92, 0.82, 0],
@@ -91,7 +110,7 @@ function AnimatedLetter({
   const style = useAnimatedStyle(() => {
     const start = 0.625 + index * 0.01;
     const end = Math.min(0.75, start + 0.055);
-    const opacity = interpolate(progress.value, [start, end], [0, 1], Extrapolation.CLAMP);
+    const opacity = interpolateEase(progress.value, [start, end], [0, 1]);
     return {
       opacity,
       transform: [{ translateY: (1 - opacity) * fontSize * 0.38 }],
@@ -121,7 +140,7 @@ function AnimatedSloganLetter({
   fontSize: number;
 }) {
   const style = useAnimatedStyle(() => {
-    const opacity = interpolate(progress.value, [0.75, 0.875], [0, 1], Extrapolation.CLAMP);
+    const opacity = interpolateEase(progress.value, [0.75, 0.875], [0, 1]);
     const spread = (1 - opacity) * fontSize * 0.18;
     return {
       opacity,
@@ -162,7 +181,7 @@ export default function AnimatedSplash({
   const centerY = height * 0.44;
   const groupShift = useAnimatedStyle(() => ({
     transform: [{
-      translateY: -interpolate(progress.value, [0.625, 0.75], [0, unit * 0.105], Extrapolation.CLAMP),
+      translateY: -interpolateEase(progress.value, [0.625, 0.75], [0, unit * 0.105]),
     }],
   }));
 
@@ -306,53 +325,53 @@ export default function AnimatedSplash({
   );
 
   const diskStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.18, 0.5], [0, 0.68, 0.86], Extrapolation.CLAMP),
+    opacity: interpolateEase(progress.value, [0, 0.18, 0.5], [0, 0.68, 0.86]),
     transform: [{
-      scale: interpolate(progress.value, [0, 0.25, 0.5], [0.86, 1, 1.035], Extrapolation.CLAMP),
+      scale: interpolateEase(progress.value, [0, 0.25, 0.5], [0.86, 1, 1.035]),
     }],
   }));
 
   const lineStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.08, 0.23, 0.29], [0, 0.9, 0.9, 0], Extrapolation.CLAMP),
-    transform: [{ scaleX: interpolate(progress.value, [0, 0.125, 0.29], [0, 1, 0.35], Extrapolation.CLAMP) }],
+    opacity: interpolateEase(progress.value, [0, 0.08, 0.23, 0.29], [0, 0.9, 0.9, 0]),
+    transform: [{ scaleX: interpolateEase(progress.value, [0, 0.125, 0.29], [0, 1, 0.35]) }],
   }));
 
   const ringStyle = useAnimatedStyle(() => {
     const breath = 1 + Math.sin(progress.value * Math.PI * 10) * 0.012;
     return {
-      opacity: interpolate(progress.value, [0.105, 0.25, 0.9, 1], [0, 1, 1, 0], Extrapolation.CLAMP),
-      transform: [{ scale: interpolate(progress.value, [0.105, 0.25], [0.7, 1], Extrapolation.CLAMP) * breath }],
+      opacity: interpolateEase(progress.value, [0.105, 0.25, 0.9, 1], [0, 1, 1, 0]),
+      transform: [{ scale: interpolateEase(progress.value, [0.105, 0.25], [0.7, 1]) * breath }],
     };
   });
 
   const octagonStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0.25, 0.36, 0.58], [0, 0.55, 0.28], Extrapolation.CLAMP),
-    transform: [{ rotate: '22.5deg' }, { scale: interpolate(progress.value, [0.25, 0.38], [0.75, 1], Extrapolation.CLAMP) }],
+    opacity: interpolateEase(progress.value, [0.25, 0.36, 0.58], [0, 0.55, 0.28]),
+    transform: [{ rotate: '22.5deg' }, { scale: interpolateEase(progress.value, [0.25, 0.38], [0.75, 1]) }],
   }));
 
   const sweepStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0.375, 0.43, 0.5], [0, 0.62, 0], Extrapolation.CLAMP),
-    transform: [{ translateX: interpolate(progress.value, [0.375, 0.5], [-radius * 1.55, radius * 1.55], Extrapolation.CLAMP) }],
+    opacity: interpolateEase(progress.value, [0.375, 0.43, 0.5], [0, 0.62, 0]),
+    transform: [{ translateX: interpolateEase(progress.value, [0.375, 0.5], [-radius * 1.55, radius * 1.55]) }],
   }));
 
   const zTopStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: interpolate(progress.value, [0.5, 0.555], [0, 1], Extrapolation.CLAMP) }],
+    transform: [{ scaleX: interpolateEase(progress.value, [0.5, 0.555], [0, 1]) }],
   }));
   const zDiagonalStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: '135deg' }, { scaleX: interpolate(progress.value, [0.525, 0.59], [0, 1], Extrapolation.CLAMP) }],
+    transform: [{ rotate: '135deg' }, { scaleX: interpolateEase(progress.value, [0.525, 0.59], [0, 1]) }],
   }));
   const zBottomStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: interpolate(progress.value, [0.55, 0.625], [0, 1], Extrapolation.CLAMP) }],
+    transform: [{ scaleX: interpolateEase(progress.value, [0.55, 0.625], [0, 1]) }],
   }));
 
   const nameRowStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0.625, 0.75], [0, 1], Extrapolation.CLAMP),
+    opacity: interpolateEase(progress.value, [0.625, 0.75], [0, 1]),
   }));
 
   const sloganLetters = useMemo(() => Array.from(slogan), [slogan]);
 
   const exitStyle = useAnimatedStyle(() => {
-    const fade = interpolate(progress.value, [0.875, 1], [0, 1], Extrapolation.CLAMP);
+    const fade = interpolateEase(progress.value, [0.875, 1], [0, 1]);
     return { opacity: (1 - fade) * skipFade.value, transform: [{ scale: 1 + fade * 0.05 + (1 - skipFade.value) * 0.02 }] };
   });
 
