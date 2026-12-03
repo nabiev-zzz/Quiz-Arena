@@ -173,7 +173,7 @@ export default function AnimatedSplash({
 
   const startOrResume = useCallback(() => {
     if (finishedRef.current || skippingRef.current || reducedMotionRef.current) return;
-    if (AppState.currentState !== 'active') { pausedRef.current = true; return; }
+    if (AppState.currentState !== 'active' || (Platform.OS === 'web' && typeof document !== 'undefined' && document.hidden)) { pausedRef.current = true; return; }
     pausedRef.current = false;
     const remaining = Math.max(0, 1 - progress.value);
     if (remaining <= 0) {
@@ -191,6 +191,23 @@ export default function AnimatedSplash({
 
   useEffect(() => {
     let mounted = true;
+    const resumePausedAnimation = () => {
+      if (!pausedRef.current) return;
+      if (skippingRef.current) {
+        pausedRef.current = false;
+        skipFade.value = withTiming(0, { duration: Math.max(1, Math.round(450 * skipFade.value)), easing: Easing.out(Easing.cubic) }, (finished) => {
+          if (finished) runOnJS(complete)();
+        });
+      } else {
+        startOrResume();
+      }
+    };
+    const pauseAnimation = () => {
+      pausedRef.current = true;
+      cancelAnimation(progress);
+      cancelAnimation(skipFade);
+    };
+
     void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
       if (!mounted) return;
       reducedMotionRef.current = enabled;
@@ -205,30 +222,30 @@ export default function AnimatedSplash({
       reducedMotionRef.current = enabled;
       if (enabled) {
         cancelAnimation(progress);
+        cancelAnimation(skipFade);
         complete();
       }
     });
     const appStateSubscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') {
-        pausedRef.current = true;
-        cancelAnimation(progress);
-        cancelAnimation(skipFade);
-      } else if (pausedRef.current) {
-        if (skippingRef.current) {
-          pausedRef.current = false;
-          skipFade.value = withTiming(0, { duration: Math.max(1, Math.round(450 * skipFade.value)), easing: Easing.out(Easing.cubic) }, (finished) => {
-            if (finished) runOnJS(complete)();
-          });
-        } else {
-          startOrResume();
-        }
-      }
+      if (state !== 'active') pauseAnimation();
+      else resumePausedAnimation();
     });
+
+    const onVisibilityChange = () => {
+      if (document.hidden) pauseAnimation();
+      else resumePausedAnimation();
+    };
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
 
     return () => {
       mounted = false;
       reduceSubscription.remove();
       appStateSubscription.remove();
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
       cancelAnimation(progress);
       cancelAnimation(skipFade);
     };
