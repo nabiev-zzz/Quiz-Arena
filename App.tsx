@@ -391,6 +391,8 @@ function AppContent() {
 
 
   const backgroundColor = tokens.colors.background;
+  const profileTopBackgroundColor = isDark ? '#080D1A' : '#F0F6FF';
+  const isOwnProfileTab = tab === 'profile' && selectedPublicUsername === null;
   const textColor = tokens.colors.text;
   const mutedColor = tokens.colors.textMuted;
   const borderColor = tokens.colors.glassBorder;
@@ -859,10 +861,10 @@ function AppContent() {
 
   return (
     <SafeAreaView
-      style={[styles.safe, { backgroundColor }]}
+      style={[styles.safe, { backgroundColor: isOwnProfileTab ? profileTopBackgroundColor : backgroundColor }]}
       edges={['top', 'left', 'right']}
     >
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={isOwnProfileTab ? profileTopBackgroundColor : backgroundColor} />
       {isDark ? <CarbonFiberBackground /> : null}
       {tab !== 'battle' && tab !== 'ranking' && tab !== 'profile' ? (
         <>
