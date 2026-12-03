@@ -32,6 +32,7 @@ import {
 } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { subjects as learningSubjects } from './src/data/subjects';
 import { getDailyTasks, claimDailyTask, type DailyTask } from './src/services/dailyTasksService';
 import { syncPushNotifications } from './src/services/pushNotificationsService';
@@ -553,7 +554,7 @@ function AppContent() {
               </View>
               <View style={styles.homeXpRow}>
                 <View style={styles.homeXpLabelRow}>
-                  <LocalizedText style={[styles.homeXpCaption, { color: mutedColor }]}>JAMI XP</LocalizedText>
+                  <LocalizedText style={[styles.homeXpCaption, { color: mutedColor }]}>KEYINGI 1 000 XP</LocalizedText>
                   <LocalizedText style={[styles.homeXpValue, { color: textColor }]}>{xp.toLocaleString('uz-UZ')} XP</LocalizedText>
                 </View>
                 <View style={[styles.homeXpTrack, { backgroundColor: isDark ? '#29334B' : '#E5EAF4' }]}><View style={[styles.homeXpFill, { width: xpMilestoneProgress + '%' }]} /></View>
@@ -1110,23 +1111,12 @@ function AppContent() {
       </Modal>
 
       <View pointerEvents="none" style={styles.ambientBackground}>
-        <View
-          style={[
-            styles.ambientOrb,
-            styles.ambientOrbOne,
-            {
-              backgroundColor: isLiquidGlass ? 'rgba(122,190,235,0.22)' : 'transparent',
-            },
-          ]}
-        />
-        <View
-          style={[
-            styles.ambientOrb,
-            styles.ambientOrbTwo,
-            {
-              backgroundColor: isLiquidGlass ? 'rgba(176,164,235,0.18)' : 'transparent',
-            },
-          ]}
+        <LinearGradient
+          colors={isDark ? ['#1A2450', '#101A35', '#080D1D'] : ['#E5EAFE', '#F3F6FF', '#F8FAFF']}
+          locations={[0, 0.48, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={styles.ambientGradient}
         />
       </View>
 
@@ -1503,26 +1493,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#080D1D',
   },
-  ambientBackground: {
-    ...StyleSheet.absoluteFill,
-    overflow: 'hidden',
-  },
-  ambientOrb: {
-    position: 'absolute',
-    borderRadius: 999,
-  },
-  ambientOrbOne: {
-    width: 260,
-    height: 260,
-    top: 20,
-    right: -120,
-  },
-  ambientOrbTwo: {
-    width: 220,
-    height: 220,
-    top: 300,
-    left: -120,
-  },
+  ambientBackground: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  ambientGradient: { position: 'absolute', top: 0, left: 0, right: 0, height: 360 },
+
   loadingScreen: {
     flex: 1,
     backgroundColor: '#0B1020',
