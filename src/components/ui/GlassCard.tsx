@@ -22,7 +22,7 @@ export default function GlassCard({
   radius,
   intensity,
 }: Props) {
-  const { tokens } = useTheme();
+  const { tokens, isLiquidGlass } = useTheme();
 
   return (
     <GlassSurface
@@ -33,10 +33,10 @@ export default function GlassCard({
           padding,
           borderRadius: radius ?? tokens.radius.lg,
           shadowColor: tokens.shadows.card.color,
-          shadowOpacity: tokens.shadows.card.opacity,
-          shadowRadius: tokens.shadows.card.radius,
-          shadowOffset: tokens.shadows.card.offset,
-          elevation: tokens.shadows.card.elevation,
+          shadowOpacity: isLiquidGlass ? tokens.shadows.card.opacity : 0.05,
+          shadowRadius: isLiquidGlass ? tokens.shadows.card.radius : 5,
+          shadowOffset: isLiquidGlass ? tokens.shadows.card.offset : { width: 0, height: 2 },
+          elevation: isLiquidGlass ? tokens.shadows.card.elevation : 1,
         },
         style,
       ]}
