@@ -95,7 +95,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
   });
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('main');
-  const tabScrollRef = useRef<ScrollView | null>(null);
+  const tabScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [avatarPickerVisible, setAvatarPickerVisible] = useState(false);
   const [avatarCategory, setAvatarCategory] = useState<AvatarCategoryId>('anime');
