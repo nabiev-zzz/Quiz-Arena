@@ -132,6 +132,8 @@ export default function AiTutorScreen({
   const micPulse = useRef(new RNAnimated.Value(1)).current;
   const [speechLoadingId, setSpeechLoadingId] = useState<string | null>(null);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [subtitleText, setSubtitleText] = useState('');
+  const [boardVisibleLines, setBoardVisibleLines] = useState(0);
   const [speechErrorId, setSpeechErrorId] = useState<string | null>(null);
   const speechSubscription = useRef<{ remove: () => void } | null>(null);
   const speechRequestId = useRef(0);
@@ -435,6 +437,7 @@ export default function AiTutorScreen({
   const playTutorSpeech = async (messageId: string, content: string) => {
     if (speakingMessageId === messageId) {
       stopTutorSpeech();
+      setSubtitleText('');
       return;
     }
     stopTutorSpeech();
@@ -442,34 +445,51 @@ export default function AiTutorScreen({
     speechRequestId.current = requestId;
     setSpeechErrorId(null);
     setSpeechLoadingId(messageId);
+    const sentences = (lessonContext
+      ? content.replace(/\n+/g, ' ').split(/(?<=[.!?؟])\s+/).map((part) => part.trim()).filter(Boolean)
+      : [content]).slice(0, 80);
     try {
-      const uri = await getTutorSpeech(content);
-      if (speechRequestId.current !== requestId) return;
-      const player = createAudioPlayer({ uri }, { updateInterval: 180 });
-      speechPlayer.current = player;
-      let started = false;
-      speechSubscription.current = player.addListener('playbackStatusUpdate', (status) => {
+      for (const sentence of sentences) {
         if (speechRequestId.current !== requestId) return;
-        if (status.error) {
-          setSpeechErrorId(messageId);
-          stopTutorSpeech();
-          return;
-        }
-        if (status.playing) {
-          started = true;
-          setSpeechLoadingId(null);
-          setSpeakingMessageId(messageId);
-        }
-        if (status.didJustFinish || (started && status.isLoaded && !status.playing && status.currentTime > 0 && status.duration > 0 && status.currentTime >= status.duration - 0.15)) {
-          stopTutorSpeech();
-        }
-      });
-      player.play();
+        if (lessonContext) setSubtitleText(sentence);
+        const uri = await getTutorSpeech(sentence);
+        if (speechRequestId.current !== requestId) return;
+        const player = createAudioPlayer({ uri }, { updateInterval: 180 });
+        speechPlayer.current = player;
+        setSpeechLoadingId(null);
+        setSpeakingMessageId(messageId);
+        await new Promise<void>((resolve, reject) => {
+          let settled = false;
+          const finish = (failure?: Error) => {
+            if (settled) return;
+            settled = true;
+            speechSubscription.current?.remove();
+            speechSubscription.current = null;
+            try { player.remove(); } catch {}
+            if (speechPlayer.current === player) speechPlayer.current = null;
+            if (failure) reject(failure);
+            else resolve();
+          };
+          speechSubscription.current = player.addListener('playbackStatusUpdate', (status) => {
+            if (speechRequestId.current !== requestId) { finish(); return; }
+            if (status.error) { finish(new Error(status.error)); return; }
+            if (status.didJustFinish || (status.isLoaded && !status.playing && status.currentTime > 0 && status.duration > 0 && status.currentTime >= status.duration - 0.15)) finish();
+          });
+          player.play();
+        });
+      }
+      if (speechRequestId.current === requestId) {
+        setSpeechLoadingId(null);
+        setSpeakingMessageId(null);
+        setSubtitleText('');
+      }
     } catch (failure) {
       if (speechRequestId.current === requestId) {
         setSpeechLoadingId(null);
         setSpeakingMessageId(null);
+        setSubtitleText('');
         setSpeechErrorId(messageId);
+        stopTutorSpeech();
       }
     }
   };
@@ -483,6 +503,20 @@ export default function AiTutorScreen({
     lastAutoSpokenMessage.current = latest.id;
     void playTutorSpeech(latest.id, latest.content);
   }, [lessonContext?.topicId, messages, sending, loadingHistory]);
+
+  const latestAssistantMessage = [...messages].reverse().find((item) => item.role === 'assistant');
+  const boardLines = latestAssistantMessage ? tutorDisplayLines(latestAssistantMessage.content) : [];
+  useEffect(() => {
+    setBoardVisibleLines(0);
+    if (!lessonContext || boardLines.length === 0) return;
+    let visible = 0;
+    const timer = setInterval(() => {
+      visible += 1;
+      setBoardVisibleLines(visible);
+      if (visible >= boardLines.length) clearInterval(timer);
+    }, 420);
+    return () => clearInterval(timer);
+  }, [lessonContext?.topicId, latestAssistantMessage?.id]);
 
   const handleLessonComplete = async () => {
     if (!lessonContext || !onLessonComplete || completingLesson || sending) return;
@@ -643,7 +677,35 @@ export default function AiTutorScreen({
           </View>
         ) : null}
 
-        {loadingHistory ? (
+        {lessonContext ? (
+          <View style={styles.lessonBoard}>
+            <View style={styles.boardTopline}>
+              <View style={styles.boardLiveDot} />
+              <LocalizedText style={styles.boardEyebrow}>DARS DOSKASI · {speakingMessageId ? 'USTOZ GAPIRMOQDA' : 'INTERAKTIV DARS'}</LocalizedText>
+              <View style={{ flex: 1 }} />
+              {speakingMessageId ? (
+                <Pressable onPress={stopTutorSpeech} style={styles.boardStopButton} accessibilityRole="button">
+                  <Ionicons name="pause" size={14} color={colors.primary} />
+                  <LocalizedText style={styles.boardStopText}>To‘xtatish</LocalizedText>
+                </Pressable>
+              ) : null}
+            </View>
+            <View style={styles.boardSurface}>
+              <View style={styles.boardHeader}>
+                <LocalizedText style={styles.boardSubject}>{lessonContext.subjectName}</LocalizedText>
+                <LocalizedText style={styles.boardTopic}>{lessonContext.topicName}</LocalizedText>
+                <View style={styles.boardRule} />
+              </View>
+              <Animated.ScrollView style={styles.boardWriting} contentContainerStyle={{ paddingBottom: 24 }} onContentSizeChange={() => undefined}>
+                {boardLines.slice(0, boardVisibleLines).map((line, index) => (
+                  <NativeText key={index} style={[styles.boardLine, /^#{1,3}\s/.test(line) && styles.boardHeading]}>{line.replace(/^#{1,3}\s*/, '')}</NativeText>
+                ))}
+                {sending ? <View style={styles.boardThinking}><ActivityIndicator size="small" color={colors.primary} /><LocalizedText style={styles.boardThinkingText}>Ustoz doskaga yozmoqda…</LocalizedText></View> : null}
+                {!latestAssistantMessage && !sending ? <LocalizedText style={styles.boardPlaceholder}>Dars boshlanishi bilan tushuntirishlar shu doskada paydo bo‘ladi.</LocalizedText> : null}
+              </Animated.ScrollView>
+            </View>
+          </View>
+        ) : loadingHistory ? (
           <View style={styles.center}>
             <ActivityIndicator size="large" color={colors.primary} />
             <LocalizedText style={styles.loadingText}>
@@ -739,6 +801,15 @@ export default function AiTutorScreen({
           <View style={styles.transcribingPanel}>
             <ActivityIndicator size="small" color={colors.primary} />
             <LocalizedText style={styles.transcribingText}>Ovoz matnga aylantirilmoqda…</LocalizedText>
+          </View>
+        ) : null}
+        {lessonContext && subtitleText ? (
+          <View style={styles.subtitlePanel}>
+            <View style={styles.subtitleLabelRow}>
+              <Ionicons name="volume-high" size={14} color={colors.primary} />
+              <LocalizedText style={styles.subtitleLabel}>AI USTOZ AYTAYOTGAN GAPI</LocalizedText>
+            </View>
+            <LocalizedText style={styles.subtitleText}>{subtitleText}</LocalizedText>
           </View>
         ) : null}
         <View style={styles.inputContainer}>
@@ -1015,6 +1086,27 @@ function makeStyles(colors: TutorColors) {
   },
   keyboardContainer: { flex: 1 },
   lessonBanner: { marginHorizontal: 10, marginBottom: 5, paddingHorizontal: 2, paddingVertical: 7, borderRadius: 0, backgroundColor: 'transparent', borderWidth: 0, flexDirection: 'column', alignItems: 'stretch', gap: 7 },
+  lessonBoard: { flex: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8, gap: 8 },
+  boardTopline: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4 },
+  boardLiveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#42D6A4' },
+  boardEyebrow: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  boardStopButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 10, backgroundColor: 'rgba(140,203,255,0.10)' },
+  boardStopText: { color: colors.primary, fontSize: 10, fontWeight: '800' },
+  boardSurface: { flex: 1, minHeight: 180, borderRadius: 18, padding: 16, backgroundColor: '#F4F0DF', borderWidth: 1, borderColor: '#D8D0B8', overflow: 'hidden' },
+  boardHeader: { paddingBottom: 11 },
+  boardSubject: { color: '#67736C', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  boardTopic: { color: '#182B32', fontSize: 19, lineHeight: 25, fontWeight: '900', marginTop: 4 },
+  boardRule: { height: 1, backgroundColor: '#D5D0BD', marginTop: 11 },
+  boardWriting: { flex: 1 },
+  boardLine: { color: '#20343A', fontSize: 15, lineHeight: 24, marginTop: 7, fontWeight: '500' },
+  boardHeading: { color: '#155E75', fontSize: 18, lineHeight: 25, fontWeight: '900', marginTop: 13 },
+  boardThinking: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
+  boardThinkingText: { color: '#62716C', fontSize: 12 },
+  boardPlaceholder: { color: '#74817A', fontSize: 14, lineHeight: 22, paddingTop: 18 },
+  subtitlePanel: { marginHorizontal: 14, marginTop: 5, marginBottom: 2, paddingHorizontal: 13, paddingVertical: 10, borderRadius: 13, backgroundColor: 'rgba(140,203,255,0.12)', borderWidth: 1, borderColor: 'rgba(140,203,255,0.28)' },
+  subtitleLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  subtitleLabel: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 0.7 },
+  subtitleText: { color: colors.text, fontSize: 14, lineHeight: 21, fontWeight: '700' },
   lessonBannerInfo: { width: '100%', minWidth: 0, flexShrink: 1 },
   lessonActions: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 7 },
   lessonBannerEyebrow: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
