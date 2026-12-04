@@ -2,7 +2,7 @@ import type { ThemeMode } from './tokens';
 const shared = {
  spacing:{xs:4,sm:8,md:12,lg:16,xl:20,'2xl':24,'3xl':32,'4xl':40,'5xl':48},
  radius:{control:12,input:14,card:20,cardLarge:26,sheet:28,pill:999},
- type:{display:{size:32,lineHeight:39,weight:'800',letterSpacing:-0.8},title1:{size:26,lineHeight:32,weight:'800',letterSpacing:-0.6},title2:{size:21,lineHeight:27,weight:'750',letterSpacing:-0.35},headline:{size:17,lineHeight:23,weight:'700',letterSpacing:-0.2},body:{size:15,lineHeight:22,weight:'400',letterSpacing:0},bodySmall:{size:13,lineHeight:19,weight:'400',letterSpacing:0},caption:{size:12,lineHeight:16,weight:'500',letterSpacing:0.1},overline:{size:11,lineHeight:14,weight:'700',letterSpacing:1.1},button:{size:14,lineHeight:18,weight:'700',letterSpacing:0.1},tab:{size:11,lineHeight:14,weight:'650',letterSpacing:0}},
+ type:{display:{size:32,lineHeight:39,weight:'800',letterSpacing:-0.8},title1:{size:26,lineHeight:32,weight:'800',letterSpacing:-0.6},title2:{size:21,lineHeight:27,weight:'750',letterSpacing:-0.35},headline:{size:17,lineHeight:23,weight:'700',letterSpacing:-0.2},body:{size:15,lineHeight:22,weight:'400',letterSpacing:0},bodySmall:{size:13,lineHeight:19,weight:'400',letterSpacing:0},caption:{size:12,lineHeight:16,weight:'500',letterSpacing:0.1},overline:{size:12,lineHeight:16,weight:'700',letterSpacing:1.1},button:{size:14,lineHeight:18,weight:'700',letterSpacing:0.1},tab:{size:12,lineHeight:16,weight:'650',letterSpacing:0}},
  motion:{fast:140,base:220,slow:320,stagger:45,pressScale:0.97},touchTarget:44,
  publicProfile:{
   spacing:{screen:20,xs:4,sm:8,md:12,lg:16,xl:20,'2xl':24,'3xl':32},
@@ -11,8 +11,8 @@ const shared = {
   type:{xs:12,sm:14,md:16,lg:20,xl:24,avatar:36},
   motion:{fast:160,base:260,stagger:40,pressScale:0.97,entranceOffset:8,avatarScaleFrom:0.9,collapseStart:72,collapseEnd:132,headerOffset:7,parallaxEnd:220,parallaxOffset:13},
   colors:{
-   screenGradient:['#071426','#0A1B31','#081426'] as const,
-   screenBase:'#071426',sheetSurface:'#0B192B',onAccent:'#FFFFFF',decoration:'#F3C96A',
+   screenGradient:['#07111F','#0B1930','#091426'] as const,
+   screenBase:'#07111F',sheetSurface:'#102139',onAccent:'#FFFFFF',decoration:'#F3C96A',
    avatarRingGradient:['#8BCBFF','#477FB7','#27516F'] as const,
    surface:'#102139',
    surfaceRaised:'#142943',
