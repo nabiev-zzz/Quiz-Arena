@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
+import * as SecureStore from 'expo-secure-store';
 import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
@@ -222,12 +223,33 @@ export default function AiTutorScreen({
   const [speechErrorId, setSpeechErrorId] = useState<string | null>(null);
   const speechSubscription = useRef<{ remove: () => void } | null>(null);
   const speechRequestId = useRef(0);
+  const speechAbortController = useRef<AbortController | null>(null);
+  const speechFileCleanup = useRef<(() => void) | null>(null);
+  const [speechEnabled, setSpeechEnabled] = useState(true);
+  const [speechPreferenceLoaded, setSpeechPreferenceLoaded] = useState(false);
   const [notesBusy, setNotesBusy] = useState(false);
   const [completingLesson, setCompletingLesson] = useState(false);
   const [lessonStage, setLessonStage] = useState(1);
 
   const listRef = useRef<FlatList<AiTutorMessage>>(null);
   const activeRequestRef = useRef<AbortController | null>(null);
+
+  const stopTutorSpeech = () => {
+    speechRequestId.current += 1;
+    speechAbortController.current?.abort();
+    speechAbortController.current = null;
+    speechSubscription.current?.remove();
+    speechSubscription.current = null;
+    if (speechPlayer.current) {
+      try { speechPlayer.current.pause(); speechPlayer.current.remove(); } catch {}
+      speechPlayer.current = null;
+    }
+    speechFileCleanup.current?.();
+    speechFileCleanup.current = null;
+    setSpeechLoadingId(null);
+    setSpeakingMessageId(null);
+    setSubtitleText('');
+  };
 
   const loadHistory = useCallback(async () => {
     // A newly opened topic always starts as a fresh lesson board. Do not make
@@ -262,9 +284,19 @@ export default function AiTutorScreen({
   }, [lessonContext?.subjectId, lessonContext?.topicId]);
 
   useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { onBack(); return true; });
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { stopTutorSpeech(); onBack(); return true; });
     return () => subscription.remove();
   }, [onBack]);
+
+  useEffect(() => {
+    let active = true;
+    void SecureStore.getItemAsync('zukkolab_tutor_voice_enabled').then((value) => {
+      if (active) setSpeechEnabled(value !== '0');
+    }).catch((failure) => console.warn('AI Tutor voice preference load failed:', failure)).finally(() => {
+      if (active) setSpeechPreferenceLoaded(true);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Async history hydration is intentionally triggered on screen entry.
@@ -355,6 +387,7 @@ export default function AiTutorScreen({
 
   const sendSuggestedPrompt = async (message: string) => {
     if (sending) return;
+    stopTutorSpeech();
     const consent = Boolean(lessonContext && stageConfirmationPending && isStageConsent(message));
     const nextStage = consent ? lessonStage + 1 : lessonStage;
     const guardedMessage = lessonContext
@@ -370,6 +403,7 @@ export default function AiTutorScreen({
     const message = input.trim();
 
     if (!message || sending) return;
+    stopTutorSpeech();
 
     const consent = Boolean(lessonContext && stageConfirmationPending && isStageConsent(message));
     const nextStage = consent ? lessonStage + 1 : lessonStage;
@@ -391,19 +425,6 @@ export default function AiTutorScreen({
     setInput('');
 
     await submitMessage(guardedMessage, temporaryId, message);
-  };
-
-  const stopTutorSpeech = () => {
-    speechRequestId.current += 1;
-    speechSubscription.current?.remove();
-    speechSubscription.current = null;
-    if (speechPlayer.current) {
-      try { speechPlayer.current.pause(); speechPlayer.current.remove(); } catch {}
-      speechPlayer.current = null;
-    }
-    setSpeechLoadingId(null);
-    setSpeakingMessageId(null);
-    setSubtitleText('');
   };
 
   const transcribeSavedVoice = async (uri: string) => {
@@ -537,8 +558,11 @@ export default function AiTutorScreen({
 
   useEffect(() => () => {
     if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+    speechRequestId.current += 1;
+    speechAbortController.current?.abort();
     speechSubscription.current?.remove();
     if (speechPlayer.current) speechPlayer.current.remove();
+    speechFileCleanup.current?.();
   }, []);
 
   const stopWaitingForTutor = () => {
@@ -553,38 +577,51 @@ export default function AiTutorScreen({
   };
 
   const playTutorSpeech = async (messageId: string, content: string) => {
+    if (!speechEnabled || !speechPreferenceLoaded) return;
     if (speakingMessageId === messageId) {
       stopTutorSpeech();
-      setSubtitleText('');
       return;
     }
     stopTutorSpeech();
     const requestId = speechRequestId.current + 1;
     speechRequestId.current = requestId;
+    const controller = new AbortController();
+    speechAbortController.current = controller;
+    const lines = lessonContext ? tutorDisplayLines(content) : [];
+    const sentences = (lessonContext ? tutorLessonSpeechSegments(content) : [content]).slice(0, 80);
     setSpeechErrorId(null);
     setSpeechLoadingId(messageId);
+    if (lessonContext) setBoardVisibleLines(0);
     try {
-      // Restore playback mode after any microphone recording session.
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
     } catch {
-      // Continue if a platform does not expose every audio-mode option.
+      // Continue if the platform does not expose every audio-mode option.
     }
-    const sentences = (lessonContext
-      ? tutorLessonSpeechSegments(content)
-      : [content]).slice(0, 80);
     if (lessonContext && sentences.length === 0) {
       setSpeechLoadingId(null);
-      setSpeakingMessageId(null);
       setSpeechCompletedMessageId(messageId);
       return;
     }
+
+    let nextAudioPromise: ReturnType<typeof getTutorSpeech> | null = null;
     try {
-      for (const sentence of sentences) {
-        if (speechRequestId.current !== requestId) return;
-        if (lessonContext) setSubtitleText(sentence);
-        const uri = await getTutorSpeech(sentence, language);
-        if (speechRequestId.current !== requestId) return;
-        const player = createAudioPlayer({ uri }, { updateInterval: 180 });
+      for (let index = 0; index < sentences.length; index += 1) {
+        if (speechRequestId.current !== requestId || controller.signal.aborted) return;
+        if (lessonContext) setSubtitleText(sentences[index]);
+        const audio = index === 0
+          ? await getTutorSpeech(sentences[index], language, controller.signal)
+          : await nextAudioPromise!;
+        if (speechRequestId.current !== requestId || controller.signal.aborted) {
+          audio.cleanup();
+          return;
+        }
+        if (index + 1 < sentences.length) {
+          nextAudioPromise = getTutorSpeech(sentences[index + 1], language, controller.signal);
+          void nextAudioPromise.catch(() => undefined);
+        }
+
+        speechFileCleanup.current = audio.cleanup;
+        const player = createAudioPlayer({ uri: audio.uri }, { updateInterval: 180 });
         speechPlayer.current = player;
         setSpeechLoadingId(null);
         setSpeakingMessageId(messageId);
@@ -596,32 +633,45 @@ export default function AiTutorScreen({
             speechSubscription.current?.remove();
             speechSubscription.current = null;
             try { player.remove(); } catch {}
+            audio.cleanup();
+            if (speechFileCleanup.current === audio.cleanup) speechFileCleanup.current = null;
             if (speechPlayer.current === player) speechPlayer.current = null;
             if (failure) reject(failure);
             else resolve();
           };
           speechSubscription.current = player.addListener('playbackStatusUpdate', (status) => {
-            if (speechRequestId.current !== requestId) { finish(); return; }
+            if (speechRequestId.current !== requestId || controller.signal.aborted) { finish(); return; }
             if (status.error) { finish(new Error(status.error)); return; }
+            if (lessonContext && status.isLoaded && status.duration > 0 && lines.length > 0) {
+              const sentenceProgress = Math.max(0, Math.min(1, status.currentTime / status.duration));
+              const overallProgress = (index + sentenceProgress) / sentences.length;
+              setBoardVisibleLines(Math.max(1, Math.min(lines.length, Math.ceil(overallProgress * lines.length))));
+            }
             if (status.didJustFinish || (status.isLoaded && !status.playing && status.currentTime > 0 && status.duration > 0 && status.currentTime >= status.duration - 0.15)) finish();
           });
           player.play();
         });
       }
-      if (speechRequestId.current === requestId) {
+      if (speechRequestId.current === requestId && !controller.signal.aborted) {
         setSpeechLoadingId(null);
         setSpeakingMessageId(null);
         setSubtitleText('');
+        setBoardVisibleLines(lines.length);
         setSpeechCompletedMessageId(messageId);
+        speechAbortController.current = null;
       }
     } catch (failure) {
-      if (speechRequestId.current === requestId) {
+      if (speechRequestId.current === requestId && !controller.signal.aborted) {
+        speechAbortController.current = null;
+        speechFileCleanup.current?.();
+        speechFileCleanup.current = null;
         setSpeechLoadingId(null);
         setSpeakingMessageId(null);
         setSubtitleText('');
         setSpeechErrorId(messageId);
         setSpeechCompletedMessageId(messageId);
-        stopTutorSpeech();
+        setBoardVisibleLines(lines.length);
+        console.error('[AI Tutor TTS] playback failed:', failure);
       }
     }
   };
@@ -629,12 +679,16 @@ export default function AiTutorScreen({
   // Mavzuli darsda AI ustoz javobini avtomatik ovoz chiqarib o‘qiydi; matn ekranda subtitr sifatida qoladi.
   const lastAutoSpokenMessage = useRef<string | null>(null);
   useEffect(() => {
-    if (!lessonContext || sending || loadingHistory) return;
+    if (!lessonContext || sending || loadingHistory || !speechPreferenceLoaded) return;
     const latest = [...messages].reverse().find((item) => item.role === 'assistant');
     if (!latest || lastAutoSpokenMessage.current === latest.id) return;
     lastAutoSpokenMessage.current = latest.id;
+    if (!speechEnabled) {
+      setSpeechCompletedMessageId(latest.id);
+      return;
+    }
     void playTutorSpeech(latest.id, latest.content);
-  }, [lessonContext?.topicId, messages, sending, loadingHistory]);
+  }, [lessonContext?.topicId, messages, sending, loadingHistory, speechEnabled, speechPreferenceLoaded]);
 
   const latestAssistantMessage = [...messages].reverse().find((item) => item.role === 'assistant');
   const boardLines = latestAssistantMessage ? tutorDisplayLines(latestAssistantMessage.content) : [];
@@ -662,7 +716,7 @@ export default function AiTutorScreen({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset the board when a new topic response arrives.
     setBoardVisibleLines(0);
-    if (!lessonContext || boardLines.length === 0) return;
+    if (!lessonContext || boardLines.length === 0 || (speechEnabled && speechPreferenceLoaded)) return;
     let visible = 0;
     const timer = setInterval(() => {
       visible += 1;
@@ -670,7 +724,20 @@ export default function AiTutorScreen({
       if (visible >= boardLines.length) clearInterval(timer);
     }, 420);
     return () => clearInterval(timer);
-  }, [lessonContext?.topicId, latestAssistantMessage?.id]);
+  }, [lessonContext?.topicId, latestAssistantMessage?.id, speechEnabled, speechPreferenceLoaded]);
+
+  const toggleTutorSpeech = async () => {
+    const next = !speechEnabled;
+    setSpeechEnabled(next);
+    try { await SecureStore.setItemAsync('zukkolab_tutor_voice_enabled', next ? '1' : '0'); } catch (failure) {
+      console.warn('AI Tutor voice preference save failed:', failure);
+    }
+    if (!next) {
+      stopTutorSpeech();
+      setSpeechCompletedMessageId(latestAssistantMessage?.id ?? null);
+      setBoardVisibleLines(boardLines.length);
+    }
+  };
 
   const handleLessonComplete = async () => {
     if (!lessonContext || !onLessonComplete || completingLesson || sending) return;
@@ -797,7 +864,7 @@ export default function AiTutorScreen({
         {lessonContext ? (
           <View style={styles.lessonBoard}>
             <View style={styles.boardTopline}>
-              <Pressable onPress={onBack} style={styles.boardStopButton} accessibilityRole="button" accessibilityLabel="Darsdan chiqish">
+              <Pressable onPress={() => { stopTutorSpeech(); onBack(); }} style={styles.boardStopButton} accessibilityRole="button" accessibilityLabel="Darsdan chiqish">
                 <Ionicons name="arrow-back" size={14} color={colors.primary} />
                 <LocalizedText style={styles.boardStopText}>Chiqish</LocalizedText>
               </Pressable>
@@ -806,6 +873,9 @@ export default function AiTutorScreen({
               </Pressable>
               <Pressable onPress={() => void handleLessonComplete()} disabled={sending || completingLesson || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')} style={styles.boardStopButton} accessibilityRole="button" accessibilityLabel="Testni boshlash">
                 <Ionicons name="clipboard-outline" size={14} color={colors.primary} />
+              </Pressable>
+              <Pressable onPress={() => void toggleTutorSpeech()} disabled={!speechPreferenceLoaded} style={styles.boardStopButton} accessibilityRole="button" accessibilityLabel={speechEnabled ? 'Ovozni o‘chirish' : 'Ovozni yoqish'}>
+                <Ionicons name={speechEnabled ? 'volume-high-outline' : 'volume-mute-outline'} size={14} color={colors.primary} />
               </Pressable>
               <View style={styles.boardLiveDot} />
               <LocalizedText style={styles.boardEyebrow}>DARS DOSKASI · {speakingMessageId ? 'USTOZ GAPIRMOQDA' : 'INTERAKTIV DARS'}</LocalizedText>
