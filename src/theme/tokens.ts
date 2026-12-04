@@ -71,7 +71,7 @@ const darkColors = {
   info: '#B6D4E8',
   infoSurface: 'rgba(182, 212, 232, 0.14)',
   overlay: 'rgba(5, 11, 23, 0.82)',
-  inputBackground: '#111318',
+  inputBackground: 'rgba(16,31,51,0.88)',
   disabled: '#3B414B',
 } as const;
 
