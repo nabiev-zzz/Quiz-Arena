@@ -390,7 +390,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
     );
     return (
       <View style={detailStyles.root}>
-        <AppBackground style={StyleSheet.absoluteFill} />
+        <AppBackground style={StyleSheet.absoluteFill}><></></AppBackground>
         <View style={detailStyles.topBar}>
           <GlassIconButton icon="chevron-back" onPress={() => { setSelectedSubject(null); setSearchQuery(''); setDetailQuery(''); }} accessibilityLabel="Barça fanlar" />
           <Animated.View style={[detailStyles.stickyCopy, stickyIdentityStyle]} pointerEvents="none">
