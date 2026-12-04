@@ -198,14 +198,14 @@ export function IconTile({
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   color?: string;
-  size?: 'S' | 'M' | 'L';
+  size?: 'XS' | 'S' | 'M' | 'L';
 }) {
   const { mode, isLiquidGlass } = useTheme();
   const sizeTokens = getCommunityTokens(mode, isLiquidGlass).notifications.size;
-  const dimension = size === 'S' ? sizeTokens.tileSmall : size === 'L' ? sizeTokens.tileLarge : sizeTokens.tileMedium;
+  const dimension = size === 'XS' ? 32 : size === 'S' ? sizeTokens.tileSmall : size === 'L' ? sizeTokens.tileLarge : sizeTokens.tileMedium;
   return (
-    <View style={{ width: dimension, height: dimension, borderRadius: size === 'S' ? 13 : size === 'L' ? 19 : 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
-      <Ionicons name={icon} size={size === 'S' ? 18 : size === 'L' ? 26 : 22} color={color} />
+    <View style={{ width: dimension, height: dimension, borderRadius: size === 'XS' ? 11 : size === 'S' ? 13 : size === 'L' ? 19 : 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
+      <Ionicons name={icon} size={size === 'XS' ? 16 : size === 'S' ? 18 : size === 'L' ? 26 : 22} color={color} />
     </View>
   );
 }
