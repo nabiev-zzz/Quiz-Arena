@@ -622,6 +622,7 @@ function AppContent() {
               {learningSubjects.map((subject, index) => {
                 const wide = learningSubjects.length % 2 === 1 && index === learningSubjects.length - 1;
                 const percent = homeSubjectProgress[subject.id] ?? 0;
+                const subjectLabelColor = subject.color === '#8B7CFF' ? '#B6AEFF' : subject.color === '#818CF8' ? '#B1B8FF' : subject.color;
                 return (
                   <GlassCard key={subject.id} onPress={() => openTab('learn', () => setSelectedSubject(subject))} accessibilityLabel={subject.name + ', ' + subject.topics.length + ' ta mavzu'} radius={22} padding={12} style={[styles.homeSubjectCard, wide && styles.homeSubjectCardWide]}>
                     <View style={[styles.homeSubjectIcon, wide && styles.homeSubjectIconWide, { backgroundColor: subject.color + '22' }]}><LocalizedText style={[styles.homeSubjectGlyph, { color: subject.color }]}>{subject.icon}</LocalizedText></View>
@@ -629,7 +630,7 @@ function AppContent() {
                       <LocalizedText style={[styles.homeSubjectTitle, { color: homeTextColor }]} numberOfLines={1}>{subject.name}</LocalizedText>
                       <View style={styles.homeSubjectMetaRow}>
                         <LocalizedText style={[styles.homeSubjectMeta, { color: homeMutedColor }]}>{subject.topics.length} ta mavzu</LocalizedText>
-                        <LocalizedText style={[styles.homeSubjectPercent, { color: subject.color }]}>{percent}%</LocalizedText>
+                        <LocalizedText style={[styles.homeSubjectPercent, { color: subjectLabelColor }]}>{percent}%</LocalizedText>
                       </View>
                       <ProgressBar progress={percent} color={subject.color} height={6} />
                     </View>
