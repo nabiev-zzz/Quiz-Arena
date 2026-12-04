@@ -50,8 +50,23 @@ export class AiTtsService {
       }
     }
 
-    const detail = lastError instanceof Error ? lastError.message : 'Noma’lum provayder xatosi';
-    throw new ServiceUnavailableException(`Ovoz tayyorlanmadi. Gemini va Grok xizmatlarini tekshiring. ${detail.slice(0, 240)}`);
+    const detail = lastError instanceof Error ? lastError.message : '';
+    const status = typeof lastError === 'object' && lastError !== null && 'status' in lastError
+      ? Number((lastError as { status?: unknown }).status)
+      : 0;
+    const configurationError = /sozlanmagan|service account|private_key|client_email|GOOGLE_CLOUD_PROJECT/i.test(detail);
+    const userMessage = configurationError
+      ? 'Ovoz xizmati sozlanmagan. Railway’dagi Grok kaliti va Google Cloud autentifikatsiyasini tekshiring.'
+      : status === 401 || status === 403
+        ? `Ovoz provayderiga kirish rad etildi (HTTP ${status}). Kalit va ruxsatlarni tekshiring.`
+        : status === 429
+          ? 'Ovoz yaratish limiti vaqtincha tugadi. Birozdan keyin qayta urinib ko‘ring.'
+          : status >= 500
+            ? `Ovoz provayderi vaqtincha ishlamayapti (HTTP ${status}). Qayta urinib ko‘ring.`
+            : status > 0
+              ? `Ovoz so‘rovi bajarilmadi (HTTP ${status}). Qayta urinib ko‘ring.`
+              : 'Ovoz xizmatiga ulanishda xatolik. Internet va Railway sozlamalarini tekshirib, qayta urinib ko‘ring.';
+    throw new ServiceUnavailableException(userMessage);
   }
 
   private async synthesizeWithGrok(
