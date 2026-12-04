@@ -336,7 +336,7 @@ interface ResultCardProps {
 }
 const ResultCard = React.memo(function ResultCard({ icon, value, label, tint, styles, width }: ResultCardProps) {
   return <View style={[styles.resultCard, { width }]}>
-    <View style={[styles.resultIcon, { backgroundColor: tint + '24' }]}><Ionicons name={icon} size={36} color={tint} /></View>
+    <View style={[styles.resultIcon, { backgroundColor: tint + '24' }]}><Ionicons name={icon} size={20} color={tint} /></View>
     <LocalizedText style={styles.resultValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>{value}</LocalizedText>
     <LocalizedText style={styles.resultLabel} numberOfLines={1}>{label}</LocalizedText>
   </View>;
