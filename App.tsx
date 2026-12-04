@@ -478,6 +478,7 @@ function AppContent() {
   };
 
   const renderHome = () => {
+    const shouldAnimateHome = !homeEntrancePlayed.current;
     homeEntrancePlayed.current = true;
     const normalizedQuery = searchQuery.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
     const features = [
@@ -509,6 +510,7 @@ function AppContent() {
 
     return (
       <>
+        <Animated.View entering={shouldAnimateHome ? FadeInDown.delay(0).duration(280) : undefined}>
         <View style={styles.homeHeader}>
           <GlassIconButton icon="menu" onPress={() => setShowNavigationDrawer(true)} accessibilityLabel="Yon menyuni ochish" />
           <View style={styles.homeBrand}>
@@ -522,6 +524,8 @@ function AppContent() {
             {notificationUnread > 0 ? <View style={styles.homeNotificationDot}><LocalizedText style={styles.homeNotificationDotText}>{notificationUnread > 99 ? '99+' : notificationUnread}</LocalizedText></View> : null}
           </View>
         </View>
+        </Animated.View>
+        <Animated.View entering={shouldAnimateHome ? FadeInDown.delay(45).duration(280) : undefined}>
         <View style={styles.homeSearchWrap}>
           <View style={[styles.homeSearch, { borderColor: searchFocused ? tokens.colors.primary : borderColor, backgroundColor: 'rgba(16,31,51,0.88)' }, searchFocused && styles.homeSearchFocused]}>
             <Ionicons name="search-outline" size={19} color={mutedColor} />
@@ -529,9 +533,11 @@ function AppContent() {
             {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10} style={styles.homeClearSearch}><Ionicons name="close-circle" size={19} color={mutedColor} /></Pressable>}
           </View>
         </View>
+        </Animated.View>
 
         {normalizedQuery.length === 0 ? (
           <>
+            <Animated.View entering={shouldAnimateHome ? FadeInDown.delay(90).duration(280) : undefined}>
             <GlassCard style={styles.homeOverviewCard}>
               <View style={styles.homeOverviewTop}>
                 <IconTile icon="trophy" color="#F0B45D" size="L" />
@@ -562,7 +568,9 @@ function AppContent() {
                 <LocalizedText style={[styles.homeOverviewFooterHint, { color: mutedColor }]}>Har kuni rivojlaning</LocalizedText>
               </View>
             </GlassCard>
+            </Animated.View>
 
+            <Animated.View entering={shouldAnimateHome ? FadeInDown.delay(135).duration(280) : undefined}>
             <GlassCard onPress={() => requireAuth(() => setShowDailyTasks(true))} accessibilityLabel="Barcha kunlik vazifalarni ochish" style={styles.dailyHomeCard}>
               <View style={styles.dailyHomeTop}>
                 <View style={styles.dailyHomeHeading}>
@@ -599,7 +607,9 @@ function AppContent() {
                 <Ionicons name="chevron-forward" size={16} color={tokens.colors.primary} />
               </View>
             </GlassCard>
+            </Animated.View>
 
+            <Animated.View entering={shouldAnimateHome ? FadeInDown.delay(180).duration(280) : undefined}>
             <SectionHeader title="FANLARINGIZ" actionLabel="Barchasi" onAction={() => openTab('learn')} />
             <View style={styles.homeSubjectGrid}>
               {learningSubjects.map((subject, index) => {
@@ -620,7 +630,9 @@ function AppContent() {
                 );
               })}
             </View>
+            </Animated.View>
 
+            <Animated.View entering={shouldAnimateHome ? FadeInDown.delay(225).duration(280) : undefined}>
             <SectionHeader title="BOSHQA IMKONIYATLAR" />
             <GlassCard style={styles.homeFeaturesPanel}>
               {features.filter((item) => ['tutor', 'friends', 'premium'].includes(item.key)).map((item, index) => (
@@ -635,7 +647,9 @@ function AppContent() {
                 </View>
               ))}
             </GlassCard>
+            </Animated.View>
 
+            <Animated.View entering={shouldAnimateHome ? FadeInDown.delay(270).duration(280) : undefined}>
             <View style={styles.homeSocialSection}>
               <SectionHeader title="BIZNI KUZATING" />
               <View style={styles.homeSocialLinks}>
@@ -652,6 +666,7 @@ function AppContent() {
               </View>
             </View>
             <LocalizedText style={[styles.homeFooterText, { color: mutedColor }]}>Bilimingni oshir. Bellash. Natijangni ko‘rsat.</LocalizedText>
+            </Animated.View>
           </>
         ) : (
           <View style={styles.homeSearchResults}>
@@ -1219,7 +1234,7 @@ function AppContent() {
       >
         <Animated.View
           key={`screen-${tab}-${selectedSubject?.id ?? 'none'}-${selectedTopic?.id ?? 'none'}-${selectedPublicUsername ?? 'self'}`}
-          entering={tab === 'home' && homeEntrancePlayed.current ? undefined : FadeInDown.duration(300)}
+          entering={tab === 'home' ? undefined : FadeInDown.duration(300)}
           style={{ flex: 1 }}
         >
           {tab === 'home' ? renderHome() : renderOtherTab()}
