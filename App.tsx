@@ -1226,6 +1226,7 @@ function AppContent() {
         </Animated.View>
       </Animated.ScrollView>
       )}
+      {/* Full-screen AI Tutor route owns the viewport; the dock returns on back navigation. */}
       {!battleMatchActive && !showNotificationCenter && !isTutorRoute && !(tab === 'profile' && selectedPublicUsername !== null) && !(selectedTopic && selectedSubject && learningLessonMode) && (
         <LiquidDock
           items={navigation}
