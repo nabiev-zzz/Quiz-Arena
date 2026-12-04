@@ -70,14 +70,8 @@ export default function AiTutorScreen({
   dockStretch,
 }: AiTutorScreenProps) {
   const { tokens } = useTheme();
-  const colors = {
-    ...tokens.colors,
-    background: AI_TUTOR_TOKENS.background, surface: AI_TUTOR_TOKENS.surface, surfaceGlass: 'rgba(19,26,43,0.88)',
-    text: AI_TUTOR_TOKENS.text, textSecondary: AI_TUTOR_TOKENS.muted, textMuted: AI_TUTOR_TOKENS.muted,
-    primary: AI_TUTOR_TOKENS.accent, primaryDark: AI_TUTOR_TOKENS.accent, primarySoft: 'rgba(140,203,255,0.14)',
-    border: AI_TUTOR_TOKENS.border, borderStrong: AI_TUTOR_TOKENS.border,
-    danger: '#A9B4CC', dangerSurface: '#131A2B',
-  };
+  // AI Tutor follows the same global theme as the rest of ZukkoLab.
+  const colors = tokens.colors;
   const styles = makeStyles(colors);
   const lastDockScrollY = useSharedValue(0);
   const dockScrollHandler = useAnimatedScrollHandler({
@@ -470,6 +464,12 @@ export default function AiTutorScreen({
     speechRequestId.current = requestId;
     setSpeechErrorId(null);
     setSpeechLoadingId(messageId);
+    try {
+      // Restore playback mode after any microphone recording session.
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+    } catch {
+      // Continue if a platform does not expose every audio-mode option.
+    }
     const sentences = (lessonContext
       ? content.replace(/\n+/g, ' ').split(/(?<=[.!?؟])\s+/).map((part) => part.trim()).filter(Boolean)
       : [content]).slice(0, 80);
@@ -709,6 +709,16 @@ export default function AiTutorScreen({
                 {!latestAssistantMessage && !sending ? <LocalizedText style={styles.boardPlaceholder}>Dars boshlanishi bilan tushuntirishlar shu doskada paydo bo‘ladi.</LocalizedText> : null}
               </Animated.ScrollView>
             </View>
+            {speechErrorId === latestAssistantMessage?.id ? (
+              <Pressable
+                onPress={() => latestAssistantMessage && void playTutorSpeech(latestAssistantMessage.id, latestAssistantMessage.content)}
+                style={[styles.speechRetry, { alignSelf: 'stretch', marginHorizontal: 12, marginTop: 8 }]}
+                accessibilityRole="button"
+              >
+                <Ionicons name="volume-high-outline" size={15} color={colors.primary} />
+                <LocalizedText style={styles.speechRetryText}>Ovoz ishga tushmadi — qayta tinglash</LocalizedText>
+              </Pressable>
+            ) : null}
             {stageConfirmationPending ? (
               <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 10 }}>
                 <Pressable
@@ -1121,17 +1131,17 @@ function makeStyles(colors: TutorColors) {
   boardEyebrow: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
   boardStopButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 10, backgroundColor: 'rgba(140,203,255,0.10)' },
   boardStopText: { color: colors.primary, fontSize: 10, fontWeight: '800' },
-  boardSurface: { flex: 1, minHeight: 0, width: '100%', borderRadius: 0, padding: 20, backgroundColor: '#F4F0DF', borderWidth: 0, borderColor: '#D8D0B8', overflow: 'hidden' },
+  boardSurface: { flex: 1, minHeight: 0, width: '100%', borderRadius: 20, padding: 20, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   boardHeader: { paddingBottom: 11 },
-  boardSubject: { color: '#67736C', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
-  boardTopic: { color: '#182B32', fontSize: 19, lineHeight: 25, fontWeight: '900', marginTop: 4 },
-  boardRule: { height: 1, backgroundColor: '#D5D0BD', marginTop: 11 },
+  boardSubject: { color: colors.textMuted, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  boardTopic: { color: colors.text, fontSize: 19, lineHeight: 25, fontWeight: '900', marginTop: 4 },
+  boardRule: { height: 1, backgroundColor: colors.border, marginTop: 11 },
   boardWriting: { flex: 1 },
-  boardLine: { color: '#20343A', fontSize: 15, lineHeight: 24, marginTop: 7, fontWeight: '500' },
-  boardHeading: { color: '#155E75', fontSize: 18, lineHeight: 25, fontWeight: '900', marginTop: 13 },
+  boardLine: { color: colors.text, fontSize: 15, lineHeight: 24, marginTop: 7, fontWeight: '500' },
+  boardHeading: { color: colors.primary, fontSize: 18, lineHeight: 25, fontWeight: '900', marginTop: 13 },
   boardThinking: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
-  boardThinkingText: { color: '#62716C', fontSize: 12 },
-  boardPlaceholder: { color: '#74817A', fontSize: 14, lineHeight: 22, paddingTop: 18 },
+  boardThinkingText: { color: colors.textMuted, fontSize: 12 },
+  boardPlaceholder: { color: colors.textMuted, fontSize: 14, lineHeight: 22, paddingTop: 18 },
   subtitlePanel: { marginHorizontal: 14, marginTop: 5, marginBottom: 2, paddingHorizontal: 13, paddingVertical: 10, borderRadius: 13, backgroundColor: 'rgba(140,203,255,0.12)', borderWidth: 1, borderColor: 'rgba(140,203,255,0.28)' },
   subtitleLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   subtitleLabel: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 0.7 },
@@ -1153,9 +1163,9 @@ function makeStyles(colors: TutorColors) {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(19,26,43,0.88)',
+    backgroundColor: colors.surfaceGlass,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.08)',
+    borderBottomColor: colors.border,
   },
   backButton: {
     width: 44, height: 44, borderRadius: 999,
@@ -1178,7 +1188,7 @@ function makeStyles(colors: TutorColors) {
     width: 28, height: 28, borderRadius: 14,
     backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
   },
-  headerAvatarText: { color: '#0B0F1A', fontSize: 14, fontWeight: '900' },
+  headerAvatarText: { color: colors.textInverse, fontSize: 14, fontWeight: '900' },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -1246,7 +1256,7 @@ function makeStyles(colors: TutorColors) {
     fontSize: 16,
     lineHeight: 24,
   },
-  userMessageText: { color: '#0B0F1A' },
+  userMessageText: { color: colors.textInverse },
   avatarSpacer: { opacity: 0 },
   messageActions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5 },
   messageAction: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 6 },
