@@ -1,9 +1,9 @@
 import { LocalizedText, LocalizedTextInput } from '../i18n/LocalizedText';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Animated, { FadeInDown, FadeOutUp, LinearTransition, interpolate, useAnimatedStyle, useAnimatedScrollHandler, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
-import { StyleSheet, View, Pressable, FlatList } from 'react-native';
+import { StyleSheet, View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { AppBackground, AppText, GlassCard, GlassIconButton, IconTile, Pill, ProgressBar, SectionHeader, Skeleton } from '../components/ui/DesignSystem';
+import { AppBackground, AppText, GlassCard, GlassIconButton, IconTile, Pill, SectionHeader } from '../components/ui/DesignSystem';
 import { subjects } from '../data/subjects';
 import type { Subject, Topic } from '../types';
 import { useTheme } from '../theme/ThemeContext';
@@ -105,15 +105,24 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
       ) : null}
       {(!group.grouped || expanded) ? (
         <Animated.View entering={FadeInDown.duration(180)} exiting={FadeOutUp.duration(130)} layout={LinearTransition.duration(230)} style={group.grouped ? detailStyles.lessonList : undefined}>
-          {group.topics.map((topic) => (
-            <Pressable key={topic.id} onPress={() => onTopicSelect?.(subject, topic)} accessibilityRole="button" accessibilityLabel={topic.name} style={({ pressed }) => [detailStyles.lessonPressable, pressed && detailStyles.pressed]}>
+          {group.topics.map((topic) => {
+            const row = (
               <View style={detailStyles.lessonRow}>
                 <IconTile icon={lessonIcon(topic.name.split(' — ').pop() ?? topic.name)} color={accent} size="S" />
                 <View style={detailStyles.lessonCopy}><TopicTitle value={topic.name.includes(' — ') ? topic.name.split(' — ').slice(1).join(' — ') : topic.name} query={query} /></View>
                 <Ionicons name="chevron-forward" size={15} color="rgba(255,255,255,0.42)" />
               </View>
-            </Pressable>
-          ))}
+            );
+            return group.grouped ? (
+              <Pressable key={topic.id} onPress={() => onTopicSelect?.(subject, topic)} accessibilityRole="button" accessibilityLabel={topic.name} style={({ pressed }) => [detailStyles.lessonPressable, pressed && detailStyles.pressed]}>
+                {row}
+              </Pressable>
+            ) : (
+              <GlassCard key={topic.id} onPress={() => onTopicSelect?.(subject, topic)} accessibilityLabel={topic.name} radius={18} padding={11} style={detailStyles.flatTopic}>
+                {row}
+              </GlassCard>
+            );
+          })}
         </Animated.View>
       ) : null}
     </View>
@@ -303,11 +312,6 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
     return query ? subjects.filter((subject) => normalize(subject.name + ' ' + subject.description).includes(query)) : subjects;
   }, [searchQuery]);
 
-  const filteredTopics = useMemo(() => {
-    if (!selectedSubject) return [];
-    const query = normalize(searchQuery);
-    return query ? selectedSubject.topics.filter((topic) => normalize(topic.name + ' ' + topic.description).includes(query)) : selectedSubject.topics;
-  }, [selectedSubject, searchQuery]);
   const topicGroups = useMemo(() => buildTopicGroups(selectedSubject?.topics ?? []), [selectedSubject]);
   const visibleTopicGroups = useMemo(() => {
     const query = normalizeTopicText(debouncedDetailQuery);
