@@ -516,7 +516,7 @@ function AppContent() {
             </View>
           </View>
           <View>
-            <GlassIconButton icon="notifications-outline" onPress={() => requireAuth(() => setShowNotificationCenter(true))} accessibilityLabel="Bildirishnomalarni ochish" />
+            <GlassIconButton icon="notifications-outline" onPress={() => requireAuth(() => setShowNotificationCenter(true))} accessibilityLabel="Bildirishnomalarni ochish" testID="home-notifications-button" />
             {notificationUnread > 0 ? <View style={styles.homeNotificationDot}><LocalizedText style={styles.homeNotificationDotText}>{notificationUnread > 99 ? '99+' : notificationUnread}</LocalizedText></View> : null}
           </View>
         </View>
