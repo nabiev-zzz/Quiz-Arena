@@ -224,11 +224,11 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
             accessibilityLabel={profile.isFollowing ? 'Kuzatuvni bekor qilish' : 'Kuzatish'}
             accessibilityState={{ disabled: busy, selected: Boolean(profile.isFollowing) }}
           >
-            {busy ? <ActivityIndicator size="small" color={profile.isFollowing ? palette.colors.textPrimary : '#FFFFFF'} /> : <>
+            {busy ? <ActivityIndicator size="small" color={profile.isFollowing ? palette.colors.textPrimary : palette.colors.onAccent} /> : <>
               <Ionicons name={profile.isFollowing ? 'checkmark-circle' : 'person-add-outline'} size={20} color={profile.isFollowing ? palette.colors.textPrimary : '#FFFFFF'} />
               <LocalizedText style={[styles.followButtonText, profile.isFollowing && styles.followingButtonText]}>{profile.isFollowing ? 'Kuzatilmoqda' : 'Kuzatish'}</LocalizedText>
             </>}
-          </Pressable>
+          </AnimatedPressable>
         </View></Reveal> : null}
 
         <Reveal order={4} motion={palette.motion}><View style={styles.section}>
