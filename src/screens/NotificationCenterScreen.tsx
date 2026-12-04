@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -193,9 +193,11 @@ interface NotificationCardProps {
 const NotificationCard = React.memo(function NotificationCard({ item, index, styles, palette, onPress }: NotificationCardProps) {
   const entrance = useSharedValue(0);
   const scale = useSharedValue(1);
+  const entranceDelay = useRef(index * palette.motion.stagger).current;
+  const entranceDuration = useRef(palette.motion.entrance).current;
   useEffect(() => {
-    entrance.value = withDelay(index * palette.motion.stagger, withTiming(1, { duration: palette.motion.entrance }));
-  }, [entrance, index, palette.motion.entrance, palette.motion.stagger]);
+    entrance.value = withDelay(entranceDelay, withTiming(1, { duration: entranceDuration }));
+  }, [entrance, entranceDelay, entranceDuration]);
   const entranceStyle = useAnimatedStyle(() => ({
     opacity: entrance.value,
     transform: [
