@@ -234,14 +234,14 @@ export function ProgressBar({
 }) {
   const { mode, isLiquidGlass, tokens } = useTheme();
   const barHeight = height ?? getCommunityTokens(mode, isLiquidGlass).notifications.size.progressHeight;
-  const gradientColors = color === '#8BCBFF' ? tokens.gradients.primary : [color, color];
+  const gradientColors: [string, string] = color === '#8BCBFF' ? [tokens.gradients.primary[0], tokens.gradients.primary[1]] : [color, color];
   const value = Math.max(0, Math.min(100, progress));
   const animatedProgress = useSharedValue(value);
   React.useEffect(() => { animatedProgress.value = withTiming(value, { duration: 280 }); }, [animatedProgress, value]);
   const fillStyle = useAnimatedStyle(() => ({ width: animatedProgress.value + '%' }));
   return (
     <View style={{ height: barHeight, borderRadius: 999, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.10)' }}>
-      <Animated.View style={[{ height: '100%', borderRadius: 999, overflow: 'hidden' }, fillStyle]}><LinearGradient colors={gradientColors as [string, string]} style={StyleSheet.absoluteFill} /></Animated.View>
+      <Animated.View style={[{ height: '100%', borderRadius: 999, overflow: 'hidden' }, fillStyle]}><LinearGradient colors={gradientColors} style={StyleSheet.absoluteFill} /></Animated.View>
     </View>
   );
 }
