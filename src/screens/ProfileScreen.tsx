@@ -829,7 +829,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
 
 function makeStyles(C: { background: string; surface: string; surfaceRaised: string; border: string; purple: string; purpleSoft: string; tabActive: string; gold: string; text: string; muted: string; subtle: string }) {
   return StyleSheet.create({
-    screen: { flex: 1, width: '100%', alignSelf: 'stretch', backgroundColor: C.background, position: 'relative', margin: 0, padding: 0 },
+    screen: { flex: 1, width: '100%', alignSelf: 'stretch', backgroundColor: 'transparent', position: 'relative', margin: 0, padding: 0 },
     container: { flex: 1, width: '100%', backgroundColor: 'transparent', margin: 0, padding: 0 },
     content: { width: '100%', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 104 },
     bottomDockBackdrop: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 112, zIndex: 8 },
