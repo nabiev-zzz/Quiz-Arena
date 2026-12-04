@@ -186,7 +186,7 @@ const detailStyles = StyleSheet.create({
   searchWrap: { paddingHorizontal: 16, marginBottom: 4, marginTop: 16 },
   search: { minHeight: 50, borderRadius: 18, borderWidth: 1, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.075)' },
   searchInput: { flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 14, paddingVertical: 11 },
-  section: { paddingHorizontal: 16, marginTop: 24, marginBottom: 12 },
+  section: { paddingHorizontal: 16, marginTop: 24, marginBottom: 12 },\n  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   groupHeader: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },
   groupNumber: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   groupNumberText: { fontSize: 12, fontWeight: '900' },
@@ -425,12 +425,19 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
         </Animated.View>
         <View style={detailStyles.searchWrap}>{renderDetailSearch()}</View>
         <View style={detailStyles.section}>
-          <SectionHeader
-            title="BARCHA MAVZULAR"
-            actionLabel={debouncedDetailQuery ? filteredCount + ' ta topildi' : (allExpanded ? 'Hammasini yig‘ish' : 'Hammasini yoyish')}
-            onAction={toggleAllGroups}
-            actionColor={accent}
-          />
+          {debouncedDetailQuery ? (
+            <View style={detailStyles.sectionHeaderRow}>
+              <SectionHeader title="BARCHA MAVZULAR" style={{ flex: 1, marginBottom: 0 }} />
+              <Pill label={filteredCount + ' ta topildi'} />
+            </View>
+          ) : (
+            <SectionHeader
+              title="BARCHA MAVZULAR"
+              actionLabel={allExpanded ? 'Hammasini yig‘ish' : 'Hammasini yoyish'}
+              onAction={toggleAllGroups}
+              actionColor={accent}
+            />
+          )}
         </View>
       </View>
     );
