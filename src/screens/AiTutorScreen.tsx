@@ -308,7 +308,7 @@ export default function AiTutorScreen({
     if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
     recordingTimerRef.current = null;
     try {
-      if (recordingActiveRef.current) await audioRecorder.stop();
+      if (audioRecorder.getStatus().isRecording) await audioRecorder.stop();
       recordingActiveRef.current = false;
       Vibration.vibrate(12);
       const uri = audioRecorder.uri || recorderState.url || null;
@@ -548,7 +548,7 @@ export default function AiTutorScreen({
             <View style={styles.messageActions}>
               <Pressable onPress={() => void playTutorSpeech(item.id, item.content)} style={[styles.messageAction, speakingMessageId === item.id && styles.messageActionActive]} accessibilityRole="button" accessibilityLabel={speakingMessageId === item.id ? 'Ovozni to‘xtatish' : 'Javobni eshitish'}>
                 {speechLoadingId === item.id ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name={speakingMessageId === item.id ? 'stop-circle-outline' : 'volume-high-outline'} size={16} color={speakingMessageId === item.id ? colors.primary : colors.textMuted} />}
-                <LocalizedText style={[styles.messageActionText, speakingMessageId === item.id && { color: colors.primary }]}>{speakingMessageId === item.id ? 'To‘xtatish' : 'Eshitish'}</LocalizedText>
+                <LocalizedText style={[styles.messageActionText, speakingMessageId === item.id && { color: colors.primary }]}>{speakingMessageId === item.id ? 'To‘xtatiş' : 'Eşitiş'}</LocalizedText>
                 {speakingMessageId === item.id ? <SpeechWave active /> : null}
               </Pressable>
               {speechErrorId === item.id ? (
