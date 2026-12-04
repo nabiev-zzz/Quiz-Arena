@@ -725,7 +725,7 @@ export default function AiTutorScreen({
                       </View>
                     );
                   }
-                  if (equationParts.length >= 2 && equationParts.length <= 3 && /[0-9xX+\-*/()]/.test(cleanLine)) {
+                  if (equationParts.length >= 2 && equationParts.length <= 3 && /[0-9xX+*()\/-]/.test(cleanLine)) {
                     return (
                       <View key={index} style={styles.boardEquation}>
                         <NativeText style={styles.boardEquationText}>{equationParts[0]}</NativeText>
