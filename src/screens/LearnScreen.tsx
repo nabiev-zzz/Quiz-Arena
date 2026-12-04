@@ -113,7 +113,7 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
           {group.topics.map((topic, rowIndex) => {
             const row = (
               <View style={detailStyles.lessonRow}>
-                <IconTile icon={lessonIcon(topic.name.split(' — ').pop() ?? topic.name)} color={accent} size="S" />
+                <IconTile icon={lessonIcon(topic.name.split(' — ').pop() ?? topic.name)} color={accent} size="XS" />
                 <View style={detailStyles.lessonCopy}><TopicTitle value={topic.name.includes(' — ') ? topic.name.split(' — ').slice(1).join(' — ') : topic.name} query={query} accent={accent} /></View>
                 <Ionicons name="chevron-forward" size={15} color="rgba(255,255,255,0.42)" />
               </View>
