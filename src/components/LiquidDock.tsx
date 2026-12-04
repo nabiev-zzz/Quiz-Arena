@@ -65,15 +65,15 @@ function DockItem({
         <Animated.View style={iconStyle}>
           <Ionicons
             name={active ? item.activeIcon : item.icon}
-            size={22}
-            color={active ? colors.primary : colors.textMuted}
+            size={24}
+            color={active ? '#8BCBFF' : 'rgba(245,247,250,0.62)'}
           />
         </Animated.View>
         <LocalizedText
           numberOfLines={1}
           style={[
             styles.label,
-            { color: active ? colors.text : colors.textMuted },
+            { color: active ? '#F5F7FA' : 'rgba(245,247,250,0.62)' },
             active && styles.activeLabel,
           ]}
         >
@@ -124,8 +124,8 @@ export default function LiquidDock({
           {
             borderColor: palette.colors.cardBorder,
             backgroundColor: Platform.OS === 'android'
-              ? 'rgba(16,31,51,0.96)'
-              : 'rgba(16,31,51,0.84)',
+              ? 'rgba(8,25,44,0.94)'
+              : 'rgba(8,25,44,0.90)',
             shadowColor: '#000000',
             shadowOpacity: 0.20,
             shadowRadius: 18,
@@ -137,7 +137,7 @@ export default function LiquidDock({
         {isLiquidGlass && Platform.OS !== 'android' ? (
           <BlurView
             pointerEvents="none"
-            intensity={32}
+            intensity={52}
             tint="dark"
             style={StyleSheet.absoluteFill}
           />
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   dock: {
-    height: 76,
+    height: 68,
     borderRadius: 24,
     borderWidth: 1,
     overflow: 'hidden',
@@ -216,8 +216,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   label: {
-    fontSize: 12,
-    lineHeight: 15,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '600',
     textAlign: 'center',
   },
