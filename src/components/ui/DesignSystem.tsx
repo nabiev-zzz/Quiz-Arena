@@ -223,8 +223,8 @@ export function SectionHeader({
       <LocalizedText style={[styles.sectionTitle, { color: titleColor ?? 'rgba(245,247,250,0.72)', fontSize: type.size, lineHeight: type.lineHeight, fontWeight: type.weight as '800', letterSpacing: type.letterSpacing }]}>{title}</LocalizedText>
       {actionLabel && onAction ? (
         <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel} style={styles.sectionAction}>
-          <LocalizedText style={{ color: actionColor ?? p.colors.headerAccent, fontSize: 13, fontWeight: '800' }}>{actionLabel}</LocalizedText>
-          <Ionicons name="chevron-forward" size={13} color={actionColor ?? tokens.colors.primary} />
+          <LocalizedText style={{ color: actionColor ?? '#8BCBFF', fontSize: 13, fontWeight: '800' }}>{actionLabel}</LocalizedText>
+          <Ionicons name="chevron-forward" size={13} color={actionColor ?? '#8BCBFF'} />
         </Pressable>
       ) : null}
     </View>
