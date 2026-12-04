@@ -37,11 +37,11 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler({ onScroll: (event) => { scrollY.value = event.contentOffset.y; } });
   const compactStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(scrollY.value, [72, 132], [0, 1], Extrapolation.CLAMP);
-    return { opacity, transform: [{ translateY: (1 - opacity) * 7 }] };
+    const opacity = interpolate(scrollY.value, [palette.motion.collapseStart, palette.motion.collapseEnd], [0, 1], Extrapolation.CLAMP);
+    return { opacity, transform: [{ translateY: (1 - opacity) * palette.motion.headerOffset }] };
   });
   const heroStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(scrollY.value, [0, 220], [0, -13], Extrapolation.CLAMP) }],
+    transform: [{ translateY: interpolate(scrollY.value, [0, palette.motion.parallaxEnd], [0, -palette.motion.parallaxOffset], Extrapolation.CLAMP) }],
   }));
 
   const [profile, setProfile] = useState<PublicUser | null>(null);
@@ -163,7 +163,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
-        <Reveal order={0}><Animated.View style={[styles.hero, heroStyle]}>
+        <Reveal order={0} motion={palette.motion}><Animated.View style={[styles.hero, heroStyle]}>
           <ProfileEffect value={profile.profileFrame} variant="hero" style={styles.avatarEffect}>
             <LinearGradient colors={['#8BCBFF', '#477FB7', '#27516F']} style={styles.avatarRing}>
               <View style={styles.avatarInner}>
@@ -185,7 +185,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
           </View>
         </Animated.View></Reveal>
 
-        <Reveal order={1}><View style={styles.connectionStats}>
+        <Reveal order={1} motion={palette.motion}><View style={styles.connectionStats}>
           <Pressable onPress={() => setConnectionTab('followers')} style={styles.connectionStat} accessibilityRole="button" accessibilityLabel={formatCount(profile.followersCount) + ' Kuzatuvchilar'}>
             <LocalizedText style={styles.connectionNumber} numberOfLines={1}>{formatCount(profile.followersCount)}</LocalizedText>
             <LocalizedText style={styles.connectionLabel} numberOfLines={1}>Kuzatuvchilar</LocalizedText>
@@ -197,14 +197,14 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
           </Pressable>
         </View></Reveal>
 
-        {profile.bio ? <Reveal order={2}><View style={styles.bioBlock}>
+        {profile.bio ? <Reveal order={2} motion={palette.motion}><View style={styles.bioBlock}>
           <LocalizedText style={styles.bioText} numberOfLines={bioExpanded ? undefined : 3}>{profile.bio}</LocalizedText>
           {showLongBio ? <Pressable onPress={() => setBioExpanded((value) => !value)} hitSlop={palette.spacing.xs} accessibilityRole="button">
             <LocalizedText style={styles.moreText}>{bioExpanded ? 'Kamroq' : 'Ko‘proq'}</LocalizedText>
           </Pressable> : null}
         </View></Reveal> : null}
 
-        {showActions ? <Reveal order={3}><View style={styles.actions}>
+        {showActions ? <Reveal order={3} motion={palette.motion}><View style={styles.actions}>
           <Pressable onPress={() => onMessagePress(profile.id)} style={({ pressed }) => [styles.messageButton, pressed && styles.buttonPressed]} accessibilityRole="button" accessibilityLabel="Xabar yozish">
             <Ionicons name="paper-plane-outline" size={20} color={palette.colors.textPrimary} />
             <LocalizedText style={styles.messageButtonText}>Xabar yozish</LocalizedText>
@@ -224,7 +224,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
           </Pressable>
         </View></Reveal> : null}
 
-        <Reveal order={4}><View style={styles.section}>
+        <Reveal order={4} motion={palette.motion}><View style={styles.section}>
           <LocalizedText style={styles.sectionTitle}>Natijalar</LocalizedText>
           <View style={styles.resultsRow}>
             <ResultCard icon="flash" value={formatCount(profile.xp)} label="XP" tint={palette.colors.xp} styles={styles} width={statWidth} />
@@ -233,7 +233,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
           </View>
         </View></Reveal>
 
-        <Reveal order={5}><View style={styles.section}>
+        <Reveal order={5} motion={palette.motion}><View style={styles.section}>
           <LocalizedText style={styles.sectionTitle}>Liga</LocalizedText>
           <View style={styles.leagueCard}>
             <View style={styles.leagueIcon}><Ionicons name="medal" size={25} color={palette.colors.bronze} /></View>
@@ -245,7 +245,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
           </View>
         </View></Reveal>
 
-        <Reveal order={6}><View style={styles.section}>
+        <Reveal order={6} motion={palette.motion}><View style={styles.section}>
           <LocalizedText style={styles.sectionTitle}>Erishgan yutuqlari</LocalizedText>
           {achievements.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.achievementList}>
             {achievements.map((achievement) => <View key={achievement.id} style={styles.achievementCard}>
@@ -320,12 +320,12 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
   );
 }
 
-function Reveal({ order, children }: { order: number; children: React.ReactNode }) {
+function Reveal({ order, motion, children }: { order: number; motion: ReturnType<typeof getCommunityTokens>['publicProfile']['motion']; children: React.ReactNode }) {
   const progress = useSharedValue(0);
-  useEffect(() => { progress.value = withDelay(order * 40, withTiming(1, { duration: 260 })); }, [order, progress]);
+  useEffect(() => { progress.value = withDelay(order * motion.stagger, withTiming(1, { duration: motion.base })); }, [motion, order, progress]);
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
-    transform: [{ translateY: (1 - progress.value) * 8 }, { scale: order === 0 ? 0.98 + progress.value * 0.02 : 1 }],
+    transform: [{ translateY: (1 - progress.value) * motion.entranceOffset }, { scale: order === 0 ? motion.avatarScaleFrom + progress.value * (1 - motion.avatarScaleFrom) : 1 }],
   }));
   return <Animated.View style={animatedStyle}>{children}</Animated.View>;
 }
@@ -366,16 +366,16 @@ function ProfileSkeleton({ styles }: { styles: ReturnType<typeof makeStyles> }) 
 }
 
 function makeStyles(palette: ReturnType<typeof getCommunityTokens>['publicProfile']) {
-  const { spacing, radius, size, colors } = palette;
+  const { spacing, radius, size, colors, type, motion } = palette;
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: '#071426' },
     navigationBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
     compactBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 6, minHeight: 58, justifyContent: 'flex-end' },
     compactIdentity: { position: 'absolute', left: spacing.screen + size.back + spacing.md, right: spacing.screen, bottom: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     compactAvatar: { width: 34, height: 34, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-    compactInitials: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+    compactInitials: { color: '#FFFFFF', fontSize: type.xs, fontWeight: '700' },
     compactCopy: { flex: 1, minWidth: 0 },
-    compactName: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
+    compactName: { color: colors.textPrimary, fontSize: type.sm, fontWeight: '700' },
     compactUsername: { color: colors.textSecondary, fontSize: 12 },
     backButton: { width: size.back, height: size.back, minWidth: 44, minHeight: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.secondaryBorder },
     scroll: { flex: 1 },
@@ -386,86 +386,86 @@ function makeStyles(palette: ReturnType<typeof getCommunityTokens>['publicProfil
     avatarInner: { width: '100%', height: '100%', borderRadius: radius.pill, overflow: 'hidden', backgroundColor: colors.surface },
     avatarImage: { width: '100%', height: '100%', borderRadius: radius.pill },
     avatarFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
-    initials: { color: '#FFFFFF', fontSize: 36, fontWeight: '700', letterSpacing: -0.8 },
+    initials: { color: '#FFFFFF', fontSize: type.avatar, fontWeight: '700', letterSpacing: -0.8 },
     avatarDecoration: { position: 'absolute', right: 0, bottom: spacing.xs, width: spacing.xl, height: spacing.xl, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
     heroCopy: { flex: 1, minWidth: 0, justifyContent: 'center', gap: spacing.xs },
     displayName: { color: colors.textPrimary, fontSize: size.title, lineHeight: 29, fontWeight: '800', letterSpacing: -0.55, flexShrink: 1 },
-    usernameText: { color: colors.textSecondary, fontSize: 15, lineHeight: 20 },
+    usernameText: { color: colors.textSecondary, fontSize: type.sm, lineHeight: 20 },
     rankPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.bronzeSurface, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, marginTop: spacing.xs },
-    rankPillText: { color: colors.bronze, fontSize: 12, fontWeight: '700' },
+    rankPillText: { color: colors.bronze, fontSize: type.xs, fontWeight: '700' },
     connectionStats: { flexDirection: 'row', alignItems: 'stretch', minHeight: 62, borderRadius: radius.card, backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.sm },
     connectionStat: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs },
-    connectionNumber: { color: colors.textPrimary, fontSize: 20, lineHeight: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
-    connectionLabel: { color: colors.textTertiary, fontSize: 12, lineHeight: 16, textAlign: 'center' },
+    connectionNumber: { color: colors.textPrimary, fontSize: type.lg, lineHeight: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+    connectionLabel: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 16, textAlign: 'center' },
     connectionDivider: { width: 1, alignSelf: 'center', height: 32, backgroundColor: colors.divider },
     bioBlock: { gap: spacing.xs, marginTop: -spacing.lg },
     bioText: { color: colors.textSecondary, fontSize: size.body, lineHeight: 21 },
-    moreText: { color: colors.primary, fontSize: 13, lineHeight: 18, fontWeight: '700' },
+    moreText: { color: colors.primary, fontSize: type.xs, lineHeight: 18, fontWeight: '700' },
     actions: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.lg },
     messageButton: { flex: 1, minHeight: size.button, borderRadius: radius.pill, backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.secondaryBorder, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
-    messageButtonText: { color: colors.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+    messageButtonText: { color: colors.textPrimary, fontSize: type.sm, lineHeight: 20, fontWeight: '600' },
     followButton: { flex: 1, minHeight: size.button, borderRadius: radius.pill, backgroundColor: colors.primaryDeep, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
-    followButtonText: { color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '600' },
+    followButtonText: { color: '#FFFFFF', fontSize: type.sm, lineHeight: 20, fontWeight: '600' },
     followingButton: { backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.secondaryBorder },
     followingButtonText: { color: colors.textPrimary },
-    buttonPressed: { opacity: 0.86, transform: [{ scale: 0.97 }] },
+    buttonPressed: { opacity: 0.86, transform: [{ scale: motion.pressScale }] },
     section: { gap: spacing.md },
     sectionTitle: { color: colors.textPrimary, fontSize: size.section, lineHeight: 26, fontWeight: '700', letterSpacing: -0.3 },
     resultsRow: { flexDirection: 'row', gap: spacing.sm },
     resultCard: { minWidth: 0, minHeight: 132, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.md, paddingHorizontal: spacing.xs, gap: spacing.sm },
     resultIcon: { width: size.statIcon, height: size.statIcon, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
     resultValue: { color: colors.textPrimary, fontSize: size.statValue, lineHeight: 28, fontWeight: '800', fontVariant: ['tabular-nums'], maxWidth: '100%' },
-    resultLabel: { color: colors.textTertiary, fontSize: 12, lineHeight: 16, fontWeight: '600' },
+    resultLabel: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 16, fontWeight: '600' },
     leagueCard: { minHeight: 76, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     leagueIcon: { width: size.rankIcon, height: size.rankIcon, borderRadius: radius.control, backgroundColor: colors.bronzeSurface, alignItems: 'center', justifyContent: 'center' },
     leagueCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
-    leagueName: { color: colors.textPrimary, fontSize: 16, lineHeight: 21, fontWeight: '700' },
-    leagueHint: { color: colors.textTertiary, fontSize: 13, lineHeight: 17 },
+    leagueName: { color: colors.textPrimary, fontSize: type.md, lineHeight: 21, fontWeight: '700' },
+    leagueHint: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 17 },
     leagueArrow: { width: spacing.xl, height: spacing.xl, alignItems: 'center', justifyContent: 'center' },
     achievementList: { gap: spacing.sm, paddingBottom: spacing.xs },
     achievementCard: { width: 156, minHeight: 130, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.xs },
     achievementIcon: { width: size.statIcon, height: size.statIcon, borderRadius: radius.control, backgroundColor: colors.bronzeSurface, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
-    achievementName: { color: colors.textPrimary, fontSize: 14, lineHeight: 18, fontWeight: '700' },
-    achievementDescription: { color: colors.textTertiary, fontSize: 12, lineHeight: 16 },
+    achievementName: { color: colors.textPrimary, fontSize: type.sm, lineHeight: 18, fontWeight: '700' },
+    achievementDescription: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 16 },
     emptyAchievements: { minHeight: 112, borderRadius: radius.card, backgroundColor: colors.emptySurface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.lg },
     emptyAchievementIcon: { width: spacing['3xl'], height: spacing['3xl'], borderRadius: radius.control, backgroundColor: colors.secondarySurface, alignItems: 'center', justifyContent: 'center' },
-    emptyAchievementText: { color: colors.textTertiary, fontSize: 13, lineHeight: 18 },
+    emptyAchievementText: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 18 },
     failureState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing['3xl'], gap: spacing.md },
     failureIcon: { width: 72, height: 72, borderRadius: radius.card, backgroundColor: colors.secondarySurface, alignItems: 'center', justifyContent: 'center' },
-    failureTitle: { color: colors.textPrimary, fontSize: 20, lineHeight: 26, fontWeight: '800', textAlign: 'center' },
-    failureBody: { color: colors.textTertiary, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+    failureTitle: { color: colors.textPrimary, fontSize: type.lg, lineHeight: 26, fontWeight: '800', textAlign: 'center' },
+    failureBody: { color: colors.textTertiary, fontSize: type.sm, lineHeight: 20, textAlign: 'center' },
     retryButton: { minHeight: 46, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.secondaryBorder, backgroundColor: colors.secondarySurface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
-    retryText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+    retryText: { color: colors.primary, fontSize: type.sm, fontWeight: '700' },
     modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
     modalDismiss: { flex: 1 },
     connectionSheet: { maxHeight: '72%', minHeight: 270, backgroundColor: '#0B192B', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.screen, paddingTop: spacing.md },
     sheetHandle: { width: spacing['3xl'], height: spacing.xs, borderRadius: radius.pill, alignSelf: 'center', backgroundColor: colors.textTertiary, opacity: 0.5, marginBottom: spacing.lg },
     sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, marginBottom: spacing.md },
     sheetCopy: { flex: 1, minWidth: 0 },
-    sheetTitle: { color: colors.textPrimary, fontSize: 18, lineHeight: 24, fontWeight: '800' },
-    sheetSubtitle: { color: colors.textTertiary, fontSize: 12, lineHeight: 17, marginTop: spacing.xs },
+    sheetTitle: { color: colors.textPrimary, fontSize: type.lg, lineHeight: 24, fontWeight: '800' },
+    sheetSubtitle: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 17, marginTop: spacing.xs },
     sheetClose: { width: 44, height: 44, borderRadius: radius.control, backgroundColor: colors.secondarySurface, alignItems: 'center', justifyContent: 'center' },
     connectionList: { flexGrow: 0 },
     connectionLoading: { minHeight: 120, alignItems: 'center', justifyContent: 'center' },
     connectionRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     connectionAvatar: { width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
-    connectionInitials: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+    connectionInitials: { color: '#FFFFFF', fontSize: type.sm, fontWeight: '700' },
     connectionCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
-    connectionName: { color: colors.textPrimary, fontSize: 14, lineHeight: 18, fontWeight: '700' },
-    connectionHandle: { color: colors.textSecondary, fontSize: 12, lineHeight: 16 },
-    connectionBio: { color: colors.textTertiary, fontSize: 12, lineHeight: 16 },
+    connectionName: { color: colors.textPrimary, fontSize: type.sm, lineHeight: 18, fontWeight: '700' },
+    connectionHandle: { color: colors.textSecondary, fontSize: type.xs, lineHeight: 16 },
+    connectionBio: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 16 },
     connectionEmpty: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing['3xl'] },
-    connectionEmptyText: { color: colors.textTertiary, fontSize: 13, lineHeight: 18 },
+    connectionEmptyText: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 18 },
     confirmBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl, backgroundColor: colors.overlay },
     confirmCard: { width: '100%', maxWidth: 380, borderRadius: radius.hero, backgroundColor: '#102139', borderWidth: 1, borderColor: colors.border, padding: spacing.xl, alignItems: 'center', gap: spacing.md },
     confirmIcon: { width: spacing['3xl'], height: spacing['3xl'], borderRadius: radius.control, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    confirmTitle: { color: colors.textPrimary, fontSize: 18, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
-    confirmBody: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+    confirmTitle: { color: colors.textPrimary, fontSize: type.lg, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
+    confirmBody: { color: colors.textSecondary, fontSize: type.sm, lineHeight: 20, textAlign: 'center' },
     confirmActions: { flexDirection: 'row', gap: spacing.sm, width: '100%', marginTop: spacing.sm },
     cancelButton: { flex: 1, minHeight: 46, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.secondaryBorder, backgroundColor: colors.secondarySurface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
-    cancelButtonText: { color: colors.textSecondary, fontSize: 13, fontWeight: '700', textAlign: 'center' },
+    cancelButtonText: { color: colors.textSecondary, fontSize: type.xs, fontWeight: '700', textAlign: 'center' },
     confirmButton: { flex: 1, minHeight: 46, borderRadius: radius.pill, backgroundColor: colors.primaryDeep, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
-    confirmButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', textAlign: 'center' },
+    confirmButtonText: { color: '#FFFFFF', fontSize: type.xs, fontWeight: '700', textAlign: 'center' },
     skeletonContent: { flex: 1, paddingHorizontal: spacing.screen, paddingTop: spacing.xl, gap: spacing['2xl'] },
     skeletonHero: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
     skeletonAvatar: { width: size.avatar, height: size.avatar, borderRadius: radius.pill, backgroundColor: colors.shimmerB },
