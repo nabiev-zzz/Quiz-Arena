@@ -114,6 +114,7 @@ function AppContent() {
   const { tokens, isLiquidGlass } = useTheme();
   const otaCheckStarted = useRef(false);
   const [glassAlert, setGlassAlert] = useState<GlassAlertState | null>(null);
+  const isTutorRoute = tab === 'tutor';
 
   useEffect(() => {
     const nativeAlert = Alert.alert.bind(Alert);
@@ -1225,7 +1226,7 @@ function AppContent() {
         </Animated.View>
       </Animated.ScrollView>
       )}
-      {!battleMatchActive && !showNotificationCenter && tab !== 'tutor' && !(tab === 'profile' && selectedPublicUsername !== null) && !(selectedTopic && selectedSubject && learningLessonMode) && (
+      {!battleMatchActive && !showNotificationCenter && !isTutorRoute && !(tab === 'profile' && selectedPublicUsername !== null) && !(selectedTopic && selectedSubject && learningLessonMode) && (
         <LiquidDock
           items={navigation}
           activeKey={tab === 'tutor' ? 'home' : tab}
