@@ -32,82 +32,28 @@ const normalizeTopicText = (value: string) => value.trim().normalize('NFD').repl
 
 function buildTopicGroups(topics: Topic[]): TopicGroup[] {
   if (!topics.length) return [];
-  // Bir xil ID takror kelsa, birinchi asl server obyektini saqlaymiz.
+  // Har bir fan ichida barcha 100 ta mavzu bitta uzluksiz ro‘yxatda ko‘rsatiladi.
+  // Serverdan kelgan asl Topic obyektlari va IDlar o‘zgartirilmaydi.
   const uniqueById = new Map<string, Topic>();
-  topics.forEach((topic) => { if (!uniqueById.has(String(topic.id))) uniqueById.set(String(topic.id), topic); });
+  topics.forEach((topic) => {
+    if (!uniqueById.has(String(topic.id))) uniqueById.set(String(topic.id), topic);
+  });
   const uniqueTopics = Array.from(uniqueById.values());
-  const parsed = uniqueTopics.map((topic) => {
-    const match = topic.name.match(/\s+(—|–|-)\s+/);
-    if (!match || match.index === undefined) {
-      const malformed = /\s+[—–-]\s*$/.test(topic.name) || /^\s*[—–-]\s+/.test(topic.name);
-      return { topic, section: null as string | null, malformed };
-    }
-    const section = topic.name.slice(0, match.index).trim().replace(/\s+/g, ' ');
-    const lesson = topic.name.slice(match.index + match[0].length).trim();
-    if (!section || !lesson) return { topic, section: null as string | null, malformed: true };
-    return { topic, section, malformed: false };
-  });
-  const parseableCount = parsed.filter((entry) => entry.section !== null).length;
-  const groupedFormat = parseableCount >= Math.max(2, Math.ceil(uniqueTopics.length * 0.6));
-  if (!groupedFormat) {
-    const flatGroups = uniqueTopics.map((topic) => ({ id: 'topic:' + topic.id, title: topic.name, topics: [topic], grouped: false }));
-    if (__DEV__) console.info('[ZukkoLab topic audit]', { total: uniqueTopics.length, groups: flatGroups.length, groupCounts: flatGroups.map((group) => ({ title: group.title, count: group.topics.length })), otherCount: 0, groupedTotal: flatGroups.length, uniqueIds: new Set(uniqueTopics.map((topic) => String(topic.id))).size });
-    return flatGroups;
-  }
-
-  const groups: TopicGroup[] = [];
-  const groupMap = new Map<string, TopicGroup>();
-  let basicsGroup: TopicGroup | null = null;
-  let otherGroup: TopicGroup | null = null;
-  parsed.forEach(({ topic, section, malformed }) => {
-    if (!section) {
-      if (malformed) {
-        if (!otherGroup) {
-          otherGroup = { id: 'section:other', title: 'Boshqa mavzular', topics: [], grouped: true };
-          groups.push(otherGroup);
-        }
-        otherGroup.topics.push(topic);
-        return;
-      }
-      // Tire ishlatilmagan odatiy sarlavhalar "Asosiy mavzular"ga tushadi.
-      if (!basicsGroup) {
-        basicsGroup = { id: 'section:basics', title: 'Asosiy mavzular', topics: [], grouped: true };
-        groups.push(basicsGroup);
-      }
-      basicsGroup.topics.push(topic);
-      return;
-    }
-    const key = section.toLocaleLowerCase();
-    let group = groupMap.get(key);
-    if (!group) {
-      group = { id: 'section:' + key, title: section, topics: [], grouped: true };
-      groupMap.set(key, group);
-      groups.push(group);
-    }
-    group.topics.push(topic);
-  });
-
-  // Audit kafolati: parse natijasiga tushmagan har qanday obyekt yo‘qolmaydi.
-  const groupedIds = new Set(groups.flatMap((group) => group.topics.map((topic) => String(topic.id))));
-  const unassigned = uniqueTopics.filter((topic) => !groupedIds.has(String(topic.id)));
-  if (unassigned.length) {
-    otherGroup = { id: 'section:other', title: 'Boshqa mavzular', topics: unassigned, grouped: true };
-    groups.push(otherGroup);
-  }
   if (__DEV__) {
-    const groupedTotal = groups.reduce((sum, group) => sum + group.topics.length, 0);
     console.info('[ZukkoLab topic audit]', {
       total: uniqueTopics.length,
-      groups: groups.length,
-      groupCounts: groups.map((group) => ({ title: group.title, count: group.topics.length })),
-      otherCount: otherGroup?.topics.length ?? 0,
-      groupedTotal,
+      visibleRows: uniqueTopics.length,
+      groups: 1,
       uniqueIds: new Set(uniqueTopics.map((topic) => String(topic.id))).size,
     });
   }
-  return groups;
+  return [{
+    id: 'all-topics',
+    title: 'Barcha mavzular',
+    topics: uniqueTopics,
+    grouped: false,
+  }];
 }
-
 const lessonIcon = (name: string): keyof typeof Ionicons.glyphMap => {
   const value = normalizeTopicText(name);
   if (value.includes('qoidalar') || value.includes('formula')) return 'calculator-outline';
@@ -470,12 +416,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
               <Pill label={filteredCount + ' ta topildi'} />
             </View>
           ) : (
-            <SectionHeader
-              title="BARCHA MAVZULAR"
-              actionLabel={allExpanded ? 'Hammasini yig‘ish' : 'Hammasini yoyish'}
-              onAction={toggleAllGroups}
-              actionColor={accent}
-            />
+            <SectionHeader title="BARCHA MAVZULAR" />
           )}
         </View>
       </View>
