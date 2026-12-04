@@ -22,6 +22,7 @@ import { AddUserProfileBackground20261129162000 } from './database/migrations/Ad
 import { AddUserTokenVersion20261202090000 } from './database/migrations/AddUserTokenVersion20261202090000';
 import { CreateAuthRefreshTokens20261202110000 } from './database/migrations/CreateAuthRefreshTokens20261202110000';
 import { AddAccountDeletionMediaCleanup20261202090000 } from './database/migrations/AddAccountDeletionMediaCleanup20261202090000';
+import { RemoveDuplicateUsersUsernameIndex20261204180000 } from './database/migrations/RemoveDuplicateUsersUsernameIndex20261204180000';
 import { AddUserRankPoints20261124002500 } from './database/migrations/AddUserRankPoints';
 import { AddUserZcBalance20261125230000 } from './database/migrations/AddUserZcBalance';
 import { CreateZcTransactions20261126010000 } from './database/migrations/CreateZcTransactions';
@@ -134,6 +135,7 @@ import { CreateBattleQuestions20261122220000 } from './battle/database/CreateBat
         AddUserTokenVersion20261202090000,
         CreateAuthRefreshTokens20261202110000,
         AddAccountDeletionMediaCleanup20261202090000,
+        RemoveDuplicateUsersUsernameIndex20261204180000,
       ],
       migrationsRun: process.env.AI_WORKER_PROCESS !== 'true',
       migrationsTableName: 'typeorm_migrations',
