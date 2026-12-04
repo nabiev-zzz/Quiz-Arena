@@ -89,6 +89,15 @@ jobs:
         run: npm test -- --runInBand
 
 
+  website-image-build:
+    name: Website Docker image validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build the exact Railway website image
+        run: docker build --file website/Dockerfile --tag zukkolab-website:ci .
+
   notify-release:
     name: Notify ZukkoLab users about the verified update
     needs: [mobile, api, website-image-build]
