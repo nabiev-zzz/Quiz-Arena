@@ -100,12 +100,14 @@ export function GlassIconButton({
   icon,
   onPress,
   accessibilityLabel,
+  testID,
   accent = false,
   size = 44,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
   accessibilityLabel: string;
+  testID?: string;
   accent?: boolean;
   size?: 40 | 44;
 }) {
@@ -116,6 +118,7 @@ export function GlassIconButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      testID={testID}
       hitSlop={4}
       style={({ pressed }) => [{
         width: size, height: size, minWidth: 44, minHeight: 44,
