@@ -236,6 +236,7 @@ export default function AiTutorScreen({
   const activeRequestRef = useRef<AbortController | null>(null);
 
   const stopTutorSpeech = () => {
+    const interruptedMessageId = speakingMessageId || speechLoadingId;
     speechRequestId.current += 1;
     speechAbortController.current?.abort();
     speechAbortController.current = null;
@@ -250,6 +251,7 @@ export default function AiTutorScreen({
     setSpeechLoadingId(null);
     setSpeakingMessageId(null);
     setSubtitleText('');
+    if (interruptedMessageId) setSpeechCompletedMessageId(interruptedMessageId);
   };
 
   const loadHistory = useCallback(async () => {
