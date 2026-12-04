@@ -126,6 +126,7 @@ export default function AiTutorScreen({
   const micPulse = useRef(new RNAnimated.Value(1)).current;
   const [speechLoadingId, setSpeechLoadingId] = useState<string | null>(null);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [speechCompletedMessageId, setSpeechCompletedMessageId] = useState<string | null>(null);
   const [subtitleText, setSubtitleText] = useState('');
   const [boardVisibleLines, setBoardVisibleLines] = useState(0);
   const [speechErrorId, setSpeechErrorId] = useState<string | null>(null);
@@ -484,6 +485,7 @@ export default function AiTutorScreen({
     if (lessonContext && sentences.length === 0) {
       setSpeechLoadingId(null);
       setSpeakingMessageId(null);
+      setSpeechCompletedMessageId(messageId);
       return;
     }
     try {
@@ -520,6 +522,7 @@ export default function AiTutorScreen({
         setSpeechLoadingId(null);
         setSpeakingMessageId(null);
         setSubtitleText('');
+        setSpeechCompletedMessageId(messageId);
       }
     } catch (failure) {
       if (speechRequestId.current === requestId) {
@@ -527,6 +530,7 @@ export default function AiTutorScreen({
         setSpeakingMessageId(null);
         setSubtitleText('');
         setSpeechErrorId(messageId);
+        setSpeechCompletedMessageId(messageId);
         stopTutorSpeech();
       }
     }
@@ -549,6 +553,15 @@ export default function AiTutorScreen({
       .toLowerCase()
       .replace(/[’‘`]/g, "'")
       .includes("keyingi bosqichga o'tamizmi"),
+  );
+  const canLearnerRespond = Boolean(
+    !lessonContext || (
+      latestAssistantMessage &&
+      speechCompletedMessageId === latestAssistantMessage.id &&
+      !sending &&
+      !stageConfirmationPending &&
+      tutorIsWaitingForLearner(latestAssistantMessage.content)
+    )
   );
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset the board when a new topic response arrives.
@@ -888,6 +901,7 @@ export default function AiTutorScreen({
             <LocalizedText style={styles.subtitleText}>{subtitleText}</LocalizedText>
           </View>
         ) : null}
+        {canLearnerRespond ? (
         <View style={styles.inputContainer}>
           {recordingPanelVisible ? (
             <RNAnimated.View style={[styles.recordingPanel, { opacity: recordingPanelAnim, transform: [{ translateY: recordingPanelAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
@@ -946,6 +960,13 @@ export default function AiTutorScreen({
           </>
           )}
         </View>
+        ) : lessonContext ? (
+          <View style={[styles.inputContainer, { justifyContent: 'center', minHeight: 48 }]}>
+            <LocalizedText style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>
+              {sending || speakingMessageId || speechLoadingId ? 'AI Ustoz tushuntiryapti…' : 'AI Ustoz savol berishini kuting…'}
+            </LocalizedText>
+          </View>
+        ) : null}
 
         {!lessonContext ? (
           <LocalizedText style={styles.footerText}>
@@ -989,6 +1010,12 @@ function normalizeTutorMath(value: string): string {
     .replace(/[{}]/g, '')
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
+}
+
+function tutorIsWaitingForLearner(content: string): boolean {
+  const lines = tutorDisplayLines(content).map((line) => line.trim()).filter(Boolean);
+  const tail = lines.slice(-6).join(' ').toLowerCase().replace(/[’‘`]/g, "'");
+  return /\?|(?:javob(?:ingni|ingizni)?|fikringni|yech(?:ib)?\s+ber|hisobla(?:b)?\s+ko'r|tanla(?:b)?\s+ber|yoz(?:ib)?\s+ber|ayt(?:ib)?\s+ber|mustaqil\s+mashq|mashqni\s+bajar)/i.test(tail);
 }
 
 function tutorLessonSpeechSegments(content: string): string[] {
