@@ -114,8 +114,13 @@ export class AiController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @Post('tutor/speech')
-  async tutorSpeech(@Body() body: { text?: string; voice?: string }) {
-    const audioBase64 = await this.aiTutorService.synthesizeSpeech(String(body.text ?? ''), String(body.voice ?? 'alloy'));
+  async tutorSpeech(@Body() body: { text?: string; voice?: string; language?: 'uz' | 'ru' | 'en' }) {
+    const language = ['uz', 'ru', 'en'].includes(String(body.language)) ? body.language! : 'uz';
+    const audioBase64 = await this.aiTutorService.synthesizeSpeech(
+      String(body.text ?? ''),
+      String(body.voice ?? 'nova'),
+      language,
+    );
     return { audioBase64, mimeType: 'audio/mpeg' };
   }
 
