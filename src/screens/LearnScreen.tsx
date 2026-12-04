@@ -15,6 +15,7 @@ import { getLearningStats, type LearningStats } from '../services/learningServic
 import { getPremiumStatus } from '../services/subscriptionService';
 import { shareStatisticsPdf } from '../services/statisticsReportService';
 import { Share } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getLearningNotes, type LearningNoteRecord } from '../services/learningService';
 import { generatePersonalLearningPlan, getLearningPlans, getDueLearningReviews, completeLearningPlanTask, type LearningPlan, type LearningReview } from '../services/learningService';
 
@@ -244,6 +245,7 @@ const detailStyles = StyleSheet.create({
 
 export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequired, dockStretch }: LearnScreenProps) {
   const { tokens } = useTheme();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const colors = tokens.colors;
   const styles = makeStyles(colors);
@@ -255,6 +257,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
   const [searchQuery, setSearchQuery] = useState('');
   const [history, setHistory] = useState<LearningHistorySummary[]>([]);
   const [historyExpanded, setHistoryExpanded] = useState(false);
+  const [topicTutorHistoryExpanded, setTopicTutorHistoryExpanded] = useState(false);
   const [historyExportKey, setHistoryExportKey] = useState<string | null>(null);
   const [historyExportError, setHistoryExportError] = useState('');
   const [statsExporting, setStatsExporting] = useState(false);
@@ -534,7 +537,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
   }
 
   return (
-    <Animated.ScrollView onScroll={dockScrollHandler} scrollEventThrottle={16} style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+    <Animated.ScrollView onScroll={dockScrollHandler} scrollEventThrottle={16} style={styles.container} contentContainerStyle={[styles.content, { paddingBottom: 112 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       {(
         <>
           {activeSection === 'subjects' && (
@@ -564,7 +567,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
             <>
               <View style={styles.header}>
                 <LocalizedText style={styles.eyebrow}>ZukkoLab  /  TA'LIM</LocalizedText>
-                <LocalizedText style={styles.title}>Ta’lim statistikasi</LocalizedText>
+                <LocalizedText style={[styles.title, { color: '#FFFFFF' }]}>Ta’lim statistikasi</LocalizedText>
                 <LocalizedText style={styles.subtitle}>Faqat darslar va testlardagi natijalaringiz. Battle natijalari bu yerga qo‘shilmaydi.</LocalizedText>
               </View>
               {statsLoading ? <View style={styles.statsEmpty}><LocalizedText style={styles.historySubtitle}>Statistika yuklanmoqda...</LocalizedText></View> : learningStats ? (
@@ -577,23 +580,41 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
                   </View>
                   <View style={styles.historyPanel}>
                     <LocalizedText style={styles.sectionTitle}>MAVZULI AI USTOZ TARIXI</LocalizedText>
-                    <LocalizedText style={styles.historySubtitle}>
-                      {learningStats.topicTutorStats?.completedTopics ?? 0} ta mavzu yakunlangan · {learningStats.topicTutorStats?.startedTopics ?? 0} ta mavzu boshlangan · {learningStats.topicTutorStats?.totalMessages ?? 0} ta xabar
-                    </LocalizedText>
-                    {learningStats.topicTutorStats?.topics?.length ? learningStats.topicTutorStats.topics.slice(0, 12).map((item) => (
-                      <View key={item.subjectId + ':' + item.topicId} style={styles.historyItem}>
-                        <View style={{ flex: 1 }}>
-                          <LocalizedText style={styles.historyTitle}>{item.topicName}</LocalizedText>
-                          <LocalizedText style={styles.historySubtitle}>
-                            {item.subjectName} · {item.status === 'completed' ? 'Yakunlangan' : 'Davom etmoqda'} · {item.tests} ta test · {item.correctAnswers}/{item.totalQuestions} to‘g‘ri
-                          </LocalizedText>
-                        </View>
-                        <View style={{ alignItems: 'flex-end' }}>
-                          <LocalizedText style={styles.historyTitle}>{item.bestAccuracy}%</LocalizedText>
-                          <LocalizedText style={styles.historySubtitle}>{item.messageCount} xabar</LocalizedText>
-                        </View>
-                      </View>
-                    )) : <LocalizedText style={styles.historySubtitle}>Hozircha mavzuli AI darsi boshlanmagan.</LocalizedText>}
+                    <View style={styles.topicTutorSummary}>
+                      <View style={styles.topicTutorChip}><LocalizedText style={styles.topicTutorChipValue}>{learningStats.topicTutorStats?.completedTopics ?? 0}</LocalizedText><LocalizedText style={styles.topicTutorChipLabel}>Yakunlangan</LocalizedText></View>
+                      <View style={styles.topicTutorChip}><LocalizedText style={styles.topicTutorChipValue}>{learningStats.topicTutorStats?.startedTopics ?? 0}</LocalizedText><LocalizedText style={styles.topicTutorChipLabel}>Boshlangan</LocalizedText></View>
+                      <View style={styles.topicTutorChip}><LocalizedText style={styles.topicTutorChipValue}>{learningStats.topicTutorStats?.totalMessages ?? 0}</LocalizedText><LocalizedText style={styles.topicTutorChipLabel}>Xabarlar</LocalizedText></View>
+                    </View>
+                    {learningStats.topicTutorStats?.topics?.length ? (
+                      <>
+                        {learningStats.topicTutorStats.topics.slice(0, topicTutorHistoryExpanded ? undefined : 3).map((item) => {
+                          const hasTests = item.tests > 0 && item.totalQuestions > 0;
+                          const accuracy = Math.round(Number(item.bestAccuracy) || 0);
+                          const accuracyColor = accuracy < 50 ? '#FB7185' : accuracy < 80 ? '#FBBF24' : '#4ADE80';
+                          return (
+                            <View key={item.subjectId + ':' + item.topicId} style={styles.historyItem}>
+                              <View style={{ flex: 1, minWidth: 0 }}>
+                                <LocalizedText style={styles.historyTitle}>{item.topicName}</LocalizedText>
+                                <View style={styles.topicHistoryMeta}>
+                                  <LocalizedText style={styles.historySubtitle}>{item.subjectName}</LocalizedText>
+                                  <View style={[styles.statusBadge, item.status === 'completed' ? styles.statusBadgeDone : styles.statusBadgeActive]}>
+                                    <LocalizedText style={[styles.statusBadgeText, { color: item.status === 'completed' ? '#75E0B5' : '#8BCBFF' }]}>{item.status === 'completed' ? 'Yakunlangan' : 'Davom etmoqda'}</LocalizedText>
+                                  </View>
+                                </View>
+                                <LocalizedText style={styles.historySubtitle}>{hasTests ? String(item.tests) + ' ta test · ' + item.correctAnswers + '/' + item.totalQuestions + ' to‘g‘ri' : 'Hali test yechilmagan'}</LocalizedText>
+                              </View>
+                              {hasTests ? <LocalizedText style={[styles.historyAccuracy, { color: accuracyColor }]}>{accuracy}%</LocalizedText> : null}
+                            </View>
+                          );
+                        })}
+                        {learningStats.topicTutorStats.topics.length > 3 ? (
+                          <Pressable style={styles.showAllButton} onPress={() => setTopicTutorHistoryExpanded((value) => !value)}>
+                            <LocalizedText style={styles.showAllButtonText}>{topicTutorHistoryExpanded ? 'Kamroq ko‘rsatish' : 'Hammasini ko‘rish'}</LocalizedText>
+                            <Ionicons name={topicTutorHistoryExpanded ? 'chevron-up' : 'chevron-down'} size={15} color="#8BCBFF" />
+                          </Pressable>
+                        ) : null}
+                      </>
+                    ) : <LocalizedText style={styles.historySubtitle}>Hozircha mavzuli AI darsi boshlanmagan.</LocalizedText>}
                   </View>
                   <View style={styles.historyPanel}>
                     <LocalizedText style={styles.sectionTitle}>FANLAR BO‘YICHA NATIJALAR</LocalizedText>
@@ -634,17 +655,17 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
                 <View style={styles.learningDashboardMetrics}>
                   <View style={styles.learningDashboardMetric}>
                     <LocalizedText style={styles.learningDashboardMetricValue}>{dueReviews.length}</LocalizedText>
-                    <LocalizedText style={styles.learningDashboardMetricLabel}>Takrorlash</LocalizedText>
+                    <LocalizedText style={styles.learningDashboardMetricLabel}>Takrorlash</LocalizedText><LocalizedText style={styles.learningDashboardMetricHint}>Muddati yetgan mavzular</LocalizedText>
                   </View>
                   <View style={styles.learningDashboardMetricDivider} />
                   <View style={styles.learningDashboardMetric}>
                     <LocalizedText style={styles.learningDashboardMetricValue}>{savedNotes.length}</LocalizedText>
-                    <LocalizedText style={styles.learningDashboardMetricLabel}>Konspekt</LocalizedText>
+                    <LocalizedText style={styles.learningDashboardMetricLabel}>Konspekt</LocalizedText><LocalizedText style={styles.learningDashboardMetricHint}>Saqlangan dars yozuvlari</LocalizedText>
                   </View>
                   <View style={styles.learningDashboardMetricDivider} />
                   <View style={styles.learningDashboardMetric}>
                     <LocalizedText style={styles.learningDashboardMetricValue}>{history.length}</LocalizedText>
-                    <LocalizedText style={styles.learningDashboardMetricLabel}>Test tarixi</LocalizedText>
+                    <LocalizedText style={styles.learningDashboardMetricLabel}>Test tarixi</LocalizedText><LocalizedText style={styles.learningDashboardMetricHint}>Saqlangan urinishlar</LocalizedText>
                   </View>
                 </View>
               </View>
@@ -691,7 +712,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
               const subject = subjects.find((item) => item.id === review.subjectId);
               const topic = subject?.topics.find((item) => item.id === review.topicId);
               return <Pressable key={review.id} style={styles.historyItem} onPress={() => { if (subject && topic) onTopicSelect?.(subject, topic); }}>
-                <View style={{ flex: 1 }}><LocalizedText style={styles.historyTitle}>{review.topicName}</LocalizedText><LocalizedText style={styles.historySubtitle}>{review.subjectName} · {review.intervalDays} kunlik oraliq</LocalizedText></View>
+                <View style={{ flex: 1 }}><LocalizedText style={styles.historyTitle}>{review.topicName}</LocalizedText><LocalizedText style={styles.historySubtitle}>{review.subjectName} · Keyingi takror: {review.intervalDays} kundan keyin</LocalizedText></View>
                 <Ionicons name="arrow-forward" size={16} color={colors.primary} />
               </Pressable>;
             })}
@@ -722,7 +743,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
               <Pressable style={{ flex: 1 }} onPress={() => void Share.share({ title: note.topicName, message: note.content })}>
                 <LocalizedText style={styles.historyTitle}>{note.topicName}</LocalizedText><LocalizedText style={styles.historySubtitle}>{note.subjectName} · konspektni ulashish</LocalizedText>
               </Pressable>
-              <Pressable style={styles.historyFormatChip} onPress={() => void exportLearningNotePdf(note)}><LocalizedText style={styles.historyFormatText}>PDF</LocalizedText></Pressable>
+              <Pressable style={styles.historyFormatChip} onPress={() => void exportLearningNotePdf(note)}><LocalizedText style={styles.historyFormatText}>Konspektni PDF ochiş</LocalizedText></Pressable>
             </View>)}
           </View>
           <View style={styles.historyPanel}>
@@ -735,12 +756,6 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
                 <Ionicons name={historyExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
               </Pressable>
             </View>
-            <Pressable style={styles.statsExportButton} onPress={() => void exportStatistics()} disabled={statsExporting}>
-              <Ionicons name="document-text-outline" size={17} color="#FFFFFF" />
-              <LocalizedText style={styles.statsExportButtonText}>{statsExporting ? 'PDF tayyorlanmoqda…' : 'Umumiy statistikani PDF eksport qilish'}</LocalizedText>
-              {statsExporting ? null : <Ionicons name="download-outline" size={17} color="#FFFFFF" />}
-            </Pressable>
-            {!!statsExportError && <LocalizedText style={styles.historyError}>{statsExportError}</LocalizedText>}
             {historyExpanded ? (
               history.length ? history.slice(0, 100).map((item) => (
                 <View key={item.id} style={styles.historyItem}>
@@ -795,7 +810,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     container: { flex: 1, backgroundColor: 'transparent' },
     content: { paddingHorizontal: 4, paddingTop: 14, paddingBottom: 136 },
     header: { marginTop: 8, marginBottom: 17 },
-    learningDashboardHero: { position: 'relative', overflow: 'hidden', padding: 19, marginTop: 5, marginBottom: 19, borderRadius: 26, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, shadowColor: '#000000', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+    learningDashboardHero: { position: 'relative', overflow: 'hidden', padding: 15, marginTop: 5, marginBottom: 16, borderRadius: 22, backgroundColor: 'rgba(22,48,76,0.76)', borderWidth: 1, borderColor: 'rgba(205,228,250,0.16)' },
     learningDashboardOrb: { position: 'absolute', width: 180, height: 180, borderRadius: 90, top: -112, right: -55, backgroundColor: 'rgba(99,102,241,0.10)' },
     learningDashboardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 17 },
     learningDashboardBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border },
@@ -805,31 +820,32 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     learningDashboardMetrics: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 19, paddingTop: 15, borderTopWidth: 1, borderTopColor: colors.border },
     learningDashboardMetric: { flex: 1, alignItems: 'center', gap: 3 },
     learningDashboardMetricValue: { color: colors.text, fontSize: 21, fontWeight: '900' },
-    learningDashboardMetricLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+    learningDashboardMetricLabel: { color: 'rgba(235,244,255,0.92)', fontSize: 12, fontWeight: '800' },
+    learningDashboardMetricHint: { color: 'rgba(220,234,249,0.68)', fontSize: 9, lineHeight: 12, textAlign: 'center' },
     learningDashboardMetricDivider: { width: 1, height: 29, backgroundColor: colors.border },
     learningDashboardSectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10, paddingHorizontal: 2 },
     learningDashboardSectionTitle: { color: colors.textMuted, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
     learningDashboardSectionHint: { color: colors.textMuted, fontSize: 9 },
     learningDashboardActions: { flexDirection: 'row', gap: 9, marginBottom: 20 },
-    learningDashboardAction: { flex: 1, minWidth: 0, minHeight: 112, padding: 11, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'space-between' },
+    learningDashboardAction: { flex: 1, minWidth: 0, minHeight: 112, padding: 11, borderRadius: 18, backgroundColor: 'rgba(22,48,76,0.76)', borderWidth: 1, borderColor: 'rgba(205,228,250,0.16)', justifyContent: 'space-between' },
     learningDashboardActionIcon: { width: 35, height: 35, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
     learningDashboardActionTitle: { color: colors.text, fontSize: 12, fontWeight: '900' },
     learningDashboardActionHint: { color: colors.textMuted, fontSize: 12, lineHeight: 12, marginTop: 3 },
 
     sectionTabs: { flexDirection: 'row', gap: 5, padding: 5, marginHorizontal: 0, marginBottom: 17, borderRadius: 29, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-    sectionTab: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 3, borderRadius: 23 },
+    sectionTab: { flex: 1, minWidth: 0, minHeight: 58, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2, borderRadius: 23 },
     sectionTabActive: { backgroundColor: colors.primary, shadowColor: colors.primary, shadowOpacity: 0.16, shadowRadius: 8, elevation: 2 },
-    sectionTabText: { color: colors.textMuted, fontSize: 12, fontWeight: '800', flexShrink: 1 },
+    sectionTabText: { color: colors.textMuted, fontSize: 11, lineHeight: 14, fontWeight: '800', flexShrink: 0 },
     sectionTabTextActive: { color: '#FFFFFF' },
     statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 16 },
-    statCard: { width: '48%', minHeight: 112, padding: 14, borderRadius: 19, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 6 },
+    statCard: { width: '48%', minHeight: 112, padding: 15, borderRadius: 22, backgroundColor: 'rgba(22,48,76,0.76)', borderWidth: 1, borderColor: 'rgba(205,228,250,0.16)', gap: 6 },
     statValue: { color: colors.text, fontSize: 23, fontWeight: '900' },
     statLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
     statsSubjectRow: { gap: 8, paddingTop: 11, borderTopWidth: 1, borderTopColor: colors.border },
     statsSubjectHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
     progressTrack: { height: 7, borderRadius: 6, overflow: 'hidden', backgroundColor: colors.surfaceElevated },
     progressFill: { height: 7, borderRadius: 6, backgroundColor: colors.primary },
-    statsEmpty: { padding: 22, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center' },
+    statsEmpty: { padding: 15, borderRadius: 22, backgroundColor: 'rgba(22,48,76,0.76)', borderWidth: 1, borderColor: 'rgba(205,228,250,0.16)', alignItems: 'center' },
     learningHeroCard: { position: 'relative', overflow: 'hidden', minHeight: 260, padding: 17, marginBottom: 23, borderRadius: 28, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, shadowColor: '#000000', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
     learningHeroGlowTop: { position: 'absolute', width: 210, height: 210, borderRadius: 105, top: -110, right: -55, backgroundColor: 'rgba(80,160,220,0.08)' },
     learningHeroGlowBottom: { position: 'absolute', width: 170, height: 170, borderRadius: 85, bottom: -105, left: -65, backgroundColor: 'rgba(80,160,220,0.06)' },
@@ -840,7 +856,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     learningHeroTitle: { color: colors.text, fontSize: 23, fontWeight: '900', textAlign: 'center' },
     learningHeroSubtitle: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 6, marginBottom: 14 },
     eyebrow: { color: colors.primary, fontSize: 12, fontWeight: '900', letterSpacing: 1.8, marginBottom: 10 },
-    title: { color: colors.text, fontSize: 27, lineHeight: 34, fontWeight: '900', letterSpacing: -0.7 },
+    title: { color: '#FFFFFF', fontSize: 27, lineHeight: 34, fontWeight: '900', letterSpacing: -0.7 },
     subtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 20, marginTop: 7 },
     searchBox: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(164,174,224,0.28)', backgroundColor: colors.surface, marginBottom: 17 },
     searchBoxBleed: { marginHorizontal: 0, minHeight: 48, borderRadius: 30, borderWidth: 1, paddingHorizontal: 17 },
@@ -863,11 +879,23 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     learningHubCopy: { flex: 1, minWidth: 0 },
     learningHubTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', marginBottom: 4 },
     learningHubSubtitle: { color: '#E8DFFF', fontSize: 12, lineHeight: 15 },
-    historyPanel: { marginBottom: 18, padding: 16, borderRadius: 23, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, gap: 12 },
+    historyPanel: { marginBottom: 16, padding: 15, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(205,228,250,0.16)', backgroundColor: 'rgba(22,48,76,0.76)', gap: 12 },
     statsExportButton: { minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.primary },
     statsExportButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
     historyHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    historySubtitle: { color: colors.textMuted, fontSize: 12, lineHeight: 15, marginTop: 3 },
+    historySubtitle: { color: 'rgba(225,238,251,0.76)', fontSize: 12, lineHeight: 16, marginTop: 3 },
+    topicTutorSummary: { flexDirection: 'row', gap: 8 },
+    topicTutorChip: { flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: 9, paddingHorizontal: 5, borderRadius: 14, backgroundColor: 'rgba(139,203,255,0.09)', borderWidth: 1, borderColor: 'rgba(205,228,250,0.13)' },
+    topicTutorChipValue: { color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '900' },
+    topicTutorChipLabel: { color: 'rgba(225,238,251,0.78)', fontSize: 10, fontWeight: '700', textAlign: 'center' },
+    topicHistoryMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 },
+    statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
+    statusBadgeDone: { backgroundColor: 'rgba(74,222,128,0.12)', borderColor: 'rgba(74,222,128,0.30)' },
+    statusBadgeActive: { backgroundColor: 'rgba(139,203,255,0.12)', borderColor: 'rgba(139,203,255,0.28)' },
+    statusBadgeText: { fontSize: 10, lineHeight: 13, fontWeight: '800' },
+    historyAccuracy: { fontSize: 16, fontWeight: '900' },
+    showAllButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 12, backgroundColor: 'rgba(139,203,255,0.08)', borderWidth: 1, borderColor: 'rgba(139,203,255,0.18)' },
+    showAllButtonText: { color: '#8BCBFF', fontSize: 12, fontWeight: '800' },
     historyItem: { paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 },
     historyTitle: { color: colors.text, fontSize: 12, fontWeight: '800' },
     historyFormats: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
