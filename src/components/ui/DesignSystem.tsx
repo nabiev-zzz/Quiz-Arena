@@ -5,6 +5,7 @@ import {
   StyleSheet,
   View,
   ViewStyle,
+  TextStyle,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -21,6 +22,25 @@ import { getCommunityTokens } from '../../theme/communityTokens';
 import { LocalizedText } from '../../i18n/LocalizedText';
 
 type Tone = 'accent' | 'green' | 'orange' | 'red' | 'purple';
+export type AppTextVariant = 'primary' | 'secondary' | 'tertiary' | 'accent';
+export function AppText({
+  children,
+  variant = 'primary',
+  style,
+  ...props
+}: Omit<React.ComponentProps<typeof LocalizedText>, 'children' | 'style'> & {
+  children: React.ReactNode;
+  variant?: AppTextVariant;
+  style?: StyleProp<TextStyle>;
+}) {
+  const { mode, isLiquidGlass } = useTheme();
+  const colors = getCommunityTokens(mode, isLiquidGlass).publicProfile.colors;
+  const color = variant === 'primary' ? colors.textPrimary
+    : variant === 'secondary' ? colors.textSecondary
+    : variant === 'tertiary' ? colors.textTertiary : colors.primary;
+  return <LocalizedText {...props} style={[{ color }, style]}>{children}</LocalizedText>;
+}
+
 const toneColors: Record<Tone, { fg: string; bg: string; border: string }> = {
   accent: { fg: '#8BCBFF', bg: 'rgba(139,203,255,0.13)', border: 'rgba(139,203,255,0.24)' },
   green: { fg: '#42C99A', bg: 'rgba(66,201,154,0.13)', border: 'rgba(66,201,154,0.24)' },
@@ -178,14 +198,14 @@ export function IconTile({
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   color?: string;
-  size?: 'S' | 'M' | 'L';
+  size?: 'XS' | 'S' | 'M' | 'L';
 }) {
   const { mode, isLiquidGlass } = useTheme();
   const sizeTokens = getCommunityTokens(mode, isLiquidGlass).notifications.size;
-  const dimension = size === 'S' ? sizeTokens.tileSmall : size === 'L' ? sizeTokens.tileLarge : sizeTokens.tileMedium;
+  const dimension = size === 'XS' ? sizeTokens.tileExtraSmall : size === 'S' ? sizeTokens.tileSmall : size === 'L' ? sizeTokens.tileLarge : sizeTokens.tileMedium;
   return (
-    <View style={{ width: dimension, height: dimension, borderRadius: size === 'S' ? 13 : size === 'L' ? 19 : 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
-      <Ionicons name={icon} size={size === 'S' ? 18 : size === 'L' ? 26 : 22} color={color} />
+    <View style={{ width: dimension, height: dimension, borderRadius: size === 'XS' ? 11 : size === 'S' ? 13 : size === 'L' ? 19 : 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
+      <Ionicons name={icon} size={size === 'XS' ? 16 : size === 'S' ? 18 : size === 'L' ? 26 : 22} color={color} />
     </View>
   );
 }
