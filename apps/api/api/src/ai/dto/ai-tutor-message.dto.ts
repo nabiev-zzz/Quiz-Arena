@@ -10,7 +10,7 @@ import {
 export class AiTutorMessageDto {
   @IsString()
   @MinLength(1)
-  @MaxLength(4000)
+  @MaxLength(6000)
   message: string;
 
   @IsOptional()
