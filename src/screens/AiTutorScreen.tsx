@@ -645,46 +645,19 @@ export default function AiTutorScreen({
         style={styles.keyboardContainer}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.header}>
-          <Pressable onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Orqaga qaytish">
-            <Ionicons name="arrow-back" size={21} color={colors.text} />
-          </Pressable>
-          <View style={styles.headerAvatarWrap}>
-            <View style={styles.headerAvatar}><Ionicons name="sparkles" size={14} color="#0B0F1A" /></View>
-            <View style={styles.onlineDot} />
-          </View>
-          <View style={styles.headerInfo}>
-            <LocalizedText style={styles.headerTitle}>AI Ustoz</LocalizedText>
-            <LocalizedText style={styles.onlineText}>O‘qishga tayyor</LocalizedText>
-          </View>
-          <Pressable onPress={showTutorMenu} style={styles.menuButton} accessibilityRole="button" accessibilityLabel="AI Ustoz menyusi">
-            <Ionicons name="ellipsis-horizontal" size={22} color={colors.text} />
-          </Pressable>
-        </View>
-
-        {lessonContext ? (
-          <View style={styles.lessonBanner}>
-            <View style={styles.lessonBannerInfo}>
-              <LocalizedText style={styles.lessonBannerEyebrow}>INTERAKTIV AI DARSI</LocalizedText>
-              <LocalizedText style={styles.lessonBannerTitle} numberOfLines={2}>{lessonContext.subjectName} · {lessonContext.topicName}</LocalizedText>
-              <LocalizedText style={styles.lessonBannerHint}>Avval dars rejasini ko‘ring, keyin har bir bosqichni ketma-ket o‘zlashtiring.</LocalizedText>
-            </View>
-            <View style={styles.lessonActions}>
-              <Pressable onPress={() => void createLessonNotes()} disabled={notesBusy || sending || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, styles.lessonActionButton, { backgroundColor: colors.primary + '22' }]} accessibilityRole="button">
-                <Ionicons name="document-text-outline" size={15} color={colors.primary} />
-                <LocalizedText style={[styles.lessonCompleteText, styles.lessonActionLabel, { color: colors.primary }]}>{notesBusy ? 'Tayyorlanmoqda…' : 'Konspekt'}</LocalizedText>
-              </Pressable>
-              <Pressable onPress={() => void handleLessonComplete()} disabled={sending || completingLesson || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')} style={[styles.lessonCompleteButton, styles.lessonActionButton, (sending || completingLesson || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')) && styles.lessonCompleteButtonDisabled]} accessibilityRole="button">
-                <Ionicons name="clipboard-outline" size={16} color="#FFFFFF" />
-                <LocalizedText style={[styles.lessonCompleteText, styles.lessonActionLabel]}>{completingLesson ? 'Saqlanmoqda…' : 'Testni boshlash'}</LocalizedText>
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
-
         {lessonContext ? (
           <View style={styles.lessonBoard}>
             <View style={styles.boardTopline}>
+              <Pressable onPress={onBack} style={styles.boardStopButton} accessibilityRole="button" accessibilityLabel="Darsdan chiqish">
+                <Ionicons name="arrow-back" size={14} color={colors.primary} />
+                <LocalizedText style={styles.boardStopText}>Chiqish</LocalizedText>
+              </Pressable>
+              <Pressable onPress={() => void createLessonNotes()} disabled={notesBusy || sending || !messages.some((item) => item.role === 'assistant')} style={styles.boardStopButton} accessibilityRole="button" accessibilityLabel="Konspekt yaratish">
+                <Ionicons name="document-text-outline" size={14} color={colors.primary} />
+              </Pressable>
+              <Pressable onPress={() => void handleLessonComplete()} disabled={sending || completingLesson || messages.filter((item) => item.role === 'user').length < 3 || !messages.some((item) => item.role === 'assistant')} style={styles.boardStopButton} accessibilityRole="button" accessibilityLabel="Testni boshlash">
+                <Ionicons name="clipboard-outline" size={14} color={colors.primary} />
+              </Pressable>
               <View style={styles.boardLiveDot} />
               <LocalizedText style={styles.boardEyebrow}>DARS DOSKASI · {speakingMessageId ? 'USTOZ GAPIRMOQDA' : 'INTERAKTIV DARS'}</LocalizedText>
               <View style={{ flex: 1 }} />
@@ -876,9 +849,11 @@ export default function AiTutorScreen({
           )}
         </View>
 
-        <LocalizedText style={styles.footerText}>
-          AI javoblarini muhim ma’lumotlar bilan solishtirib tekshiring.
-        </LocalizedText>
+        {!lessonContext ? (
+          <LocalizedText style={styles.footerText}>
+            AI javoblarini muhim ma’lumotlar bilan solishtirib tekshiring.
+          </LocalizedText>
+        ) : null}
       </KeyboardAvoidingView>
     </View>
   );
