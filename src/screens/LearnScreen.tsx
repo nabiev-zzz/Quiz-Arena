@@ -66,13 +66,13 @@ const lessonIcon = (name: string): keyof typeof Ionicons.glyphMap => {
   return 'book-outline';
 };
 
-function TopicTitle({ value, query }: { value: string; query: string }) {
+function TopicTitle({ value, query, accent }: { value: string; query: string; accent: string }) {
   if (!query) return <AppText style={detailStyles.topicName}>{value}</AppText>;
   const index = value.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
   if (index < 0) return <AppText style={detailStyles.topicName}>{value}</AppText>;
   return (
     <AppText style={detailStyles.topicName}>
-      {value.slice(0, index)}<AppText variant="accent" style={detailStyles.topicName}>{value.slice(index, index + query.length)}</AppText>{value.slice(index + query.length)}
+      {value.slice(0, index)}<AppText style={[detailStyles.topicName, { color: accent }]}>{value.slice(index, index + query.length)}</AppText>{value.slice(index + query.length)}
     </AppText>
   );
 }
@@ -87,7 +87,7 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
   useEffect(() => { rotation.value = withTiming(expanded ? 180 : 0, { duration: 180 }); }, [expanded, rotation]);
   const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: rotation.value + 'deg' }] }));
   return (
-    <View style={{ marginBottom: 10 }}>
+    <View style={{ marginHorizontal: 20, marginBottom: 10 }}>
       {group.grouped ? (
         <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={group.title + (expanded ? ', yig‘ilgan' : ', yoyilgan')} accessibilityState={{ expanded }}>
           <GlassCard radius={22} padding={13}>
@@ -109,7 +109,7 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
             const row = (
               <View style={detailStyles.lessonRow}>
                 <IconTile icon={lessonIcon(topic.name.split(' — ').pop() ?? topic.name)} color={accent} size="S" />
-                <View style={detailStyles.lessonCopy}><TopicTitle value={topic.name.includes(' — ') ? topic.name.split(' — ').slice(1).join(' — ') : topic.name} query={query} /></View>
+                <View style={detailStyles.lessonCopy}><TopicTitle value={topic.name.includes(' — ') ? topic.name.split(' — ').slice(1).join(' — ') : topic.name} query={query} accent={accent} /></View>
                 <Ionicons name="chevron-forward" size={15} color="rgba(255,255,255,0.42)" />
               </View>
             );
@@ -416,8 +416,8 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
           ListHeaderComponent={detailHeader}
           ListEmptyComponent={(
             <View style={detailStyles.empty}>
-              <Ionicons name="search-outline" size={25} color="rgba(255,255,255,0.48)" />
-              <AppText variant="secondary">Hech narsa topilmadi</AppText>
+              <Ionicons name={selectedSubject.topics.length ? "search-outline" : "book-outline"} size={25} color="rgba(255,255,255,0.48)" />
+              <AppText variant="secondary">{selectedSubject.topics.length ? 'Hech narsa topilmadi' : 'Hozircha mavzular yo‘q'}</AppText>
             </View>
           )}
           contentContainerStyle={detailStyles.listContent}
