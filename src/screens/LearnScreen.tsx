@@ -620,8 +620,11 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
                     <LocalizedText style={styles.sectionTitle}>FANLAR BO‘YICHA NATIJALAR</LocalizedText>
                     {learningStats.subjectBreakdown.length ? learningStats.subjectBreakdown.map((item) => (
                       <View key={item.subjectId} style={styles.statsSubjectRow}>
-                        <View style={styles.statsSubjectHeading}><LocalizedText style={styles.historyTitle}>{item.subjectName}</LocalizedText><LocalizedText style={styles.historySubtitle}>{Math.round(Number(item.accuracy) || 0)}% · {item.correctAnswers}/{item.totalQuestions} to‘g‘ri</LocalizedText></View>
-                        <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, Number(item.accuracy) || 0))}%` }]} /></View>
+                        <View style={styles.statsSubjectHeading}>
+                          <LocalizedText style={styles.historyTitle}>{item.subjectName}</LocalizedText>
+                          <LocalizedText style={[styles.historySubtitle, { color: (Number(item.accuracy) || 0) < 50 ? '#FB7185' : (Number(item.accuracy) || 0) < 80 ? '#FBBF24' : '#4ADE80' }]}>{Math.round(Number(item.accuracy) || 0)}% · {item.correctAnswers}/{item.totalQuestions} to‘g‘ri</LocalizedText>
+                        </View>
+                        <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, Number(item.accuracy) || 0))}%`, backgroundColor: (Number(item.accuracy) || 0) < 50 ? '#FB7185' : (Number(item.accuracy) || 0) < 80 ? '#FBBF24' : '#4ADE80' }]} /></View>
                       </View>
                     )) : <LocalizedText style={styles.historySubtitle}>Hozircha fanlar bo‘yicha natijalar yo‘q.</LocalizedText>}
                   </View>
@@ -821,7 +824,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     learningDashboardMetric: { flex: 1, alignItems: 'center', gap: 3 },
     learningDashboardMetricValue: { color: colors.text, fontSize: 21, fontWeight: '900' },
     learningDashboardMetricLabel: { color: 'rgba(235,244,255,0.92)', fontSize: 12, fontWeight: '800' },
-    learningDashboardMetricHint: { color: 'rgba(220,234,249,0.68)', fontSize: 9, lineHeight: 12, textAlign: 'center' },
+    learningDashboardMetricHint: { color: 'rgba(220,234,249,0.68)', fontSize: 10, lineHeight: 13, textAlign: 'center' },
     learningDashboardMetricDivider: { width: 1, height: 29, backgroundColor: colors.border },
     learningDashboardSectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10, paddingHorizontal: 2 },
     learningDashboardSectionTitle: { color: colors.textMuted, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
