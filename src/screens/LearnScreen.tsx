@@ -1,8 +1,9 @@
 import { LocalizedText, LocalizedTextInput } from '../i18n/LocalizedText';
-import { useEffect, useMemo, useState } from 'react';
-import Animated, { useAnimatedScrollHandler, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
-import { StyleSheet, View, Pressable } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Animated, { FadeInDown, FadeOutUp, LinearTransition, interpolate, useAnimatedStyle, useAnimatedScrollHandler, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { StyleSheet, View, Pressable, FlatList } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AppBackground, AppText, GlassCard, GlassIconButton, IconTile, Pill, ProgressBar, SectionHeader, Skeleton } from '../components/ui/DesignSystem';
 import { subjects } from '../data/subjects';
 import type { Subject, Topic } from '../types';
 import { useTheme } from '../theme/ThemeContext';
@@ -24,6 +25,138 @@ interface LearnScreenProps {
 }
 
 const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+
+type TopicGroup = { id: string; title: string; topics: Topic[]; grouped: boolean };
+const normalizeTopicText = (value: string) => value.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase();
+
+function buildTopicGroups(topics: Topic[]): TopicGroup[] {
+  if (!topics.length) return [];
+  const parsed = topics.map((topic) => {
+    const splitAt = topic.name.indexOf(' — ');
+    if (splitAt < 1 || splitAt + 3 >= topic.name.length) return null;
+    return { topic, section: topic.name.slice(0, splitAt).trim(), lessonType: topic.name.slice(splitAt + 3).trim() };
+  });
+  const parseableCount = parsed.filter(Boolean).length;
+  const groupedFormat = parseableCount >= Math.max(2, Math.ceil(topics.length * 0.6));
+  if (!groupedFormat) return topics.map((topic) => ({ id: 'topic:' + topic.id, title: topic.name, topics: [topic], grouped: false }));
+
+  const groups: TopicGroup[] = [];
+  const groupMap = new Map<string, TopicGroup>();
+  const ungrouped: Topic[] = [];
+  parsed.forEach((entry, index) => {
+    if (!entry) { ungrouped.push(topics[index]); return; }
+    let group = groupMap.get(entry.section);
+    if (!group) {
+      group = { id: 'section:' + entry.section, title: entry.section, topics: [], grouped: true };
+      groupMap.set(entry.section, group);
+      groups.push(group);
+    }
+    group.topics.push(entry.topic);
+  });
+  if (ungrouped.length) groups.unshift({ id: 'section:basics', title: 'Asosiy mavzular', topics: ungrouped, grouped: true });
+  return groups;
+}
+
+const lessonIcon = (name: string): keyof typeof Ionicons.glyphMap => {
+  const value = normalizeTopicText(name);
+  if (value.includes('qoidalar') || value.includes('formula')) return 'calculator-outline';
+  if (value.includes('misollar') || value.includes('yechim')) return 'pencil-outline';
+  if (value.includes('mashq')) return 'barbell-outline';
+  if (value.includes('murakkab') || value.includes('topshiriq')) return 'flame-outline';
+  return 'book-outline';
+};
+
+function TopicTitle({ value, query }: { value: string; query: string }) {
+  if (!query) return <AppText style={detailStyles.topicName}>{value}</AppText>;
+  const index = value.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
+  if (index < 0) return <AppText style={detailStyles.topicName}>{value}</AppText>;
+  return (
+    <AppText style={detailStyles.topicName}>
+      {value.slice(0, index)}<AppText variant="accent" style={detailStyles.topicName}>{value.slice(index, index + query.length)}</AppText>{value.slice(index + query.length)}
+    </AppText>
+  );
+}
+
+const TopicGroupCard = React.memo(function TopicGroupCard({
+  group, index, expanded, onToggle, onTopicSelect, subject, query, accent,
+}: {
+  group: TopicGroup; index: number; expanded: boolean; onToggle: () => void;
+  onTopicSelect?: (subject: Subject, topic: Topic) => void; subject: Subject; query: string; accent: string;
+}) {
+  const rotation = useSharedValue(expanded ? 180 : 0);
+  useEffect(() => { rotation.value = withTiming(expanded ? 180 : 0, { duration: 180 }); }, [expanded, rotation]);
+  const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: rotation.value + 'deg' }] }));
+  return (
+    <View style={{ marginBottom: 10 }}>
+      {group.grouped ? (
+        <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={group.title + (expanded ? ', yig‘ilgan' : ', yoyilgan')} accessibilityState={{ expanded }}>
+          <GlassCard radius={22} padding={13}>
+            <View style={detailStyles.groupHeader}>
+              <View style={[detailStyles.groupNumber, { backgroundColor: accent + '26' }]}><AppText style={[detailStyles.groupNumberText, { color: accent }]}>{String(index + 1).padStart(2, '0')}</AppText></View>
+              <View style={detailStyles.groupCopy}>
+                <AppText style={detailStyles.groupTitle} numberOfLines={2}>{group.title}</AppText>
+                <AppText variant="tertiary" style={detailStyles.groupSubtitle}>{group.topics.length} ta dars</AppText>
+              </View>
+              <Pill label={group.topics.length + ' ta'} />
+              <Animated.View style={chevronStyle}><Ionicons name="chevron-down" size={17} color="rgba(255,255,255,0.65)" /></Animated.View>
+            </View>
+          </GlassCard>
+        </Pressable>
+      ) : null}
+      {(!group.grouped || expanded) ? (
+        <Animated.View entering={FadeInDown.duration(180)} exiting={FadeOutUp.duration(130)} layout={LinearTransition.duration(230)} style={group.grouped ? detailStyles.lessonList : undefined}>
+          {group.topics.map((topic) => (
+            <Pressable key={topic.id} onPress={() => onTopicSelect?.(subject, topic)} accessibilityRole="button" accessibilityLabel={topic.name} style={({ pressed }) => [detailStyles.lessonPressable, pressed && detailStyles.pressed]}>
+              <View style={detailStyles.lessonRow}>
+                <IconTile icon={lessonIcon(topic.name.split(' — ').pop() ?? topic.name)} color={accent} size="S" />
+                <View style={detailStyles.lessonCopy}><TopicTitle value={topic.name.includes(' — ') ? topic.name.split(' — ').slice(1).join(' — ') : topic.name} query={query} /></View>
+                <Ionicons name="chevron-forward" size={15} color="rgba(255,255,255,0.42)" />
+              </View>
+            </Pressable>
+          ))}
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+});
+
+const detailStyles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: 'transparent' },
+  topBar: { minHeight: 58, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10, zIndex: 4 },
+  stickyIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  stickyTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  stickyCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  heroWrap: { paddingHorizontal: 20, paddingTop: 8 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 12 },
+  heroIcon: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  heroIconText: { fontSize: 30, fontWeight: '800' },
+  heroCopy: { flex: 1, minWidth: 0 },
+  eyebrow: { fontSize: 11, lineHeight: 15, letterSpacing: 0.6, fontWeight: '800', marginBottom: 3 },
+  heroTitle: { fontSize: 28, lineHeight: 33, fontWeight: '800', letterSpacing: -0.6 },
+  heroDescription: { fontSize: 13, lineHeight: 18, marginTop: 3 },
+  stats: { paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2, marginBottom: 16 },
+  searchWrap: { paddingHorizontal: 20, marginBottom: 4 },
+  search: { minHeight: 50, borderRadius: 18, borderWidth: 1, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.075)' },
+  searchInput: { flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 14, paddingVertical: 11 },
+  section: { paddingHorizontal: 20, marginTop: 24, marginBottom: 12 },
+  groupHeader: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  groupNumber: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  groupNumberText: { fontSize: 12, fontWeight: '900' },
+  groupCopy: { flex: 1, minWidth: 0 },
+  groupTitle: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
+  groupSubtitle: { fontSize: 12, lineHeight: 15, marginTop: 2 },
+  lessonList: { marginTop: 6, marginLeft: 20, paddingLeft: 12, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.10)' },
+  lessonPressable: { minHeight: 52, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.10)' },
+  lessonRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, paddingRight: 4 },
+  lessonCopy: { flex: 1, minWidth: 0 },
+  topicName: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  flatTopic: { marginBottom: 9 },
+  pressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
+  empty: { paddingHorizontal: 20, paddingVertical: 28, alignItems: 'center', gap: 8 },
+  listContent: { paddingBottom: 156 },
+  heroCollapse: { overflow: 'hidden' },
+});
+
 
 export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequired, dockStretch }: LearnScreenProps) {
   const { tokens } = useTheme();
@@ -47,6 +180,26 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
   const [planBusy, setPlanBusy] = useState(false);
   const [planError, setPlanError] = useState('');
   const [savedNotes, setSavedNotes] = useState<LearningNoteRecord[]>([]);
+  const [detailQuery, setDetailQuery] = useState('');
+  const [debouncedDetailQuery, setDebouncedDetailQuery] = useState('');
+  const [focusedSearch, setFocusedSearch] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  const detailScrollY = useSharedValue(0);
+  const detailHeaderStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(detailScrollY.value, [0, 105], [1, 0.12], 'clamp'),
+    transform: [{ scale: interpolate(detailScrollY.value, [0, 105], [1, 0.92], 'clamp') }],
+    height: interpolate(detailScrollY.value, [0, 120], [176, 0], 'clamp'),
+  }));
+  const stickyIdentityStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(detailScrollY.value, [35, 105], [0, 1], 'clamp'),
+    transform: [{ translateY: interpolate(detailScrollY.value, [35, 105], [7, 0], 'clamp') }],
+  }));
+  const detailScrollHandler = useAnimatedScrollHandler({ onScroll: (event) => { detailScrollY.value = event.contentOffset.y; } });
+  useEffect(() => {
+    const handle = setTimeout(() => setDebouncedDetailQuery(detailQuery.trim()), 150);
+    return () => clearTimeout(handle);
+  }, [detailQuery]);
+
 
   const dockScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -155,47 +308,33 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
     const query = normalize(searchQuery);
     return query ? selectedSubject.topics.filter((topic) => normalize(topic.name + ' ' + topic.description).includes(query)) : selectedSubject.topics;
   }, [selectedSubject, searchQuery]);
+  const topicGroups = useMemo(() => buildTopicGroups(selectedSubject?.topics ?? []), [selectedSubject]);
+  const visibleTopicGroups = useMemo(() => {
+    const query = normalizeTopicText(debouncedDetailQuery);
+    return topicGroups.map((group) => ({
+      ...group,
+      topics: query ? group.topics.filter((topic) => normalizeTopicText(topic.name + ' ' + topic.description).includes(query)) : group.topics,
+    })).filter((group) => group.topics.length > 0);
+  }, [topicGroups, debouncedDetailQuery]);
+  useEffect(() => {
+    if (!selectedSubject) return;
+    setExpandedGroups(new Set(topicGroups[0] ? [topicGroups[0].id] : []));
+    setDetailQuery('');
+    setDebouncedDetailQuery('');
+    detailScrollY.value = 0;
+  }, [selectedSubject?.id]);
+  const toggleGroup = useCallback((id: string) => {
+    setExpandedGroups((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+
 
   return (
     <Animated.ScrollView onScroll={dockScrollHandler} scrollEventThrottle={16} style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-      {selectedSubject ? (
-        <>
-          <Pressable style={styles.backButton} onPress={() => { setSelectedSubject(null); setSearchQuery(''); }}>
-            <Ionicons name="chevron-back" size={17} color={colors.primary} />
-            <LocalizedText style={styles.backText}>Barcha fanlar</LocalizedText>
-          </Pressable>
-          <View style={styles.detailHeader}>
-            <View style={[styles.largeIconBox, { backgroundColor: selectedSubject.color + '20' }]}>
-              <LocalizedText style={[styles.largeIcon, { color: selectedSubject.color }]}>{selectedSubject.icon}</LocalizedText>
-            </View>
-            <View style={styles.detailCopy}>
-              <LocalizedText style={styles.eyebrow}>ZukkoLab  /  FANLAR</LocalizedText>
-              <LocalizedText style={styles.title}>{selectedSubject.name}</LocalizedText>
-              <LocalizedText style={styles.subtitle}>{selectedSubject.description}</LocalizedText>
-            </View>
-          </View>
-          <View style={styles.searchBox}>
-            <Ionicons name="search-outline" size={19} color={colors.textMuted} />
-            <LocalizedTextInput value={searchQuery} onChangeText={setSearchQuery} placeholder="Mavzularni qidiring..." placeholderTextColor={colors.textMuted} style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
-            {searchQuery.length > 0 && <Pressable onPress={() => setSearchQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={colors.textMuted} /></Pressable>}
-          </View>
-          <View style={styles.sectionHeader}>
-            <LocalizedText style={styles.sectionTitle}>BARCHA MAVZULAR</LocalizedText>
-            <LocalizedText style={styles.sectionCount}>{filteredTopics.length} ta</LocalizedText>
-          </View>
-          <View style={styles.topicListBleed}>
-            <View style={styles.topicList}>
-              {filteredTopics.map((topic) => (
-                <Pressable key={topic.id} style={({ pressed }) => [styles.topicRow, pressed && styles.pressed]} onPress={() => onTopicSelect?.(selectedSubject, topic)}>
-                  <LocalizedText style={styles.topicRowName}>{topic.name}</LocalizedText>
-                  <Ionicons name="chevron-forward" size={17} color={colors.textMuted} />
-                </Pressable>
-              ))}
-            </View>
-          </View>
-          {filteredTopics.length === 0 && <LocalizedText style={styles.emptyText}>Bu qidiruv bo‘yicha mavzu topilmadi.</LocalizedText>}
-        </>
-      ) : (
+      {(
         <>
           {activeSection === 'subjects' && (
             <View style={[styles.searchBox, styles.searchBoxBleed]}>
@@ -548,4 +687,103 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     emptyText: { color: colors.textMuted, fontSize: 12, textAlign: 'center', paddingVertical: 20 },
     pressed: { opacity: 0.72, transform: [{ scale: 0.985 }] },
   });
-}
+}  if (selectedSubject) {
+    const accent = selectedSubject.color || '#8BCBFF';
+    const filteredCount = visibleTopicGroups.reduce((sum, group) => sum + group.topics.length, 0);
+    const detailHeader = (
+      <View>
+        <Animated.View style={[detailStyles.heroCollapse, detailHeaderStyle]}>
+          <Animated.View entering={FadeInDown.duration(260)} style={detailStyles.heroWrap}>
+            <GlassCard radius={24} padding={16} style={detailStyles.hero}>
+              <View style={[detailStyles.heroIcon, { backgroundColor: accent + '26' }]}>
+                <AppText style={[detailStyles.heroIconText, { color: accent }]}>{selectedSubject.icon}</AppText>
+              </View>
+              <View style={detailStyles.heroCopy}>
+                <AppText variant="secondary" style={[detailStyles.eyebrow, { color: accent }]}>ZukkoLab / FANLAR</AppText>
+                <AppText style={detailStyles.heroTitle}>{selectedSubject.name}</AppText>
+                <AppText variant="secondary" style={detailStyles.heroDescription} numberOfLines={2}>{selectedSubject.description}</AppText>
+              </View>
+            </GlassCard>
+          </Animated.View>
+        </Animated.View>
+        <View style={detailStyles.stats}>
+          <Pill label={selectedSubject.topics.length + ' ta mavzu'} />
+        </View>
+        <View style={detailStyles.searchWrap}>
+          <View style={[detailStyles.search, focusedSearch && { borderColor: accent, shadowColor: accent, shadowOpacity: 0.22, shadowRadius: 9, elevation: 2 }, { borderColor: focusedSearch ? accent : 'rgba(205,228,250,0.16)' }]}>
+            <Ionicons name="search-outline" size={19} color="rgba(255,255,255,0.62)" />
+            <LocalizedTextInput
+              value={detailQuery}
+              onChangeText={setDetailQuery}
+              placeholder="Mavzularni qidiring..."
+              placeholderTextColor="rgba(255,255,255,0.48)"
+              style={detailStyles.searchInput}
+              returnKeyType="search"
+              autoCorrect={false}
+              onFocus={() => setFocusedSearch(true)}
+              onBlur={() => setFocusedSearch(false)}
+              accessibilityLabel="Mavzularni qidiring"
+            />
+            {detailQuery.length > 0 ? (
+              <Pressable onPress={() => setDetailQuery('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Qidiruvni tozalash" style={{ minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="close-circle" size={19} color="rgba(255,255,255,0.68)" />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+        <View style={detailStyles.section}>
+          <SectionHeader title="BARCHA MAVZULAR" />
+          <View style={{ position: 'absolute', right: 0, top: -1 }}>
+            <Pill label={debouncedDetailQuery ? filteredCount + ' ta topildi' : selectedSubject.topics.length + ' ta'} />
+          </View>
+        </View>
+      </View>
+    );
+    return (
+      <View style={detailStyles.root}>
+        <AppBackground style={StyleSheet.absoluteFill} />
+        <View style={detailStyles.topBar}>
+          <GlassIconButton icon="chevron-back" onPress={() => { setSelectedSubject(null); setSearchQuery(''); setDetailQuery(''); }} accessibilityLabel="Barça fanlar" />
+          <Animated.View style={[detailStyles.stickyCopy, stickyIdentityStyle]} pointerEvents="none">
+            <View style={[detailStyles.stickyIcon, { backgroundColor: accent + '26' }]}><AppText style={{ color: accent, fontSize: 17, fontWeight: '800' }}>{selectedSubject.icon}</AppText></View>
+            <AppText style={detailStyles.stickyTitle} numberOfLines={1}>{selectedSubject.name}</AppText>
+          </Animated.View>
+        </View>
+        <Animated.FlatList
+          data={visibleTopicGroups}
+          keyExtractor={(group) => group.id}
+          renderItem={({ item, index }) => (
+            <TopicGroupCard
+              group={item}
+              index={index}
+              expanded={!!debouncedDetailQuery || expandedGroups.has(item.id)}
+              onToggle={() => toggleGroup(item.id)}
+              onTopicSelect={onTopicSelect}
+              subject={selectedSubject}
+              query={debouncedDetailQuery}
+              accent={accent}
+            />
+          )}
+          ListHeaderComponent={detailHeader}
+          ListEmptyComponent={(
+            <View style={detailStyles.empty}>
+              <Ionicons name="search-outline" size={25} color="rgba(255,255,255,0.48)" />
+              <AppText variant="secondary">Hech narsa topilmadi</AppText>
+            </View>
+          )}
+          contentContainerStyle={detailStyles.listContent}
+          onScroll={detailScrollHandler}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={7}
+          removeClippedSubviews
+        />
+      </View>
+    );
+  }
+
+
