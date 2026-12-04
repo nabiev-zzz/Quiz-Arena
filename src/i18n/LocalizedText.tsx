@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTheme } from '../theme/ThemeContext';
 import { normalizeUzbekLatin } from './uzbekLatin';
 import {
   Alert as NativeAlert,
@@ -357,6 +358,7 @@ export function LocalizedText({
   accessibilityHint,
   ...props
 }: TextProps) {
+  const { tokens } = useTheme();
   const localizedChildren = React.Children.map(children, child =>
     typeof child === 'string' ? translateText(child) : child,
   );
@@ -364,6 +366,7 @@ export function LocalizedText({
   return (
     <NativeText
       {...props}
+      style={[{ color: tokens.colors.text }, props.style]}
       accessibilityLabel={accessibilityLabel ? translateText(accessibilityLabel) : accessibilityLabel}
       accessibilityHint={accessibilityHint ? translateText(accessibilityHint) : accessibilityHint}
     >
@@ -374,13 +377,18 @@ export function LocalizedText({
 
 export function LocalizedTextInput({
   placeholder,
+  placeholderTextColor,
   accessibilityLabel,
   accessibilityHint,
+  style,
   ...props
 }: TextInputProps) {
+  const { tokens } = useTheme();
   return (
     <NativeTextInput
       {...props}
+      style={[{ color: tokens.colors.text }, style]}
+      placeholderTextColor={placeholderTextColor ?? tokens.colors.textMuted}
       placeholder={typeof placeholder === 'string' ? translateText(placeholder) : placeholder}
       accessibilityLabel={accessibilityLabel ? translateText(accessibilityLabel) : accessibilityLabel}
       accessibilityHint={accessibilityHint ? translateText(accessibilityHint) : accessibilityHint}
