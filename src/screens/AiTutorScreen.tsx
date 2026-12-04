@@ -45,6 +45,13 @@ interface AiTutorScreenProps {
   dockStretch?: SharedValue<number>;
 }
 
+const AI_TUTOR_TOKENS = {
+  background: '#0B0F1A', surface: '#131A2B', border: 'rgba(255,255,255,0.08)',
+  text: '#F5F7FF', muted: '#A9B4CC', accent: '#8CCBFF', ink: '#0B0F1A',
+  radiusSmall: 12, radiusBubble: 20, radiusInput: 24, radiusPill: 999,
+  space4: 4, space8: 8, space12: 12, space16: 16, space24: 24,
+} as const;
+
 const CONNECTION_ERROR =
   'Serverga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.';
 
@@ -59,10 +66,10 @@ export default function AiTutorScreen({
   const { tokens } = useTheme();
   const colors = {
     ...tokens.colors,
-    background: '#0B0F1A', surface: '#131A2B', surfaceGlass: 'rgba(19,26,43,0.88)',
-    text: '#F5F7FF', textSecondary: '#A9B4CC', textMuted: '#A9B4CC',
-    primary: '#8CCBFF', primaryDark: '#8CCBFF', primarySoft: 'rgba(140,203,255,0.14)',
-    border: 'rgba(255,255,255,0.08)', borderStrong: 'rgba(255,255,255,0.08)',
+    background: AI_TUTOR_TOKENS.background, surface: AI_TUTOR_TOKENS.surface, surfaceGlass: 'rgba(19,26,43,0.88)',
+    text: AI_TUTOR_TOKENS.text, textSecondary: AI_TUTOR_TOKENS.muted, textMuted: AI_TUTOR_TOKENS.muted,
+    primary: AI_TUTOR_TOKENS.accent, primaryDark: AI_TUTOR_TOKENS.accent, primarySoft: 'rgba(140,203,255,0.14)',
+    border: AI_TUTOR_TOKENS.border, borderStrong: AI_TUTOR_TOKENS.border,
     danger: '#A9B4CC', dangerSurface: '#131A2B',
   };
   const styles = makeStyles(colors);
@@ -693,7 +700,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
   onlineDot: {
     position: 'absolute', right: -1, bottom: -1,
     width: 7, height: 7, borderRadius: 4,
-    backgroundColor: '#A9B4CC', borderWidth: 1, borderColor: '#131A2B',
+    backgroundColor: '#36C98F', borderWidth: 1, borderColor: AI_TUTOR_TOKENS.surface,
   },
   quotaText: { color: colors.primary, fontSize: 10, fontWeight: '700', marginTop: 3 },
   onlineText: { fontSize: 12, lineHeight: 16, color: colors.textMuted },
@@ -728,9 +735,9 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
   userRow: { justifyContent: 'flex-end' },
   assistantRow: { justifyContent: 'flex-start' },
   avatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 11,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: colors.primaryDark,
     alignItems: 'center',
     justifyContent: 'center',
