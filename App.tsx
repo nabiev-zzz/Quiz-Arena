@@ -608,7 +608,7 @@ function AppContent() {
                   })}
                 </View>
               ) : <LocalizedText style={[styles.dailyHomeSubtitle, { color: homeMutedColor }]}>Vazifalar hozircha mavjud emas. Batafsil ko‘rish uchun bosing.</LocalizedText>}
-              <View style={[styles.homeDailyFooter, { borderTopColor: borderColor }]}>
+              <View style={[styles.homeDailyFooter, { borderTopColor: homeBorderColor }]}>
                 <LocalizedText style={[styles.homeDailyFooterText, { color: homeMutedColor }]}>{taskCount > 0 ? completedTasks + '/' + taskCount + ' vazifa bajarildi' : 'Bugungi vazifalarni ko‘ring'}</LocalizedText>
                 <LocalizedText style={styles.homeViewAll}>Barchasi</LocalizedText>
                 <Ionicons name="chevron-forward" size={14} color={homeAccentColor} />
@@ -626,9 +626,9 @@ function AppContent() {
                   <GlassCard key={subject.id} onPress={() => openTab('learn', () => setSelectedSubject(subject))} accessibilityLabel={subject.name + ', ' + subject.topics.length + ' ta mavzu'} radius={22} padding={14} style={[styles.homeSubjectCard, wide && styles.homeSubjectCardWide]}>
                     <View style={[styles.homeSubjectIcon, wide && styles.homeSubjectIconWide, { backgroundColor: subject.color + '22' }]}><LocalizedText style={[styles.homeSubjectGlyph, { color: subject.color }]}>{subject.icon}</LocalizedText></View>
                     <View style={wide ? styles.homeSubjectContentWide : styles.homeSubjectContent}>
-                      <LocalizedText style={[styles.homeSubjectTitle, { color: textColor }]} numberOfLines={1}>{subject.name}</LocalizedText>
+                      <LocalizedText style={[styles.homeSubjectTitle, { color: homeTextColor }]} numberOfLines={1}>{subject.name}</LocalizedText>
                       <View style={styles.homeSubjectMetaRow}>
-                        <LocalizedText style={[styles.homeSubjectMeta, { color: mutedColor }]}>{subject.topics.length} ta mavzu</LocalizedText>
+                        <LocalizedText style={[styles.homeSubjectMeta, { color: homeMutedColor }]}>{subject.topics.length} ta mavzu</LocalizedText>
                         <LocalizedText style={[styles.homeSubjectPercent, { color: subject.color }]}>{percent}%</LocalizedText>
                       </View>
                       <ProgressBar progress={percent} color={subject.color} height={6} />
@@ -663,14 +663,14 @@ function AppContent() {
               <SectionHeader title="BIZNI KUZATING" titleColor={homeMutedColor} style={styles.homeSectionHeaderSpacing} />
               <View style={styles.homeSocialLinks}>
                 <Pressable style={({ pressed }) => [styles.telegramHomeButton, { backgroundColor: 'rgba(45,145,220,0.12)', borderColor: 'rgba(85,170,235,0.28)' }, pressed && styles.homeFeaturePressed]} onPress={openTelegramChannel} accessibilityRole="button" accessibilityLabel={language === 'ru' ? 'Открыть Telegram канал' : language === 'en' ? 'Open Telegram channel' : 'Telegram kanalini ochish'}>
-                  <Ionicons name="paper-plane" size={15} color="#55B7F0" />
+                  <Ionicons name="paper-plane" size={18} color="#55B7F0" />
                   <LocalizedText style={styles.telegramHomeButtonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>{language === 'ru' ? 'Наш Telegram' : language === 'en' ? 'Our Telegram' : 'Telegram kanalimiz'}</LocalizedText>
-                  <Ionicons name="open-outline" size={13} color="#55B7F0" />
+                  <Ionicons name="open-outline" size={14} color="#55B7F0" />
                 </Pressable>
                 <Pressable style={({ pressed }) => [styles.instagramHomeButton, { backgroundColor: 'rgba(225,48,108,0.12)', borderColor: 'rgba(225,48,108,0.28)' }, pressed && styles.homeFeaturePressed]} onPress={openInstagramChannel} accessibilityRole="button" accessibilityLabel={language === 'ru' ? 'Открыть Instagram' : language === 'en' ? 'Open Instagram' : 'Instagram sahifasini ochish'}>
-                  <Ionicons name="logo-instagram" size={15} color="#F06A9A" />
+                  <Ionicons name="logo-instagram" size={18} color="#F06A9A" />
                   <LocalizedText style={styles.instagramHomeButtonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>{language === 'ru' ? 'Наш Instagram' : language === 'en' ? 'Our Instagram' : 'Instagram kanalimiz'}</LocalizedText>
-                  <Ionicons name="open-outline" size={13} color="#F06A9A" />
+                  <Ionicons name="open-outline" size={14} color="#F06A9A" />
                 </Pressable>
               </View>
             </View>
@@ -692,7 +692,7 @@ function AppContent() {
               <Pressable key={subject.id} style={({ pressed }) => [styles.homeSearchRow, { backgroundColor: tokens.colors.surface, borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => { openTab('learn'); setSelectedSubject(subject); }}>
                 <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><LocalizedText style={styles.homeSearchGlyph}>{subject.icon}</LocalizedText></View>
                 <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: homeTextColor }]}>{subject.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: homeMutedColor }]}>{subject.description}</LocalizedText></View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
+                <Ionicons name="chevron-forward" size={17} color={homeMutedColor} />
               </Pressable>
             ))}
             {topicMatches.length > 0 && <LocalizedText style={[styles.homeSectionTitle, { color: homeMutedColor }]}>MAVZULAR</LocalizedText>}
@@ -700,7 +700,7 @@ function AppContent() {
               <Pressable key={subject.id + ':' + topic.id} style={({ pressed }) => [styles.homeSearchRow, { backgroundColor: tokens.colors.surface, borderColor }, pressed && styles.homeFeaturePressed]} onPress={() => { setSelectedSubject(subject); setSelectedTopic(topic); setLearningLessonMode(true); setCompletedLessonDurationSeconds(0); lessonStartedAt.current = Date.now(); setTab('learn'); }}>
                 <View style={[styles.homeSearchIcon, { backgroundColor: 'rgba(88,101,242,0.14)' }]}><Ionicons name="book-outline" size={18} color={tokens.colors.primaryLight} /></View>
                 <View style={styles.homeFeatureCopy}><LocalizedText style={[styles.homeFeatureTitle, { color: homeTextColor }]}>{topic.name}</LocalizedText><LocalizedText style={[styles.homeFeatureDescription, { color: homeMutedColor }]}>{subject.name} · {topic.description}</LocalizedText></View>
-                <Ionicons name="chevron-forward" size={17} color={mutedColor} />
+                <Ionicons name="chevron-forward" size={17} color={homeMutedColor} />
               </Pressable>
             ))}
             {featureMatches.length + subjectMatches.length + topicMatches.length === 0 && <LocalizedText style={[styles.homeEmpty, { color: homeMutedColor }]}>“{searchQuery}” bo‘yicha natija topilmadi.</LocalizedText>}
