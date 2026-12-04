@@ -86,7 +86,7 @@ function TopicTitle({ value, query, accent }: { value: string; query: string; ac
 const TopicGroupCard = React.memo(function TopicGroupCard({
   group, index, expanded, onToggle, onTopicSelect, subject, query, accent,
 }: {
-  group: TopicGroup; index: number; expanded: boolean; onToggle: () => void;
+  group: TopicGroup; index: number; expanded: boolean; onToggle: (id: string) => void;
   onTopicSelect?: (subject: Subject, topic: Topic) => void; subject: Subject; query: string; accent: string;
 }) {
   const rotation = useSharedValue(expanded ? 180 : 0);
@@ -95,7 +95,7 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 7) * 35).duration(240)} style={{ marginHorizontal: 20, marginBottom: 10 }}>
       {group.grouped ? (
-        <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={group.title + (expanded ? ', yig‘ilgan' : ', yoyilgan')} accessibilityState={{ expanded }} style={({ pressed }) => pressed ? detailStyles.pressed : undefined}>
+        <Pressable onPress={() => onToggle(group.id)} accessibilityRole="button" accessibilityLabel={group.title + (expanded ? ', yoyilgan' : ', yig‘ilgan')} accessibilityState={{ expanded }} style={({ pressed }) => pressed ? detailStyles.pressed : undefined}>
           <GlassCard radius={22} padding={13}>
             <View style={detailStyles.groupHeader}>
               <View style={[detailStyles.groupNumber, { backgroundColor: accent + '26' }]}><AppText style={[detailStyles.groupNumberText, { color: accent }]}>{String(index + 1).padStart(2, '0')}</AppText></View>
@@ -424,7 +424,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
               group={item}
               index={index}
               expanded={!!debouncedDetailQuery || expandedGroups.has(item.id)}
-              onToggle={() => toggleGroup(item.id)}
+              onToggle={toggleGroup}
               onTopicSelect={onTopicSelect}
               subject={selectedSubject}
               query={debouncedDetailQuery}
