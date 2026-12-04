@@ -34,7 +34,7 @@ export function AppText({
   style?: StyleProp<TextStyle>;
 }) {
   const { mode, isLiquidGlass } = useTheme();
-  const colors = getCommunityTokens(mode, isLiquidGlass).publicProfile.colors;
+  const colors = getCommunityTokens(mode, isLiquidGlass).colors;
   const color = variant === 'primary' ? colors.textPrimary
     : variant === 'secondary' ? colors.textSecondary
     : variant === 'tertiary' ? colors.textTertiary : colors.primary;
@@ -85,7 +85,8 @@ export function GlassCard({
   intensity?: number;
 }) {
   const { mode, isLiquidGlass } = useTheme();
-  const p = getCommunityTokens(mode, isLiquidGlass).notifications;
+  const theme = getCommunityTokens(mode, isLiquidGlass);
+  const p = theme.notifications;
   const cardRadius = radius ?? p.radius.card;
   const cardPadding = padding ?? p.spacing.cardPadding;
   const gradientOpacity = intensity === undefined ? 1 : Math.max(0.25, Math.min(1, intensity / 50));
@@ -105,8 +106,8 @@ export function GlassCard({
         style={({ pressed }) => [styles.card, {
           borderRadius: cardRadius,
           padding: cardPadding,
-          backgroundColor: p.colors.cardSurface,
-          borderColor: p.colors.cardBorder,
+          backgroundColor: theme.colors.surface,
+          borderColor: theme.colors.border,
         }, pressed && styles.cardPressed, pressed && styles.cardPressedScale, style]}
       >
         {surface}
@@ -117,8 +118,8 @@ export function GlassCard({
     <View style={[styles.card, {
       borderRadius: cardRadius,
       padding: cardPadding,
-      backgroundColor: p.colors.cardSurface,
-      borderColor: p.colors.cardBorder,
+      backgroundColor: theme.colors.surface,
+      borderColor: theme.colors.border,
     }, style]}>
       {surface}
     </View>
@@ -143,7 +144,8 @@ export function GlassIconButton({
   iconColor?: string;
 }) {
   const { mode, isLiquidGlass } = useTheme();
-  const p = getCommunityTokens(mode, isLiquidGlass).notifications;
+  const theme = getCommunityTokens(mode, isLiquidGlass);
+  const p = theme.notifications;
   return (
     <Pressable
       onPress={onPress}
@@ -159,7 +161,7 @@ export function GlassIconButton({
         overflow: 'hidden',
       }, pressed && styles.iconButtonPressed]}
     >
-      <Ionicons name={icon} size={19} color={iconColor ?? (accent ? p.colors.headerAccent : '#F5F7FA')} />
+      <Ionicons name={icon} size={19} color={iconColor ?? (accent ? p.colors.headerAccent : theme.colors.text)} />
     </Pressable>
   );
 }
@@ -176,13 +178,14 @@ export function ScreenHeader({
   actions?: Array<{ icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; accent?: boolean }>;
 }) {
   const { mode, isLiquidGlass } = useTheme();
-  const type = getCommunityTokens(mode, isLiquidGlass).notifications.type;
+  const theme = getCommunityTokens(mode, isLiquidGlass);
+  const type = theme.notifications.type;
   return (
     <View style={styles.header}>
       {onBack ? <GlassIconButton icon="chevron-back" onPress={onBack} accessibilityLabel="Orqaga" /> : null}
       <View style={styles.headerCopy}>
-        <LocalizedText style={[styles.headerTitle, { fontSize: type.title.size, lineHeight: type.title.lineHeight, fontWeight: type.title.weight as '800', letterSpacing: type.title.letterSpacing }]} numberOfLines={1}>{title}</LocalizedText>
-        {subtitle ? <LocalizedText style={[styles.headerSubtitle, { fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight }]} numberOfLines={2}>{subtitle}</LocalizedText> : null}
+        <LocalizedText style={[styles.headerTitle, { color: theme.colors.text, fontSize: type.title.size, lineHeight: type.title.lineHeight, fontWeight: type.title.weight as '800', letterSpacing: type.title.letterSpacing }]} numberOfLines={1}>{title}</LocalizedText>
+        {subtitle ? <LocalizedText style={[styles.headerSubtitle, { color: theme.colors.textMuted, fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight }]} numberOfLines={2}>{subtitle}</LocalizedText> : null}
       </View>
       {actions.slice(0, 2).map((action) => (
         <GlassIconButton key={action.label} icon={action.icon} onPress={action.onPress} accessibilityLabel={action.label} accent={action.accent} />
@@ -237,14 +240,15 @@ export function SectionHeader({
   style?: StyleProp<ViewStyle>;
 }) {
   const { mode, isLiquidGlass } = useTheme();
-  const type = getCommunityTokens(mode, isLiquidGlass).notifications.type.overline;
+  const theme = getCommunityTokens(mode, isLiquidGlass);
+  const type = theme.notifications.type.overline;
   return (
     <View style={[styles.sectionHeader, style]}>
-      <LocalizedText style={[styles.sectionTitle, { color: titleColor ?? 'rgba(245,247,250,0.72)', fontSize: type.size, lineHeight: type.lineHeight, fontWeight: type.weight as '800', letterSpacing: type.letterSpacing }]}>{title}</LocalizedText>
+      <LocalizedText style={[styles.sectionTitle, { color: titleColor ?? theme.colors.textSecondary, fontSize: type.size, lineHeight: type.lineHeight, fontWeight: type.weight as '800', letterSpacing: type.letterSpacing }]}>{title}</LocalizedText>
       {actionLabel && onAction ? (
         <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel} style={styles.sectionAction}>
-          <LocalizedText style={{ color: actionColor ?? '#8BCBFF', fontSize: 13, fontWeight: '800' }}>{actionLabel}</LocalizedText>
-          <Ionicons name="chevron-forward" size={13} color={actionColor ?? '#8BCBFF'} />
+          <LocalizedText style={{ color: actionColor ?? theme.colors.primary, fontSize: 13, fontWeight: '800' }}>{actionLabel}</LocalizedText>
+          <Ionicons name="chevron-forward" size={13} color={actionColor ?? theme.colors.primary} />
         </Pressable>
       ) : null}
     </View>
@@ -292,15 +296,16 @@ export function ListRow({
   subtitleColor?: string;
 }) {
   const { mode, isLiquidGlass } = useTheme();
-  const type = getCommunityTokens(mode, isLiquidGlass).notifications.type;
+  const theme = getCommunityTokens(mode, isLiquidGlass);
+  const type = theme.notifications.type;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={subtitle ? title + '. ' + subtitle : title} android_ripple={{ color: 'rgba(180,215,245,0.12)' }} style={({ pressed }) => [styles.listRow, pressed && styles.cardPressed, pressed && styles.cardPressedScale]}>
       <IconTile icon={icon} color={toneColors[tone].fg} size="M" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <LocalizedText style={{ color: textColor ?? '#F5F7FA', fontSize: type.rowTitle.size, lineHeight: type.rowTitle.lineHeight, fontWeight: type.rowTitle.weight as '700' }}>{title}</LocalizedText>
-        {subtitle ? <LocalizedText style={{ color: subtitleColor ?? 'rgba(245,247,250,0.68)', fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight, marginTop: 3 }}>{subtitle}</LocalizedText> : null}
+        <LocalizedText style={{ color: textColor ?? theme.colors.text, fontSize: type.rowTitle.size, lineHeight: type.rowTitle.lineHeight, fontWeight: type.rowTitle.weight as '700' }}>{title}</LocalizedText>
+        {subtitle ? <LocalizedText style={{ color: subtitleColor ?? theme.colors.textMuted, fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight, marginTop: 3 }}>{subtitle}</LocalizedText> : null}
       </View>
-      <Ionicons name="chevron-forward" size={15} color="rgba(205,225,245,0.72)" />
+      <Ionicons name="chevron-forward" size={15} color={theme.colors.textMuted} />
     </Pressable>
   );
 }
@@ -319,30 +324,32 @@ export function Skeleton({ width = '100%', height = 12, radius = 8 }: { width?: 
 
 export function Toast({ message, tone = 'accent' }: { message: string; tone?: Tone }) {
   const t = toneColors[tone];
+  const { mode, isLiquidGlass } = useTheme();
+  const colors = getCommunityTokens(mode, isLiquidGlass).colors;
   return (
     <View pointerEvents="none" style={styles.toastPosition} accessibilityRole="alert">
-      <View style={[styles.toast, { borderColor: t.border }]}>
+      <View style={[styles.toast, { borderColor: colors.border, backgroundColor: colors.surface }]}>
         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />
-        <LocalizedText style={{ color: '#F4F8FC', fontSize: 14, fontWeight: '600', flex: 1 }}>{message}</LocalizedText>
+        <LocalizedText style={{ color: colors.text, fontSize: 14, fontWeight: '600', flex: 1 }}>{message}</LocalizedText>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  background: { flex: 1, backgroundColor: '#07111F' },
+  background: { flex: 1 },
   card: { width: '100%', borderWidth: 1, overflow: 'hidden', borderCurve: 'continuous' },
   cardPressed: { backgroundColor: 'rgba(180,215,245,0.08)' },
   cardPressedScale: { transform: [{ scale: 0.97 }] },
   iconButtonPressed: { opacity: 0.84, transform: [{ scale: 0.95 }] },
   header: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 10 },
   headerCopy: { flex: 1, minWidth: 0 },
-  headerTitle: { color: '#F5F8FC', fontSize: 22, lineHeight: 27, fontWeight: '800', letterSpacing: -0.45 },
-  headerSubtitle: { color: 'rgba(205,220,238,0.62)', fontSize: 13, lineHeight: 18, marginTop: 2 },
+  headerTitle: { fontSize: 22, lineHeight: 27, fontWeight: '800', letterSpacing: -0.45 },
+  headerSubtitle: { fontSize: 13, lineHeight: 18, marginTop: 2 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.9 },
   sectionAction: { minHeight: 34, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(139,203,255,0.10)', borderWidth: 1, borderColor: 'rgba(139,203,255,0.20)' },
   listRow: { minHeight: 68, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 4 },
   toastPosition: { position: 'absolute', top: 54, left: 16, right: 16, zIndex: 200 },
-  toast: { minHeight: 54, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(16,31,51,0.96)' },
+  toast: { minHeight: 54, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#102139' },
 });
