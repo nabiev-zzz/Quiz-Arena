@@ -1,10 +1,12 @@
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { json, raw, urlencoded } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { RedisIoAdapter } from './battle/redis-io.adapter';
 import { getAllowedCorsOrigins, isAllowedCorsOrigin } from './cors.config';
+
+const logger = new Logger('Bootstrap');
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bodyParser: false });
@@ -60,7 +62,7 @@ async function bootstrap() {
 
   await app.listen(port, '0.0.0.0');
 
-  console.log(`ZukkoLab API: http://0.0.0.0:${port}`);
+  logger.log(`ZukkoLab API listening on 0.0.0.0:${port}`);
 }
 
 void bootstrap();
