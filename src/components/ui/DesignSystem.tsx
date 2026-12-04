@@ -217,7 +217,7 @@ export function IconTile({
 export function Pill({ label, tone = 'accent' }: { label: string; tone?: Tone }) {
   const t = toneColors[tone];
   const { mode, isLiquidGlass } = useTheme();
-  const type = getCommunityTokens(mode, isLiquidGlass).notifications.type.chip;
+  const type = getCommunityTokens(mode, isLiquidGlass).type.caption;
   return (
     <View style={{ borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, backgroundColor: t.bg, borderWidth: 1, borderColor: t.border, alignSelf: 'flex-start' }}>
       <LocalizedText style={{ color: t.fg, fontSize: type.size, lineHeight: type.lineHeight, fontWeight: type.weight as '800', letterSpacing: type.letterSpacing }}>{label}</LocalizedText>
@@ -298,7 +298,7 @@ export function ListRow({
 }) {
   const { mode, isLiquidGlass } = useTheme();
   const theme = getCommunityTokens(mode, isLiquidGlass);
-  const type = theme.notifications.type;
+  const type = theme.type;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={subtitle ? title + '. ' + subtitle : title} android_ripple={{ color: 'rgba(180,215,245,0.12)' }} style={({ pressed }) => [styles.listRow, pressed && styles.cardPressed, pressed && styles.cardPressedScale]}>
       <IconTile icon={icon} color={toneColors[tone].fg} size="M" />
