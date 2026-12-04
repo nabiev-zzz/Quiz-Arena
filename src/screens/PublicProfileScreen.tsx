@@ -193,18 +193,18 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
         <Reveal order={1} motion={palette.motion}><View style={styles.connectionStats}>
           <Pressable onPress={() => setConnectionTab('followers')} style={styles.connectionStat} accessibilityRole="button" accessibilityLabel={formatCount(profile.followersCount) + ' Kuzatuvchilar'}>
             <LocalizedText style={styles.connectionNumber} numberOfLines={1}>{formatCount(profile.followersCount)}</LocalizedText>
-            <LocalizedText style={styles.connectionLabel} numberOfLines={1}>Kuzatuvchilar</LocalizedText>
+            <LocalizedText style={styles.connectionLabel} numberOfLines={2}>Kuzatuvchilar</LocalizedText>
           </Pressable>
           <View style={styles.connectionDivider} />
           <Pressable onPress={() => setConnectionTab('following')} style={styles.connectionStat} accessibilityRole="button" accessibilityLabel={formatCount(profile.followingCount) + ' Kuzatilayotganlar'}>
             <LocalizedText style={styles.connectionNumber} numberOfLines={1}>{formatCount(profile.followingCount)}</LocalizedText>
-            <LocalizedText style={styles.connectionLabel} numberOfLines={1}>Kuzatilayotganlar</LocalizedText>
+            <LocalizedText style={styles.connectionLabel} numberOfLines={2}>Kuzatilayotganlar</LocalizedText>
           </Pressable>
         </View></Reveal>
 
         {profile.bio ? <Reveal order={2} motion={palette.motion}><View style={styles.bioBlock}>
           <LocalizedText style={styles.bioText} numberOfLines={bioExpanded ? undefined : 3}>{profile.bio}</LocalizedText>
-          {showLongBio ? <Pressable onPress={() => setBioExpanded((value) => !value)} hitSlop={palette.spacing.xs} accessibilityRole="button">
+          {showLongBio ? <Pressable onPress={() => setBioExpanded((value) => !value)} style={styles.moreButton} accessibilityRole="button">
             <LocalizedText style={styles.moreText}>{bioExpanded ? 'Kamroq' : 'Ko‘proq'}</LocalizedText>
           </Pressable> : null}
         </View></Reveal> : null}
@@ -407,6 +407,7 @@ function makeStyles(palette: ReturnType<typeof getCommunityTokens>['publicProfil
     connectionDivider: { width: 1, alignSelf: 'center', height: 32, backgroundColor: colors.divider },
     bioBlock: { gap: spacing.xs, marginTop: -spacing.sm },
     bioText: { color: colors.textSecondary, fontSize: size.body, lineHeight: 21 },
+    moreButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
     moreText: { color: colors.primary, fontSize: type.xs, lineHeight: 18, fontWeight: '700' },
     actions: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm },
     messageButton: { flex: 1, minHeight: size.button, borderRadius: radius.pill, backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.secondaryBorder, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
