@@ -78,7 +78,7 @@ export function GlassCard({
           padding: p.spacing.cardPadding,
           backgroundColor: p.colors.cardSurface,
           borderColor: p.colors.cardBorder,
-        }, pressed && styles.cardPressed, style]}
+        }, pressed && styles.cardPressed, pressed && styles.cardPressedScale, style]}
       >
         {surface}
       </Pressable>
@@ -214,9 +214,12 @@ export function ProgressBar({
   height?: 6 | 7 | 8;
 }) {
   const value = Math.max(0, Math.min(100, progress));
+  const animatedProgress = useSharedValue(value);
+  React.useEffect(() => { animatedProgress.value = withTiming(value, { duration: 280 }); }, [animatedProgress, value]);
+  const fillStyle = useAnimatedStyle(() => ({ width: animatedProgress.value + '%' }));
   return (
     <View style={{ height, borderRadius: 999, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.10)' }}>
-      <View style={{ height: '100%', width: value + '%', borderRadius: 999, backgroundColor: color }} />
+      <Animated.View style={[{ height: '100%', borderRadius: 999, backgroundColor: color }, fillStyle]} />
     </View>
   );
 }
@@ -236,7 +239,7 @@ export function ListRow({
 }) {
   const { tokens } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={subtitle ? title + '. ' + subtitle : title} android_ripple={{ color: 'rgba(180,215,245,0.12)' }} style={({ pressed }) => [styles.listRow, pressed && styles.cardPressed]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={subtitle ? title + '. ' + subtitle : title} android_ripple={{ color: 'rgba(180,215,245,0.12)' }} style={({ pressed }) => [styles.listRow, pressed && styles.cardPressed, pressed && styles.cardPressedScale]}>
       <IconTile icon={icon} color={toneColors[tone].fg} size="M" />
       <View style={{ flex: 1, minWidth: 0 }}>
         <LocalizedText style={{ color: tokens.colors.text, fontSize: 16, fontWeight: '700' }}>{title}</LocalizedText>
@@ -275,6 +278,7 @@ const styles = StyleSheet.create({
   background: { flex: 1, backgroundColor: '#07111F' },
   card: { width: '100%', borderWidth: 1, overflow: 'hidden', borderCurve: 'continuous' },
   cardPressed: { backgroundColor: 'rgba(180,215,245,0.08)' },
+  cardPressedScale: { transform: [{ scale: 0.97 }] },
   iconButtonPressed: { opacity: 0.84, transform: [{ scale: 0.95 }] },
   header: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 10 },
   headerCopy: { flex: 1, minWidth: 0 },
@@ -282,8 +286,8 @@ const styles = StyleSheet.create({
   headerSubtitle: { color: 'rgba(205,220,238,0.62)', fontSize: 13, lineHeight: 18, marginTop: 2 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.9 },
-  sectionAction: { minHeight: 36, borderRadius: 999, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(139,203,255,0.10)', borderWidth: 1, borderColor: 'rgba(139,203,255,0.20)' },
-  listRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 4 },
+  sectionAction: { minHeight: 44, borderRadius: 999, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(139,203,255,0.10)', borderWidth: 1, borderColor: 'rgba(139,203,255,0.20)' },
+  listRow: { minHeight: 68, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 4 },
   toastPosition: { position: 'absolute', top: 54, left: 16, right: 16, zIndex: 200 },
   toast: { minHeight: 54, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(16,31,51,0.96)' },
 });
