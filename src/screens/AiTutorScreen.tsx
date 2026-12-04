@@ -178,8 +178,11 @@ export default function AiTutorScreen({
   }, [loadHistory]);
 
   useEffect(() => {
-    if (!lessonContext || loadingHistory || historyFailed || lessonIntroStarted.current || messages.length > 0) return;
+    if (!lessonContext || loadingHistory || lessonIntroStarted.current) return;
     lessonIntroStarted.current = true;
+    // A topic lesson must always start from stage one, even if history loading failed or old turns exist.
+    setHistoryFailed(false);
+    setError('');
     const prompt = [
       'LESSON_MODE: STRUCTURED_TOPIC_COURSE',
       `Sen ZukkoLab ilovasidagi shaxsiy AI ustozsan. O‘quvchi ${lessonContext.subjectName} fanidan “${lessonContext.topicName}” mavzusini to‘liq o‘zlashtirmoqchi.`,
@@ -1088,13 +1091,13 @@ function makeStyles(colors: TutorColors) {
   },
   keyboardContainer: { flex: 1 },
   lessonBanner: { marginHorizontal: 10, marginBottom: 5, paddingHorizontal: 2, paddingVertical: 7, borderRadius: 0, backgroundColor: 'transparent', borderWidth: 0, flexDirection: 'column', alignItems: 'stretch', gap: 7 },
-  lessonBoard: { flex: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8, gap: 8 },
+  lessonBoard: { flex: 1, minHeight: 0, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0 },
   boardTopline: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4 },
   boardLiveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#42D6A4' },
   boardEyebrow: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
   boardStopButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 10, backgroundColor: 'rgba(140,203,255,0.10)' },
   boardStopText: { color: colors.primary, fontSize: 10, fontWeight: '800' },
-  boardSurface: { flex: 1, minHeight: 180, borderRadius: 18, padding: 16, backgroundColor: '#F4F0DF', borderWidth: 1, borderColor: '#D8D0B8', overflow: 'hidden' },
+  boardSurface: { flex: 1, minHeight: 0, width: '100%', borderRadius: 0, padding: 20, backgroundColor: '#F4F0DF', borderWidth: 0, borderColor: '#D8D0B8', overflow: 'hidden' },
   boardHeader: { paddingBottom: 11 },
   boardSubject: { color: '#67736C', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
   boardTopic: { color: '#182B32', fontSize: 19, lineHeight: 25, fontWeight: '900', marginTop: 4 },
