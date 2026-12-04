@@ -139,6 +139,7 @@ export default function AiTutorScreen({
   const speechRequestId = useRef(0);
   const [notesBusy, setNotesBusy] = useState(false);
   const [completingLesson, setCompletingLesson] = useState(false);
+  const [lessonStage, setLessonStage] = useState(1);
 
   const listRef = useRef<FlatList<AiTutorMessage>>(null);
   const activeRequestRef = useRef<AbortController | null>(null);
@@ -176,6 +177,12 @@ export default function AiTutorScreen({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Async history hydration is intentionally triggered on screen entry.
     void loadHistory();
   }, [loadHistory]);
+
+  useEffect(() => {
+    // A newly opened topic always starts from stage one.
+    setLessonStage(1);
+    lessonIntroStarted.current = false;
+  }, [lessonContext?.topicId]);
 
   useEffect(() => {
     if (!lessonContext || loadingHistory || lessonIntroStarted.current) return;
@@ -251,11 +258,19 @@ export default function AiTutorScreen({
     }
   };
 
+  const isStageConsent = (message: string) => /^(ha|xa|albatta|roziman|davom et|keyingi bosqichga o't)\b/i.test(message.trim().replace(/[’‘`]/g, "'"));
+
   const sendSuggestedPrompt = async (message: string) => {
     if (sending) return;
+    const consent = Boolean(lessonContext && stageConfirmationPending && isStageConsent(message));
+    const nextStage = consent ? lessonStage + 1 : lessonStage;
+    const guardedMessage = lessonContext
+      ? `${message}\n\n[COURSE CONTROL: ${consent ? `The learner explicitly approved moving to stage ${nextStage}. Continue with stage ${nextStage} only.` : `The current stage is ${lessonStage}. The learner has NOT approved moving to another stage. Stay in stage ${lessonStage}; answer their request or continue its practice only. Do not begin the next stage.`}]`
+      : message;
+    if (consent) setLessonStage(nextStage);
     const temporaryId = `temp-${Date.now()}`;
     setMessages((previous) => [...previous, { id: temporaryId, userId: '', role: 'user', content: message, createdAt: new Date().toISOString() }]);
-    await submitMessage(message, temporaryId);
+    await submitMessage(guardedMessage, temporaryId, message);
   };
 
   const handleSend = async () => {
@@ -263,6 +278,12 @@ export default function AiTutorScreen({
 
     if (!message || sending) return;
 
+    const consent = Boolean(lessonContext && stageConfirmationPending && isStageConsent(message));
+    const nextStage = consent ? lessonStage + 1 : lessonStage;
+    const guardedMessage = lessonContext
+      ? `${message}\n\n[COURSE CONTROL: ${consent ? `The learner explicitly approved moving to stage ${nextStage}. Continue with stage ${nextStage} only.` : `The current stage is ${lessonStage}. The learner has NOT approved moving to another stage. Stay in stage ${lessonStage}; answer their request or continue its practice only. Do not begin the next stage.`}]`
+      : message;
+    if (consent) setLessonStage(nextStage);
     const temporaryId = `temp-${Date.now()}`;
 
     const temporaryMessage: AiTutorMessage = {
@@ -276,7 +297,7 @@ export default function AiTutorScreen({
     setMessages((previous) => [...previous, temporaryMessage]);
     setInput('');
 
-    await submitMessage(message, temporaryId);
+    await submitMessage(guardedMessage, temporaryId, message);
   };
 
   const stopTutorSpeech = () => {
