@@ -38,13 +38,11 @@ function DockItem({
   active,
   width,
   onPress,
-  colors,
-}: {
+  }: {
   item: LiquidDockItem;
   active: boolean;
   width: number;
   onPress: () => void;
-  colors: ReturnType<typeof useTheme>['tokens']['colors'];
 }) {
   const scale = useSharedValue(active ? 1.08 : 1);
   useEffect(() => {
@@ -90,7 +88,7 @@ export default function LiquidDock({
   onSelect,
   bottomInset,
 }: Props) {
-  const { mode, isLiquidGlass, tokens } = useTheme();
+  const { mode, isLiquidGlass } = useTheme();
   const palette = getCommunityTokens(mode, isLiquidGlass).notifications;
   const [dockWidth, setDockWidth] = useState(0);
   const indicatorX = useSharedValue(0);
@@ -161,7 +159,6 @@ export default function LiquidDock({
               active={item.id === activeKey}
               width={itemWidth}
               onPress={() => onSelect(item.id)}
-              colors={tokens.colors}
             />
           ))}
         </View>
