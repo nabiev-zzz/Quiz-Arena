@@ -889,9 +889,9 @@ export default function AiTutorScreen({
               <View style={styles.boardLiveDot} />
               <LocalizedText style={styles.boardEyebrow}>DARS DOSKASI · {speakingMessageId ? 'USTOZ GAPIRMOQDA' : 'INTERAKTIV DARS'}</LocalizedText>
               <View style={{ flex: 1 }} />
-              {speakingMessageId ? (
+              {speakingMessageId || speechLoadingId ? (
                 <Pressable onPress={stopTutorSpeech} style={styles.boardStopButton} accessibilityRole="button">
-                  <Ionicons name="pause" size={14} color={colors.primary} />
+                  <Ionicons name="stop-circle-outline" size={14} color={colors.primary} />
                   <LocalizedText style={styles.boardStopText}>To‘xtatish</LocalizedText>
                 </Pressable>
               ) : null}
