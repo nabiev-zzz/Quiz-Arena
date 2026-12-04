@@ -374,7 +374,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
         ) : null}
       </View>
     );
-    const detailHeader = (    const detailHeader = (
+    const detailHeader = (
       <View>
         <Animated.View style={[detailStyles.heroCollapse, detailHeaderStyle]}>
           <Animated.View entering={FadeInDown.duration(260)} style={detailStyles.heroWrap}>
