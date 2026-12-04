@@ -61,7 +61,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
     surfaceRaised: tokens.colors.surfaceElevated,
     border: tokens.colors.border,
     purple: isDark ? tokens.colors.primary : '#1E6798',
-    purpleSoft: isDark ? '#24183D' : '#EEE9FF',
+    purpleSoft: isDark ? tokens.colors.primarySoft : '#E7F0FF',
     tabActive: '#245D8A',
     gold: isDark ? '#D9B65B' : '#805A00',
     text: tokens.colors.text,
