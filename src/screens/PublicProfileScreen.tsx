@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -163,7 +163,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
-        <Animated.View style={[styles.hero, heroStyle]}>
+        <Reveal order={0}><Animated.View style={[styles.hero, heroStyle]}>
           <ProfileEffect value={profile.profileFrame} variant="hero" style={styles.avatarEffect}>
             <LinearGradient colors={['#8BCBFF', '#477FB7', '#27516F']} style={styles.avatarRing}>
               <View style={styles.avatarInner}>
@@ -183,9 +183,9 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
               <LocalizedText style={styles.rankPillText}>{rankName}</LocalizedText>
             </View>
           </View>
-        </Animated.View>
+        </Animated.View></Reveal>
 
-        <View style={styles.connectionStats}>
+        <Reveal order={1}><View style={styles.connectionStats}>
           <Pressable onPress={() => setConnectionTab('followers')} style={styles.connectionStat} accessibilityRole="button" accessibilityLabel={formatCount(profile.followersCount) + ' Kuzatuvchilar'}>
             <LocalizedText style={styles.connectionNumber} numberOfLines={1}>{formatCount(profile.followersCount)}</LocalizedText>
             <LocalizedText style={styles.connectionLabel} numberOfLines={1}>Kuzatuvchilar</LocalizedText>
@@ -195,16 +195,16 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
             <LocalizedText style={styles.connectionNumber} numberOfLines={1}>{formatCount(profile.followingCount)}</LocalizedText>
             <LocalizedText style={styles.connectionLabel} numberOfLines={1}>Kuzatilayotganlar</LocalizedText>
           </Pressable>
-        </View>
+        </View></Reveal>
 
-        {profile.bio ? <View style={styles.bioBlock}>
+        {profile.bio ? <Reveal order={2}><View style={styles.bioBlock}>
           <LocalizedText style={styles.bioText} numberOfLines={bioExpanded ? undefined : 3}>{profile.bio}</LocalizedText>
           {showLongBio ? <Pressable onPress={() => setBioExpanded((value) => !value)} hitSlop={palette.spacing.xs} accessibilityRole="button">
             <LocalizedText style={styles.moreText}>{bioExpanded ? 'Kamroq' : 'Ko‘proq'}</LocalizedText>
           </Pressable> : null}
-        </View> : null}
+        </View></Reveal> : null}
 
-        {showActions ? <View style={styles.actions}>
+        {showActions ? <Reveal order={3}><View style={styles.actions}>
           <Pressable onPress={() => onMessagePress(profile.id)} style={({ pressed }) => [styles.messageButton, pressed && styles.buttonPressed]} accessibilityRole="button" accessibilityLabel="Xabar yozish">
             <Ionicons name="paper-plane-outline" size={20} color={palette.colors.textPrimary} />
             <LocalizedText style={styles.messageButtonText}>Xabar yozish</LocalizedText>
@@ -222,18 +222,18 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
               <LocalizedText style={[styles.followButtonText, profile.isFollowing && styles.followingButtonText]}>{profile.isFollowing ? 'Kuzatilmoqda' : 'Kuzatish'}</LocalizedText>
             </>}
           </Pressable>
-        </View> : null}
+        </View></Reveal> : null}
 
-        <View style={styles.section}>
+        <Reveal order={4}><View style={styles.section}>
           <LocalizedText style={styles.sectionTitle}>Natijalar</LocalizedText>
           <View style={styles.resultsRow}>
             <ResultCard icon="flash" value={formatCount(profile.xp)} label="XP" tint={palette.colors.xp} styles={styles} width={statWidth} />
             <ResultCard icon="layers" value={formatCount(profile.level)} label="Daraja" tint={palette.colors.level} styles={styles} width={statWidth} />
             <ResultCard icon="trophy" value={formatCount(profile.rankPoints ?? 0)} label="RP" tint={palette.colors.rp} styles={styles} width={statWidth} />
           </View>
-        </View>
+        </View></Reveal>
 
-        <View style={styles.section}>
+        <Reveal order={5}><View style={styles.section}>
           <LocalizedText style={styles.sectionTitle}>Liga</LocalizedText>
           <View style={styles.leagueCard}>
             <View style={styles.leagueIcon}><Ionicons name="medal" size={25} color={palette.colors.bronze} /></View>
@@ -243,9 +243,9 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
             </View>
             <View style={styles.leagueArrow}><Ionicons name="chevron-forward" size={18} color={palette.colors.textTertiary} /></View>
           </View>
-        </View>
+        </View></Reveal>
 
-        <View style={styles.section}>
+        <Reveal order={6}><View style={styles.section}>
           <LocalizedText style={styles.sectionTitle}>Erishgan yutuqlari</LocalizedText>
           {achievements.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.achievementList}>
             {achievements.map((achievement) => <View key={achievement.id} style={styles.achievementCard}>
@@ -318,6 +318,16 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
       </Modal>
     </View>
   );
+}
+
+function Reveal({ order, children }: { order: number; children: React.ReactNode }) {
+  const progress = useSharedValue(0);
+  useEffect(() => { progress.value = withDelay(order * 40, withTiming(1, { duration: 260 })); }, [order, progress]);
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * 8 }, { scale: order === 0 ? 0.98 + progress.value * 0.02 : 1 }],
+  }));
+  return <Animated.View style={animatedStyle}>{children}</Animated.View>;
 }
 
 interface ResultCardProps {
