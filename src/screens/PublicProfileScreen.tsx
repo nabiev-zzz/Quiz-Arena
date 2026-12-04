@@ -14,6 +14,7 @@ import { getProfileAchievements } from '../utils/profileAchievements';
 
 interface Props { username: string; onBack: () => void; onMessagePress: (userId: string) => void; }
 type ConnectionTab = 'followers' | 'following';
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const formatCount = (value: number | null | undefined) => {
   const count = Math.max(0, Number(value) || 0);
@@ -40,6 +41,10 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
     const opacity = interpolate(scrollY.value, [palette.motion.collapseStart, palette.motion.collapseEnd], [0, 1], Extrapolation.CLAMP);
     return { opacity, transform: [{ translateY: (1 - opacity) * palette.motion.headerOffset }] };
   });
+  const messageScale = useSharedValue(1);
+  const followScale = useSharedValue(1);
+  const messagePressStyle = useAnimatedStyle(() => ({ transform: [{ scale: messageScale.value }] }));
+  const followPressStyle = useAnimatedStyle(() => ({ transform: [{ scale: followScale.value }] }));
   const heroStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: interpolate(scrollY.value, [0, palette.motion.parallaxEnd], [0, -palette.motion.parallaxOffset], Extrapolation.CLAMP) }],
   }));
@@ -205,14 +210,16 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
         </View></Reveal> : null}
 
         {showActions ? <Reveal order={3} motion={palette.motion}><View style={styles.actions}>
-          <Pressable onPress={() => onMessagePress(profile.id)} style={({ pressed }) => [styles.messageButton, pressed && styles.buttonPressed]} accessibilityRole="button" accessibilityLabel="Xabar yozish">
+          <AnimatedPressable onPress={() => onMessagePress(profile.id)} onPressIn={() => { messageScale.value = withTiming(palette.motion.pressScale, { duration: palette.motion.fast }); }} onPressOut={() => { messageScale.value = withTiming(1, { duration: palette.motion.fast }); }} style={[styles.messageButton, messagePressStyle]} accessibilityRole="button" accessibilityLabel="Xabar yozish">
             <Ionicons name="paper-plane-outline" size={palette.size.statIconGlyph} color={palette.colors.textPrimary} />
             <LocalizedText style={styles.messageButtonText}>Xabar yozish</LocalizedText>
-          </Pressable>
-          <Pressable
+          </AnimatedPressable>
+          <AnimatedPressable
             disabled={busy}
             onPress={() => profile.isFollowing ? setConfirmUnfollow(true) : void performFollow()}
-            style={({ pressed }) => [styles.followButton, profile.isFollowing && styles.followingButton, pressed && !busy && styles.buttonPressed]}
+            onPressIn={() => { if (!busy) followScale.value = withTiming(palette.motion.pressScale, { duration: palette.motion.fast }); }}
+            onPressOut={() => { followScale.value = withTiming(1, { duration: palette.motion.fast }); }}
+            style={[styles.followButton, profile.isFollowing && styles.followingButton, followPressStyle]}
             accessibilityRole="button"
             accessibilityLabel={profile.isFollowing ? 'Kuzatuvni bekor qilish' : 'Kuzatish'}
             accessibilityState={{ disabled: busy, selected: Boolean(profile.isFollowing) }}
@@ -398,17 +405,16 @@ function makeStyles(palette: ReturnType<typeof getCommunityTokens>['publicProfil
     connectionNumber: { color: colors.textPrimary, fontSize: type.lg, lineHeight: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
     connectionLabel: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 16, textAlign: 'center' },
     connectionDivider: { width: 1, alignSelf: 'center', height: 32, backgroundColor: colors.divider },
-    bioBlock: { gap: spacing.xs, marginTop: -spacing.lg },
+    bioBlock: { gap: spacing.xs, marginTop: -spacing.sm },
     bioText: { color: colors.textSecondary, fontSize: size.body, lineHeight: 21 },
     moreText: { color: colors.primary, fontSize: type.xs, lineHeight: 18, fontWeight: '700' },
-    actions: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.lg },
+    actions: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm },
     messageButton: { flex: 1, minHeight: size.button, borderRadius: radius.pill, backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.secondaryBorder, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
     messageButtonText: { color: colors.textPrimary, fontSize: type.sm, lineHeight: 20, fontWeight: '600' },
     followButton: { flex: 1, minHeight: size.button, borderRadius: radius.pill, backgroundColor: colors.primaryDeep, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
     followButtonText: { color: '#FFFFFF', fontSize: type.sm, lineHeight: 20, fontWeight: '600' },
     followingButton: { backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.secondaryBorder },
     followingButtonText: { color: colors.textPrimary },
-    buttonPressed: { opacity: 0.86, transform: [{ scale: motion.pressScale }] },
     section: { gap: spacing.md },
     sectionTitle: { color: colors.textPrimary, fontSize: size.section, lineHeight: 26, fontWeight: '700', letterSpacing: -0.3 },
     resultsRow: { flexDirection: 'row', gap: spacing.sm },
