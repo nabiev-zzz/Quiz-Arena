@@ -22,6 +22,7 @@ import { generatePersonalLearningPlan, getLearningPlans, getDueLearningReviews, 
 interface LearnScreenProps {
   initialSubject?: Subject | null;
   onTopicSelect?: (subject: Subject, topic: Topic) => void;
+  onTopicResume?: (subjectId: string, topicId: string) => void;
   onAuthRequired?: (action: () => void) => void;
   dockStretch?: SharedValue<number>;
 }
@@ -243,7 +244,7 @@ const detailStyles = StyleSheet.create({
 });
 
 
-export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequired, dockStretch }: LearnScreenProps) {
+export default function LearnScreen({ initialSubject, onTopicSelect, onTopicResume, onAuthRequired, dockStretch }: LearnScreenProps) {
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -604,6 +605,18 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
                                 <LocalizedText style={styles.historySubtitle}>{hasTests ? String(item.tests) + ' ta test · ' + item.correctAnswers + '/' + item.totalQuestions + ' to‘g‘ri' : 'Hali test yechilmagan'}</LocalizedText>
                               </View>
                               {hasTests ? <LocalizedText style={[styles.historyAccuracy, { color: accuracyColor }]}>{accuracy}%</LocalizedText> : null}
+                              {item.status === 'started' ? (
+                                <Pressable
+                                  style={styles.resumeTopicButton}
+                                  onPress={() => onTopicResume?.(item.subjectId, item.topicId)}
+                                  disabled={!onTopicResume}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={item.subjectName + ', ' + item.topicName + ' darsini davom ettirish'}
+                                >
+                                  <Ionicons name="play" size={13} color="#FFFFFF" />
+                                  <LocalizedText style={styles.resumeTopicButtonText}>Davom etish</LocalizedText>
+                                </Pressable>
+                              ) : null}
                             </View>
                           );
                         })}
@@ -899,6 +912,8 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     historyAccuracy: { fontSize: 16, fontWeight: '900' },
     showAllButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 12, backgroundColor: 'rgba(139,203,255,0.08)', borderWidth: 1, borderColor: 'rgba(139,203,255,0.18)' },
     showAllButtonText: { color: '#8BCBFF', fontSize: 12, fontWeight: '800' },
+    resumeTopicButton: { alignSelf: 'flex-start', minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12, marginTop: 9, borderRadius: 12, backgroundColor: 'rgba(139,203,255,0.18)', borderWidth: 1, borderColor: 'rgba(139,203,255,0.34)' },
+    resumeTopicButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
     historyItem: { paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 },
     historyTitle: { color: colors.text, fontSize: 12, fontWeight: '800' },
     historyFormats: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
