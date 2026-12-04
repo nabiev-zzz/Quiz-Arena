@@ -1160,8 +1160,8 @@ export default function BattleScreen({
       <View style={{ gap: 14 }}>
         <View style={{
           padding: 20, borderRadius: 26, overflow: 'hidden',
-          backgroundColor: dark ? '#25145B' : '#4B32A8',
-          borderWidth: 1, borderColor: 'rgba(191,170,255,0.35)',
+          backgroundColor: dark ? '#102139' : '#E7F0FF',
+          borderWidth: 1, borderColor: dark ? 'rgba(139,203,255,0.24)' : 'rgba(36,125,184,0.20)',
         }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
@@ -1819,7 +1819,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     modeCard: {
       flex: 1, minHeight: 177, borderRadius: 24, padding: 14, overflow: 'hidden',
       borderWidth: 1, justifyContent: 'space-between',
-      shadowColor: '#7C35FF', shadowOpacity: dark ? 0.20 : 0.08, shadowRadius: 15, elevation: 4,
+      shadowColor: '#8BCBFF', shadowOpacity: dark ? 0.20 : 0.08, shadowRadius: 15, elevation: 4,
     },
     casualMode: { backgroundColor: dark ? 'rgba(139,203,255,0.12)' : '#E7F0FF', borderColor: dark ? 'rgba(139,203,255,0.24)' : '#B9D4FF' },
     rankedMode: { backgroundColor: dark ? 'rgba(240,180,93,0.12)' : '#FFF0DF', borderColor: dark ? 'rgba(240,180,93,0.24)' : '#F2C99D' },
@@ -1831,11 +1831,11 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     modeMeta: { color: colors.muted, fontSize: 12, fontWeight: '700' },
     privateBattleCard: { padding: 16, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, gap: 13 },
     privateBattleHeading: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-    privateBattleIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7059D6' },
+    privateBattleIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#247DB8' },
     privateBattleCopy: { flex: 1, gap: 4 },
     privateBattleTitle: { color: colors.text, fontSize: 14, fontWeight: '900' },
     privateBattleDescription: { color: colors.muted, fontSize: 12, lineHeight: 15 },
-    privateCreateButton: { minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 13, backgroundColor: '#6653D8' },
+    privateCreateButton: { minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 13, backgroundColor: '#247DB8' },
     privateCreateText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
     privateJoinRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     privateCodeInput: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 12, paddingHorizontal: 12, color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, fontSize: 12, letterSpacing: 1.2 },
