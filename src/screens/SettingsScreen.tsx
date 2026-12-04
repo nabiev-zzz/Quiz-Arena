@@ -757,7 +757,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   sectionTitle: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.9,
     marginTop: 15,
@@ -848,7 +848,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   rowDescription: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
     marginTop: 2,
   },
@@ -875,7 +875,7 @@ const styles = StyleSheet.create({
   },
   securityButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
   version: {
-    fontSize: 11,
+    fontSize: 12,
     textAlign: 'center',
     marginTop: 30,
   },

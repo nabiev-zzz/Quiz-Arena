@@ -52,8 +52,8 @@ interface AiTutorScreenProps {
 }
 
 const AI_TUTOR_TOKENS = {
-  background: '#0B0F1A', surface: '#131A2B', border: 'rgba(255,255,255,0.08)',
-  text: '#F5F7FF', muted: '#A9B4CC', accent: '#8CCBFF', ink: '#0B0F1A',
+  background: '#07111F', surface: '#102139', border: 'rgba(255,255,255,0.085)',
+  text: '#F5F8FC', muted: 'rgba(205,220,238,0.70)', accent: '#8BCBFF', ink: '#07111F',
   radiusSmall: 12, radiusBubble: 20, radiusInput: 24, radiusPill: 999,
   space4: 4, space8: 8, space12: 12, space16: 16, space24: 24,
 } as const;
@@ -72,7 +72,7 @@ export default function AiTutorScreen({
   const { tokens } = useTheme();
   const colors = {
     ...tokens.colors,
-    background: AI_TUTOR_TOKENS.background, surface: AI_TUTOR_TOKENS.surface, surfaceGlass: 'rgba(19,26,43,0.88)',
+    background: AI_TUTOR_TOKENS.background, surface: 'rgba(16,31,51,0.94)', surfaceGlass: 'rgba(16,31,51,0.94)',
     text: AI_TUTOR_TOKENS.text, textSecondary: AI_TUTOR_TOKENS.muted, textMuted: AI_TUTOR_TOKENS.muted,
     primary: AI_TUTOR_TOKENS.accent, primaryDark: AI_TUTOR_TOKENS.accent, primarySoft: 'rgba(140,203,255,0.14)',
     border: AI_TUTOR_TOKENS.border, borderStrong: AI_TUTOR_TOKENS.border,
@@ -909,10 +909,10 @@ function TutorFormattedMessage({
       {segments.map((segment, segmentIndex) => segment.type === 'code' ? (
         <View key={`code-${segmentIndex}`} style={{ backgroundColor: '#080D17', borderRadius: 12, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', marginVertical: 3 }}>
           <View style={{ minHeight: 31, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(255,255,255,0.04)' }}>
-            <NativeText style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.7 }}>{segment.language}</NativeText>
+            <NativeText style={{ color: colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 0.7 }}>{segment.language}</NativeText>
             <Pressable onPress={() => void Clipboard.setStringAsync(segment.value)} style={{ minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 5 }} accessibilityRole="button" accessibilityLabel="Kodni nusxalash">
               <Ionicons name="copy-outline" size={13} color={colors.primary} />
-              <NativeText style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>Koddan nusxa olish</NativeText>
+              <NativeText style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>Koddan nusxa olish</NativeText>
             </Pressable>
           </View>
           <NativeText selectable style={{ color: '#D9E7FF', fontSize: 12, lineHeight: 19, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', padding: 11 }}>{segment.value}</NativeText>
@@ -1007,14 +1007,14 @@ function makeStyles(colors: TutorColors) {
   lessonBanner: { marginHorizontal: 10, marginBottom: 5, paddingHorizontal: 2, paddingVertical: 7, borderRadius: 0, backgroundColor: 'transparent', borderWidth: 0, flexDirection: 'column', alignItems: 'stretch', gap: 7 },
   lessonBannerInfo: { width: '100%', minWidth: 0, flexShrink: 1 },
   lessonActions: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 7 },
-  lessonBannerEyebrow: { color: colors.primary, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  lessonBannerEyebrow: { color: colors.primary, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
   lessonBannerTitle: { color: colors.text, fontSize: 12, fontWeight: '900', marginTop: 4 },
-  lessonBannerHint: { color: colors.textMuted, fontSize: 10, lineHeight: 14, marginTop: 3 },
+  lessonBannerHint: { color: colors.textMuted, fontSize: 12, lineHeight: 14, marginTop: 3 },
   lessonCompleteButton: { minHeight: 34, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5 },
   lessonActionButton: { flex: 1, minWidth: 0 },
   lessonActionLabel: { flexShrink: 1, textAlign: 'center', lineHeight: 12, fontSize: 9 },
   lessonCompleteButtonDisabled: { opacity: 0.42 },
-  lessonCompleteText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
+  lessonCompleteText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   header: {
     height: 52,
     minHeight: 52,
@@ -1022,7 +1022,7 @@ function makeStyles(colors: TutorColors) {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(19,26,43,0.88)',
+    backgroundColor: 'rgba(16,31,51,0.94)',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.08)',
   },
@@ -1039,15 +1039,15 @@ function makeStyles(colors: TutorColors) {
   onlineDot: {
     position: 'absolute', right: -1, bottom: -1,
     width: 7, height: 7, borderRadius: 4,
-    backgroundColor: '#36C98F', borderWidth: 1, borderColor: AI_TUTOR_TOKENS.surface,
+    backgroundColor: '#36C98F', borderWidth: 1, borderColor: AI_TUTOR_TOKENS.background,
   },
-  quotaText: { color: colors.primary, fontSize: 10, fontWeight: '700', marginTop: 3 },
+  quotaText: { color: colors.primary, fontSize: 12, fontWeight: '700', marginTop: 3 },
   onlineText: { fontSize: 12, lineHeight: 16, color: colors.textMuted },
   headerAvatar: {
     width: 28, height: 28, borderRadius: 14,
     backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
   },
-  headerAvatarText: { color: '#0B0F1A', fontSize: 14, fontWeight: '900' },
+  headerAvatarText: { color: '#07111F', fontSize: 14, fontWeight: '900' },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -1084,7 +1084,7 @@ function makeStyles(colors: TutorColors) {
   },
   avatarText: {
     color: '#FFFFFF',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '900',
   },
   messageContent: {
@@ -1127,11 +1127,11 @@ function makeStyles(colors: TutorColors) {
   voicePermissionPanel: { marginHorizontal: 16, marginTop: 7, padding: 12, borderRadius: 14, backgroundColor: 'rgba(255,115,125,0.08)', borderWidth: 1, borderColor: 'rgba(255,115,125,0.22)', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   voicePermissionText: { color: colors.text, fontSize: 12, flex: 1, minWidth: 150, lineHeight: 17 },
   voicePermissionButton: { marginLeft: 27, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: 'rgba(255,115,125,0.13)' },
-  voicePermissionButtonText: { color: '#FF929A', fontSize: 11, fontWeight: '800' },
+  voicePermissionButtonText: { color: '#FF929A', fontSize: 12, fontWeight: '800' },
   voiceErrorPanel: { marginHorizontal: 16, marginTop: 6, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 10, backgroundColor: 'rgba(255,115,125,0.08)' },
-  voiceErrorText: { color: '#FF929A', fontSize: 11, lineHeight: 16 },
+  voiceErrorText: { color: '#FF929A', fontSize: 12, lineHeight: 16 },
   voiceRetryButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7 },
-  voiceRetryText: { color: colors.primary, fontSize: 11, fontWeight: '800' },
+  voiceRetryText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
   transcribingPanel: { marginHorizontal: 16, marginTop: 6, minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   transcribingText: { color: colors.textMuted, fontSize: 12 },
   recordingPanel: { width: '100%', minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, paddingVertical: 7, backgroundColor: colors.surface, borderRadius: 20 },
@@ -1141,14 +1141,14 @@ function makeStyles(colors: TutorColors) {
   waveformWrap: { flex: 1, minWidth: 60, alignItems: 'center', justifyContent: 'center' },
   waveform: { width: '100%', height: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, overflow: 'hidden' },
   waveBar: { width: 2, minHeight: 4, borderRadius: 2, backgroundColor: '#8CCBFF' },
-  slideHint: { color: colors.textMuted, fontSize: 8, marginTop: 1 },
+  slideHint: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
   recordingTimer: { color: colors.text, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
   recordingAction: { minWidth: 34, height: 34, paddingHorizontal: 6, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: 'rgba(255,115,125,0.10)' },
-  recordingActionLabel: { color: '#FF929A', fontSize: 8, fontWeight: '800' },
+  recordingActionLabel: { color: '#FF929A', fontSize: 12, fontWeight: '800' },
   recordingConfirm: { backgroundColor: colors.primary },
-  recordingConfirmLabel: { color: '#0B0F1A', fontSize: 9, fontWeight: '900' },
+  recordingConfirmLabel: { color: '#0B0F1A', fontSize: 12, fontWeight: '900' },
   slideGestureArea: { paddingHorizontal: 4, paddingVertical: 2 },
-  recordingWarning: { position: 'absolute', right: 46, top: -17, color: '#FF929A', fontSize: 9, fontWeight: '700' },
+  recordingWarning: { position: 'absolute', right: 46, top: -17, color: '#FF929A', fontSize: 12, fontWeight: '700' },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
   assistantMessageText: { color: colors.text },
   messageRetryButton: {
@@ -1224,7 +1224,7 @@ function makeStyles(colors: TutorColors) {
     fontSize: 12,
   },
   stopWaitingButton: { minHeight: 32, marginLeft: 'auto', paddingHorizontal: 9, borderRadius: 9, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  stopWaitingText: { color: colors.primary, fontSize: 11, fontWeight: '800' },
+  stopWaitingText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
   errorContainer: {
     marginHorizontal: 16,
     marginBottom: 8,
