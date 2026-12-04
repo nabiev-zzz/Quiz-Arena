@@ -10,7 +10,7 @@ import * as Clipboard from 'expo-clipboard';
 import BookWingsAvatar from '../components/BookWingsAvatar';
 import LaurelWreathAvatar from '../components/LaurelWreathAvatar';
 import ProfileEffect from '../components/ProfileEffect';
-import ProfileAtmosphere from '../components/ProfileAtmosphere';
+import { AppBackground } from '../components/ui';
 
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
@@ -354,15 +354,7 @@ export default function ProfileScreen({ onClosePress, onSettingsPress, onEditPre
 
   return (
     <View style={styles.screen}>
-      <LinearGradient
-        pointerEvents="none"
-        colors={isDark ? ['#080D1A', '#10172A', '#0A1020'] : ['#F0F6FF', '#FFFFFF', '#EDF4FF']}
-        locations={[0, 0.48, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-      <View pointerEvents="none" style={styles.atmosphereClip}>
-        <ProfileAtmosphere value={user.profileFrame} active={effectsVisible} reducedMotion={reduceMotion} />
-      </View>
+      <AppBackground style={StyleSheet.absoluteFill}><View /></AppBackground>
       <Animated.ScrollView
         onScroll={dockScrollHandler}
         scrollEventThrottle={16}
