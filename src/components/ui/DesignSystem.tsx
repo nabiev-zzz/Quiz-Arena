@@ -162,7 +162,7 @@ export function GlassIconButton({
         overflow: 'hidden',
       }, pressed && styles.iconButtonPressed]}
     >
-      <Ionicons name={icon} size={19} color={iconColor ?? (accent ? p.colors.headerAccent : theme.colors.text)} />
+      <Ionicons name={icon} size={19} color={iconColor ?? (accent ? p.colors.headerAccent : theme.colors.textPrimary)} />
     </Pressable>
   );
 }
@@ -185,8 +185,8 @@ export function ScreenHeader({
     <View style={styles.header}>
       {onBack ? <GlassIconButton icon="chevron-back" onPress={onBack} accessibilityLabel="Orqaga" /> : null}
       <View style={styles.headerCopy}>
-        <LocalizedText style={[styles.headerTitle, { color: theme.colors.text, fontSize: type.title.size, lineHeight: type.title.lineHeight, fontWeight: type.title.weight as '800', letterSpacing: type.title.letterSpacing }]} numberOfLines={1}>{title}</LocalizedText>
-        {subtitle ? <LocalizedText style={[styles.headerSubtitle, { color: theme.colors.textMuted, fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight }]} numberOfLines={2}>{subtitle}</LocalizedText> : null}
+        <LocalizedText style={[styles.headerTitle, { color: theme.colors.textPrimary, fontSize: type.title.size, lineHeight: type.title.lineHeight, fontWeight: type.title.weight as '800', letterSpacing: type.title.letterSpacing }]} numberOfLines={1}>{title}</LocalizedText>
+        {subtitle ? <LocalizedText style={[styles.headerSubtitle, { color: theme.colors.textTertiary, fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight }]} numberOfLines={2}>{subtitle}</LocalizedText> : null}
       </View>
       {actions.slice(0, 2).map((action) => (
         <GlassIconButton key={action.label} icon={action.icon} onPress={action.onPress} accessibilityLabel={action.label} accent={action.accent} />
@@ -303,10 +303,10 @@ export function ListRow({
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={subtitle ? title + '. ' + subtitle : title} android_ripple={{ color: 'rgba(180,215,245,0.12)' }} style={({ pressed }) => [styles.listRow, pressed && styles.cardPressed, pressed && styles.cardPressedScale]}>
       <IconTile icon={icon} color={toneColors[tone].fg} size="M" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <LocalizedText style={{ color: textColor ?? theme.colors.text, fontSize: type.rowTitle.size, lineHeight: type.rowTitle.lineHeight, fontWeight: type.rowTitle.weight as '700' }}>{title}</LocalizedText>
-        {subtitle ? <LocalizedText style={{ color: subtitleColor ?? theme.colors.textMuted, fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight, marginTop: 3 }}>{subtitle}</LocalizedText> : null}
+        <LocalizedText style={{ color: textColor ?? theme.colors.textPrimary, fontSize: type.rowTitle.size, lineHeight: type.rowTitle.lineHeight, fontWeight: type.rowTitle.weight as '700' }}>{title}</LocalizedText>
+        {subtitle ? <LocalizedText style={{ color: subtitleColor ?? theme.colors.textTertiary, fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight, marginTop: 3 }}>{subtitle}</LocalizedText> : null}
       </View>
-      <Ionicons name="chevron-forward" size={15} color={theme.colors.textMuted} />
+      <Ionicons name="chevron-forward" size={15} color={theme.colors.textTertiary} />
     </Pressable>
   );
 }
@@ -331,7 +331,7 @@ export function Toast({ message, tone = 'accent' }: { message: string; tone?: To
     <View pointerEvents="none" style={styles.toastPosition} accessibilityRole="alert">
       <View style={[styles.toast, { borderColor: colors.border, backgroundColor: colors.surface }]}>
         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />
-        <LocalizedText style={{ color: colors.text, fontSize: 14, fontWeight: '600', flex: 1 }}>{message}</LocalizedText>
+        <LocalizedText style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '600', flex: 1 }}>{message}</LocalizedText>
       </View>
     </View>
   );
