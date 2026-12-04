@@ -35,9 +35,9 @@ function buildTopicGroups(topics: Topic[]): TopicGroup[] {
   // Bir xil ID takror kelsa, birinchi asl server obyektini saqlaymiz.
   const uniqueTopics = Array.from(new Map(topics.map((topic) => [String(topic.id), topic])).values());
   const parsed = uniqueTopics.map((topic) => {
-    const match = topic.name.match(/\\s+(—|–|-)\\s+/);
+    const match = topic.name.match(/\s+(—|–|-)\\s+/);
     if (!match || match.index === undefined) return { topic, section: null as string | null };
-    const section = topic.name.slice(0, match.index).trim().replace(/\\s+/g, ' ');
+    const section = topic.name.slice(0, match.index).trim().replace(/\s+/g, ' ');
     const lesson = topic.name.slice(match.index + match[0].length).trim();
     if (!section || !lesson) return { topic, section: null as string | null };
     return { topic, section };
@@ -45,7 +45,9 @@ function buildTopicGroups(topics: Topic[]): TopicGroup[] {
   const parseableCount = parsed.filter((entry) => entry.section !== null).length;
   const groupedFormat = parseableCount >= Math.max(2, Math.ceil(uniqueTopics.length * 0.6));
   if (!groupedFormat) {
-    return uniqueTopics.map((topic) => ({ id: 'topic:' + topic.id, title: topic.name, topics: [topic], grouped: false }));
+    const flatGroups = uniqueTopics.map((topic) => ({ id: 'topic:' + topic.id, title: topic.name, topics: [topic], grouped: false }));
+    if (__DEV__) console.info('[ZukkoLab topic audit]', { total: uniqueTopics.length, groups: flatGroups.length, groupCounts: flatGroups.map((group) => ({ title: group.title, count: group.topics.length })), otherCount: 0, groupedTotal: flatGroups.length, uniqueIds: new Set(uniqueTopics.map((topic) => String(topic.id))).size });
+    return flatGroups;
   }
 
   const groups: TopicGroup[] = [];
@@ -114,7 +116,7 @@ function TopicTitle({ value, query, accent }: { value: string; query: string; ac
 }
 
 function getTopicLessonName(name: string): string {
-  const match = name.match(/\\s+(—|–|-)\\s+/);
+  const match = name.match(/\s+(—|–|-)\\s+/);
   return match && match.index !== undefined
     ? name.slice(match.index + match[0].length).trim()
     : name;
