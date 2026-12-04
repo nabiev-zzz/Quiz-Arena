@@ -630,7 +630,7 @@ export default function AiTutorScreen({
                 setSpeakingMessageId(messageId);
               }
             },
-            onBoundary: (event) => {
+            onBoundary: (event: { charIndex?: number }) => {
               if (speechRequestId.current !== requestId || controller.signal.aborted) return;
               if (lessonContext && lines.length > 0 && typeof event.charIndex === 'number') {
                 const spoken = Math.max(0, Math.min(sentence.length, event.charIndex));
