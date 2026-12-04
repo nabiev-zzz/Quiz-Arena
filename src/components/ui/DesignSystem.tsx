@@ -35,9 +35,9 @@ export function AppText({
 }) {
   const { mode, isLiquidGlass } = useTheme();
   const colors = getCommunityTokens(mode, isLiquidGlass).colors;
-  const color = variant === 'primary' ? colors.textPrimary
+  const color = variant === 'primary' ? colors.text
     : variant === 'secondary' ? colors.textSecondary
-    : variant === 'tertiary' ? colors.textTertiary : colors.primary;
+    : variant === 'tertiary' ? colors.textMuted : colors.primary;
   return <LocalizedText {...props} style={[{ color }, style]}>{children}</LocalizedText>;
 }
 
@@ -51,11 +51,11 @@ const toneColors: Record<Tone, { fg: string; bg: string; border: string }> = {
 
 export function AppBackground({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const { mode, isLiquidGlass } = useTheme();
-  const palette = getCommunityTokens(mode, isLiquidGlass).notifications;
+  const palette = getCommunityTokens(mode, isLiquidGlass);
   return (
     <View pointerEvents="none" style={[styles.background, style]}>
       <LinearGradient
-        colors={palette.colors.screenGradient}
+        colors={[palette.colors.background, palette.colors.backgroundSecondary, palette.colors.background] as [string, string, ...string[]]}
         locations={[0, 0.52, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
@@ -89,10 +89,11 @@ export function GlassCard({
   const p = theme.notifications;
   const cardRadius = radius ?? p.radius.card;
   const cardPadding = padding ?? p.spacing.cardPadding;
-  const gradientOpacity = intensity === undefined ? 1 : Math.max(0.25, Math.min(1, intensity / 50));
+  const gradientOpacity = intensity === undefined ? (mode === 'dark' ? 1 : 0.45) : Math.max(0.25, Math.min(1, intensity / 50));
+  const cardGradient: [string, string] = mode === 'dark' ? [...p.colors.cardGradient] : ['rgba(21,32,48,0.025)', 'rgba(21,32,48,0.005)'];
   const surface = (
     <>
-      <LinearGradient colors={p.colors.cardGradient} style={[StyleSheet.absoluteFill, { opacity: gradientOpacity }]} pointerEvents="none" />
+      <LinearGradient colors={cardGradient} style={[StyleSheet.absoluteFill, { opacity: gradientOpacity }]} pointerEvents="none" />
       {children}
     </>
   );
