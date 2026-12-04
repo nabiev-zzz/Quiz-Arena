@@ -8,7 +8,8 @@ const shared = {
   spacing:{screen:20,xs:4,sm:8,md:12,lg:16,xl:20,'2xl':24,'3xl':32},
   radius:{control:12,card:20,hero:24,pill:999,sheet:24},
   size:{back:42,avatar:100,avatarRing:3,avatarGap:3,button:48,statIcon:36,statIconGlyph:20,statValue:24,section:20,body:14,caption:12,title:24,rankIcon:48},
-  motion:{fast:160,base:190,stagger:40,pressScale:0.97,entranceOffset:8},
+  type:{xs:12,sm:14,md:16,lg:20,xl:24,avatar:36},
+  motion:{fast:160,base:260,stagger:40,pressScale:0.97,entranceOffset:8,avatarScaleFrom:0.9,collapseStart:72,collapseEnd:132,headerOffset:7,parallaxEnd:220,parallaxOffset:13},
   colors:{
    screenGradient:['#071426','#0A1B31','#081426'] as const,
    surface:'#102139',
