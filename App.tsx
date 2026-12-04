@@ -115,6 +115,7 @@ function AppContent() {
   const insets = useSafeAreaInsets();
   const { tokens, isLiquidGlass } = useTheme();
   const otaCheckStarted = useRef(false);
+  const homeEntrancePlayed = useRef(false);
   const [glassAlert, setGlassAlert] = useState<GlassAlertState | null>(null);
 
   useEffect(() => {
@@ -477,6 +478,7 @@ function AppContent() {
   };
 
   const renderHome = () => {
+    homeEntrancePlayed.current = true;
     const normalizedQuery = searchQuery.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
     const features = [
       { key: 'learn', title: translateText('Fanlar va testlar', language), detail: translateText('Fanlarni tanlang va bilimingizni sinang', language), icon: 'book-outline' as const },
@@ -1217,7 +1219,7 @@ function AppContent() {
       >
         <Animated.View
           key={`screen-${tab}-${selectedSubject?.id ?? 'none'}-${selectedTopic?.id ?? 'none'}-${selectedPublicUsername ?? 'self'}`}
-          entering={FadeInDown.duration(300)}
+          entering={tab === 'home' && homeEntrancePlayed.current ? undefined : FadeInDown.duration(300)}
           style={{ flex: 1 }}
         >
           {tab === 'home' ? renderHome() : renderOtherTab()}
