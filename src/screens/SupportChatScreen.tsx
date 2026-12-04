@@ -109,7 +109,7 @@ export default function SupportChatScreen({
         previous.filter((id) => id !== temporaryId),
       );
     } catch (err) {
-      console.log('Support AI send error:', err);
+      if (__DEV__) console.warn('Support AI message send failed:', err);
 
       setFailedMessageIds((previous) =>
         previous.includes(temporaryId)
