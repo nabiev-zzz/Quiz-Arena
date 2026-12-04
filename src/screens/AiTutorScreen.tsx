@@ -61,6 +61,96 @@ const AI_TUTOR_TOKENS = {
 const CONNECTION_ERROR =
   'Serverga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.';
 
+type TrianglePoint = { x: number; y: number };
+
+function TriangleEdge({ from, to, color }: { from: TrianglePoint; to: TrianglePoint; color: string }) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.sqrt(dx * dx + dy * dy);
+  const angle = Math.atan2(dy, dx);
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: (from.x + to.x) / 2 - length / 2,
+        top: (from.y + to.y) / 2 - 1.5,
+        width: length,
+        height: 3,
+        borderRadius: 3,
+        backgroundColor: color,
+        transform: [{ rotate: `${angle}rad` }],
+      }}
+    />
+  );
+}
+
+function TriangleDiagramCard({
+  title,
+  subtitle,
+  points,
+  color,
+}: {
+  title: string;
+  subtitle: string;
+  points: [TrianglePoint, TrianglePoint, TrianglePoint];
+  color: string;
+}) {
+  return (
+    <View style={{
+      width: '48%',
+      minHeight: 142,
+      marginBottom: 10,
+      padding: 9,
+      borderRadius: 13,
+      backgroundColor: 'rgba(140,203,255,0.07)',
+      borderWidth: 1,
+      borderColor: 'rgba(140,203,255,0.2)',
+      alignItems: 'center',
+    }}>
+      <NativeText style={{ color, fontSize: 12, fontWeight: '900' }}>{title}</NativeText>
+      <NativeText style={{ color: '#A9B4CC', fontSize: 10, marginTop: 2 }}>{subtitle}</NativeText>
+      <View style={{ width: 120, height: 86, marginTop: 5 }}>
+        <TriangleEdge from={points[0]} to={points[1]} color={color} />
+        <TriangleEdge from={points[1]} to={points[2]} color={color} />
+        <TriangleEdge from={points[2]} to={points[0]} color={color} />
+      </View>
+    </View>
+  );
+}
+
+function TriangleLessonDiagrams() {
+  const diagrams: Array<{
+    title: string;
+    subtitle: string;
+    points: [TrianglePoint, TrianglePoint, TrianglePoint];
+  }> = [
+    { title: 'Teng tomonli', subtitle: '3 tomoni teng', points: [{ x: 60, y: 7 }, { x: 20, y: 77 }, { x: 100, y: 77 }] },
+    { title: 'Teng yonli', subtitle: '2 tomoni teng', points: [{ x: 60, y: 7 }, { x: 27, y: 77 }, { x: 93, y: 77 }] },
+    { title: 'Turli tomonli', subtitle: '3 tomoni har xil', points: [{ x: 31, y: 7 }, { x: 12, y: 77 }, { x: 108, y: 77 }] },
+    { title: 'To‘g‘ri burchakli', subtitle: '1 burchagi 90°', points: [{ x: 15, y: 7 }, { x: 15, y: 77 }, { x: 105, y: 77 }] },
+    { title: 'O‘tkir burchakli', subtitle: '3 burchagi 90° dan kichik', points: [{ x: 60, y: 7 }, { x: 17, y: 77 }, { x: 103, y: 77 }] },
+    { title: 'O‘tmas burchakli', subtitle: '1 burchagi 90° dan katta', points: [{ x: 60, y: 25 }, { x: 5, y: 68 }, { x: 115, y: 68 }] },
+  ];
+  return (
+    <View style={{ marginTop: 12, marginBottom: 8 }}>
+      <NativeText style={{ color: '#8CCBFF', fontSize: 13, fontWeight: '900', marginBottom: 9 }}>
+        Uchburchak turlari — doskadagi chizmalar
+      </NativeText>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        {diagrams.map((diagram, index) => (
+          <TriangleDiagramCard
+            key={diagram.title}
+            title={diagram.title}
+            subtitle={diagram.subtitle}
+            points={diagram.points}
+            color={index % 2 === 0 ? '#8CCBFF' : '#B8A0FF'}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export default function AiTutorScreen({
   onBack,
   lessonContext,
@@ -734,6 +824,9 @@ export default function AiTutorScreen({
                 <View style={styles.boardRule} />
               </View>
               <Animated.ScrollView style={styles.boardWriting} contentContainerStyle={{ paddingBottom: 24 }}>
+                {latestAssistantMessage && /uchburchak|uçburçak|üçbucaq/i.test(lessonContext.topicName) ? (
+                  <TriangleLessonDiagrams />
+                ) : null}
                 {boardLines.slice(0, boardVisibleLines).map((line, index) => {
                   const cleanLine = line.replace(/^#{1,3}\s*/, '');
                   const flowParts = cleanLine.split(/\s*(?:→|⇒|⟶)\s*/).map((part) => part.trim()).filter(Boolean);
