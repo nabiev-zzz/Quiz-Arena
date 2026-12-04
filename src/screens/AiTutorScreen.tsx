@@ -471,8 +471,13 @@ export default function AiTutorScreen({
       // Continue if a platform does not expose every audio-mode option.
     }
     const sentences = (lessonContext
-      ? content.replace(/\n+/g, ' ').split(/(?<=[.!?؟])\s+/).map((part) => part.trim()).filter(Boolean)
+      ? tutorLessonSpeechSegments(content)
       : [content]).slice(0, 80);
+    if (lessonContext && sentences.length === 0) {
+      setSpeechLoadingId(null);
+      setSpeakingMessageId(null);
+      return;
+    }
     try {
       for (const sentence of sentences) {
         if (speechRequestId.current !== requestId) return;
@@ -702,9 +707,35 @@ export default function AiTutorScreen({
                 <View style={styles.boardRule} />
               </View>
               <Animated.ScrollView style={styles.boardWriting} contentContainerStyle={{ paddingBottom: 24 }}>
-                {boardLines.slice(0, boardVisibleLines).map((line, index) => (
-                  <NativeText key={index} style={[styles.boardLine, /^#{1,3}\s/.test(line) && styles.boardHeading]}>{line.replace(/^#{1,3}\s*/, '')}</NativeText>
-                ))}
+                {boardLines.slice(0, boardVisibleLines).map((line, index) => {
+                  const cleanLine = line.replace(/^#{1,3}\s*/, '');
+                  const flowParts = cleanLine.split(/\s*(?:→|⇒|⟶)\s*/).map((part) => part.trim()).filter(Boolean);
+                  const equationParts = cleanLine.split(/\s*=\s*/).map((part) => part.trim()).filter(Boolean);
+                  if (flowParts.length > 1 && flowParts.length <= 5) {
+                    return (
+                      <View key={index} style={styles.boardFlow}>
+                        {flowParts.map((part, partIndex) => (
+                          <React.Fragment key={partIndex}>
+                            <View style={styles.boardFlowNode}>
+                              <NativeText style={styles.boardFlowText}>{part}</NativeText>
+                            </View>
+                            {partIndex < flowParts.length - 1 ? <Ionicons name="arrow-down" size={17} color={colors.primary} /> : null}
+                          </React.Fragment>
+                        ))}
+                      </View>
+                    );
+                  }
+                  if (equationParts.length >= 2 && equationParts.length <= 3 && /[0-9xX+\-*/()]/.test(cleanLine)) {
+                    return (
+                      <View key={index} style={styles.boardEquation}>
+                        <NativeText style={styles.boardEquationText}>{equationParts[0]}</NativeText>
+                        <NativeText style={styles.boardEquationSign}>=</NativeText>
+                        <NativeText style={styles.boardEquationResult}>{equationParts.slice(1).join(' = ')}</NativeText>
+                      </View>
+                    );
+                  }
+                  return <NativeText key={index} style={[styles.boardLine, /^#{1,3}\s/.test(line) && styles.boardHeading]}>{cleanLine}</NativeText>;
+                })}
                 {sending ? <View style={styles.boardThinking}><ActivityIndicator size="small" color={colors.primary} /><LocalizedText style={styles.boardThinkingText}>Ustoz doskaga yozmoqda…</LocalizedText></View> : null}
                 {!latestAssistantMessage && !sending ? <LocalizedText style={styles.boardPlaceholder}>Dars boshlanishi bilan tushuntirishlar shu doskada paydo bo‘ladi.</LocalizedText> : null}
               </Animated.ScrollView>
@@ -952,6 +983,19 @@ function normalizeTutorMath(value: string): string {
     .trim();
 }
 
+function tutorLessonSpeechSegments(content: string): string[] {
+  const ignored = /^(?:#{1,3}\s*)?(?:dars rejasi|bosqichlar rejasi|yo‘l xaritasi|reja:|keyingi bosqichga o‘tamizmi\??|keyingi bosqichga o'tamizmi\??|hozirgi bosqich|mavzu rejasi)\b/i;
+  const lines = tutorDisplayLines(content)
+    .map((line) => line.replace(/^[-*•]\s*/, '').trim())
+    .filter((line) => line.length > 1 && !ignored.test(line))
+    .filter((line) => !/^\[.*(?:course control|system|internal).*$\]/i.test(line));
+  const narration = lines.join(' ').replace(/\s+/g, ' ').trim();
+  return narration
+    .split(/(?<=[.!?؟])\s+/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 1);
+}
+
 function tutorDisplayLines(content: string): string[] {
   const source = content
     .replace(/\r/g, '')
@@ -1138,6 +1182,13 @@ function makeStyles(colors: TutorColors) {
   boardRule: { height: 1, backgroundColor: colors.border, marginTop: 11 },
   boardWriting: { flex: 1 },
   boardLine: { color: colors.text, fontSize: 15, lineHeight: 24, marginTop: 7, fontWeight: '500' },
+  boardFlow: { alignItems: 'center', gap: 5, marginVertical: 12, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.border },
+  boardFlowNode: { width: '100%', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
+  boardFlowText: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '700', textAlign: 'center' },
+  boardEquation: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 9, marginVertical: 10, padding: 14, borderRadius: 13, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.border },
+  boardEquationText: { color: colors.text, fontSize: 18, fontWeight: '800' },
+  boardEquationSign: { color: colors.primary, fontSize: 20, fontWeight: '900' },
+  boardEquationResult: { color: colors.primary, fontSize: 18, fontWeight: '900' },
   boardHeading: { color: colors.primary, fontSize: 18, lineHeight: 25, fontWeight: '900', marginTop: 13 },
   boardThinking: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
   boardThinkingText: { color: colors.textMuted, fontSize: 12 },
