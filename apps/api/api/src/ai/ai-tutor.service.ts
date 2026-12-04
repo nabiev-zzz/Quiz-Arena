@@ -4,6 +4,7 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -27,6 +28,8 @@ import { AiGenerationQueueService } from './queue/ai-generation-queue.service';
 
 @Injectable()
 export class AiTutorService {
+  private readonly logger = new Logger(AiTutorService.name);
+
   constructor(
     private readonly configService: ConfigService,
 
@@ -320,10 +323,10 @@ Answer the student's new message in the requested language.
 
   private async generateAnswer(prompt: string): Promise<string> {
     try {
-      console.log('AI Tutor: Groq provayderi sinab ko‘rilmoqda');
+      this.logger.log('AI Tutor: Groq provayderi sinab ko‘rilmoqda');
       return await this.askGroq(prompt);
     } catch (groqError) {
-      console.warn(
+      this.logger.warn(
         'AI Tutor Groq xatosi:',
         groqError instanceof Error ? groqError.message : String(groqError),
       );
@@ -343,7 +346,7 @@ Answer the student's new message in the requested language.
       console.log('AI Tutor: Gemini zaxira provayderi sinab ko‘rilmoqda');
       return await this.askGemini(prompt);
     } catch (geminiError) {
-      console.error(
+      this.logger.error(
         'AI Tutor barcha provayderlari ishlamadi:',
         geminiError instanceof Error ? geminiError.message : String(geminiError),
       );
