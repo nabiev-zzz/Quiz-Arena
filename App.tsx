@@ -1218,11 +1218,13 @@ function AppContent() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {tab === 'home' ? (
-          renderHome()
-        ) : (
-          renderOtherTab()
-        )}
+        <Animated.View
+          key={`screen-${tab}-${selectedSubject?.id ?? 'none'}-${selectedTopic?.id ?? 'none'}-${selectedPublicUsername ?? 'self'}`}
+          entering={FadeInDown.duration(300)}
+          style={{ flex: 1 }}
+        >
+          {tab === 'home' ? renderHome() : renderOtherTab()}
+        </Animated.View>
       </Animated.ScrollView>
       )}
       {!battleMatchActive && !showNotificationCenter && !(tab === 'profile' && selectedPublicUsername !== null) && !(selectedTopic && selectedSubject && learningLessonMode) && (
