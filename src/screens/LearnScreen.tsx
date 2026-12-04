@@ -559,7 +559,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
                 else onAuthRequired?.(selectSection);
               }} style={[styles.sectionTab, activeSection === tab.key && styles.sectionTabActive]}>
                 <Ionicons name={tab.icon} size={15} color={activeSection === tab.key ? '#FFFFFF' : colors.textMuted} />
-                <LocalizedText style={[styles.sectionTabText, activeSection === tab.key && styles.sectionTabTextActive]}>{tab.label}</LocalizedText>
+                <LocalizedText numberOfLines={1} style={[styles.sectionTabText, activeSection === tab.key && styles.sectionTabTextActive]}>{tab.label}</LocalizedText>
               </Pressable>
             ))}
           </View>
@@ -628,7 +628,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
                   <View style={styles.historyPanel}>
                     <LocalizedText style={styles.sectionTitle}>SO‘NGGI NATIJALAR</LocalizedText>
                     {learningStats.recentAttempts.length ? learningStats.recentAttempts.slice(0, 8).map((item) => (
-                      <View key={item.id} style={styles.historyItem}><View style={{ flex: 1 }}><LocalizedText style={styles.historyTitle}>{item.topicName}</LocalizedText><LocalizedText style={styles.historySubtitle}>{item.subjectName} · {item.correctAnswers}/{item.totalQuestions} · {Math.round(Number(item.accuracy) || 0)}%</LocalizedText></View></View>
+                      <View key={item.id} style={styles.historyItem}><View style={{ flex: 1 }}><LocalizedText style={styles.historyTitle}>{item.topicName}</LocalizedText><LocalizedText style={styles.historySubtitle}>{item.subjectName} · {item.correctAnswers}/{item.totalQuestions}</LocalizedText></View><LocalizedText style={[styles.historyAccuracy, { color: (Number(item.accuracy) || 0) < 50 ? '#FB7185' : (Number(item.accuracy) || 0) < 80 ? '#FBBF24' : '#4ADE80' }]}>{Math.round(Number(item.accuracy) || 0)}%</LocalizedText></View>
                     )) : <LocalizedText style={styles.historySubtitle}>Hozircha test topshirilmagan.</LocalizedText>}
                   </View>
                   <Pressable style={styles.statsExportButton} onPress={() => void exportStatistics()} disabled={statsExporting}>
@@ -827,7 +827,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     learningDashboardSectionTitle: { color: colors.textMuted, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
     learningDashboardSectionHint: { color: colors.textMuted, fontSize: 9 },
     learningDashboardActions: { flexDirection: 'row', gap: 9, marginBottom: 20 },
-    learningDashboardAction: { flex: 1, minWidth: 0, minHeight: 112, padding: 11, borderRadius: 18, backgroundColor: 'rgba(22,48,76,0.76)', borderWidth: 1, borderColor: 'rgba(205,228,250,0.16)', justifyContent: 'space-between' },
+    learningDashboardAction: { flex: 1, minWidth: 0, minHeight: 112, padding: 15, borderRadius: 22, backgroundColor: 'rgba(22,48,76,0.76)', borderWidth: 1, borderColor: 'rgba(205,228,250,0.16)', justifyContent: 'space-between' },
     learningDashboardActionIcon: { width: 35, height: 35, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
     learningDashboardActionTitle: { color: colors.text, fontSize: 12, fontWeight: '900' },
     learningDashboardActionHint: { color: colors.textMuted, fontSize: 12, lineHeight: 12, marginTop: 3 },
@@ -840,7 +840,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 16 },
     statCard: { width: '48%', minHeight: 112, padding: 15, borderRadius: 22, backgroundColor: 'rgba(22,48,76,0.76)', borderWidth: 1, borderColor: 'rgba(205,228,250,0.16)', gap: 6 },
     statValue: { color: colors.text, fontSize: 23, fontWeight: '900' },
-    statLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+    statLabel: { color: 'rgba(225,238,251,0.78)', fontSize: 12, fontWeight: '700' },
     statsSubjectRow: { gap: 8, paddingTop: 11, borderTopWidth: 1, borderTopColor: colors.border },
     statsSubjectHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
     progressTrack: { height: 7, borderRadius: 6, overflow: 'hidden', backgroundColor: colors.surfaceElevated },
