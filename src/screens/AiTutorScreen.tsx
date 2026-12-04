@@ -466,7 +466,7 @@ export default function AiTutorScreen({
                 ].map((item) => (
                   <Pressable key={item.label} onPress={() => void sendSuggestedPrompt(item.prompt)} style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]} accessibilityRole="button">
                     <LocalizedText style={styles.suggestionText}>{item.label}</LocalizedText>
-                    <Ionicons name="arrow-up-right" size={16} color={colors.textMuted} />
+                    <Ionicons name="arrow-forward" size={16} color={colors.textMuted} />
                   </Pressable>
                 ))}
               </View>
@@ -530,7 +530,7 @@ export default function AiTutorScreen({
 }
 
 
-type TutorColors = ReturnType<typeof useTheme>['tokens']['colors'];
+type TutorColors = { [Key in keyof ReturnType<typeof useTheme>['tokens']['colors']]: string };
 
 function normalizeTutorMath(value: string): string {
   return value
@@ -658,7 +658,7 @@ function TutorFormattedMessage({
   );
 }
 
-function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
+function makeStyles(colors: TutorColors) {
   return StyleSheet.create({
   container: {
     flex: 1,
@@ -833,7 +833,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     justifyContent: 'center',
     paddingHorizontal: 14,
     paddingVertical: 12,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    flexDirection: 'row', alignItems: 'center',
     borderRadius: 12,
     backgroundColor: colors.surface,
     borderWidth: 1,
