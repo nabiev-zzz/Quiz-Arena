@@ -108,7 +108,7 @@ export default function LeaderboardScreen({ leaderboard, currentUserId, loading 
 
 function makeStyles(c: ReturnType<typeof useTheme>['tokens']['colors']) {
  return StyleSheet.create({
-  root:{flex:1,width:'100%',backgroundColor:c.background},scroll:{flex:1,width:'100%'},
+  root:{flex:1,width:'100%',backgroundColor:'transparent'},scroll:{flex:1,width:'100%'},
   content:{width:'100%',paddingHorizontal:16,paddingTop:18,paddingBottom:142},
   header:{flexDirection:'row',alignItems:'center',gap:11,marginBottom:20},headerIcon:{width:50,height:50,borderRadius:18,backgroundColor:c.primary+'18',alignItems:'center',justifyContent:'center'},headerCopy:{flex:1,minWidth:0},
   eyebrow:{color:c.primary,fontSize: 12,fontWeight:'900',letterSpacing:1.6,marginBottom:5},title:{color:c.text,fontSize:29,lineHeight:35,fontWeight:'900',letterSpacing:-.7},subtitle:{color:c.textMuted,fontSize:12,lineHeight:18,marginTop:3},
