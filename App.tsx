@@ -75,7 +75,6 @@ import {
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import LiquidDock, { type LiquidDockItem } from './src/components/LiquidDock';
-import CarbonFiberBackground from './src/components/CarbonFiberBackground';
 import { AppBackground, GlassCard, GlassIconButton, IconTile, Pill, ProgressBar, SectionHeader, ListRow } from './src/components/ui';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -855,11 +854,10 @@ function AppContent() {
 
   return (
     <SafeAreaView
-      style={[styles.safe, { backgroundColor: isOwnProfileTab ? profileTopBackgroundColor : backgroundColor }]}
+      style={[styles.safe, { backgroundColor: 'transparent' }]}
       edges={['top', 'left', 'right']}
     >
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      {isDark ? <CarbonFiberBackground /> : null}
       {tab !== 'battle' && tab !== 'ranking' && tab !== 'profile' ? (
         <>
         </>
@@ -897,7 +895,6 @@ function AppContent() {
       >
         <SafeAreaView style={[styles.safe, { backgroundColor }]} edges={['top', 'bottom']}>
           <StatusBar style={isDark ? 'light' : 'dark'} />
-          {isDark ? <CarbonFiberBackground /> : null}
           <Pressable
             onPress={() => { pendingProtectedAction.current = null; setShowAuthGate(false); }}
             style={{ alignSelf: 'flex-end', marginHorizontal: 18, marginTop: 8, width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.colors.surfaceElevated }}
@@ -1112,15 +1109,7 @@ function AppContent() {
         </View>
       </Modal>
 
-      <View pointerEvents="none" style={styles.ambientBackground}>
-        <LinearGradient
-          colors={isDark ? ['#1A2450', '#101A35', '#080D1D'] : ['#E5EAFE', '#F3F6FF', '#F8FAFF']}
-          locations={[0, 0.48, 1]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          style={styles.ambientGradient}
-        />
-      </View>
+      <AppBackground style={styles.ambientBackground}><View /></AppBackground>
 
       {showNotificationCenter ? (
         <NotificationCenterScreen
@@ -1333,9 +1322,6 @@ const styles = StyleSheet.create({
   homeTaskSkeleton: { gap: 9, paddingVertical: 9 },
   homeSkeletonLine: { height: 9, borderRadius: 8, backgroundColor: 'rgba(145,157,180,0.24)' },
   homeTaskRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  homeTaskCopy: { width: '34%', minWidth: 0 },
-  homeTaskTitle: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
-  homeTaskMeta: { fontSize: 12, lineHeight: 15, marginTop: 2 },
   homeTaskCopy: { width: '34%', minWidth: 0 },
   homeTaskTitle: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
   homeTaskMeta: { fontSize: 12, lineHeight: 15, marginTop: 2 },
