@@ -242,16 +242,6 @@ const detailStyles = StyleSheet.create({
   listContent: { paddingBottom: 190 },
   heroCollapse: { overflow: 'hidden' },
 });
-  lessonPressable: { minHeight: 52, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.10)' },
-  lessonRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, paddingRight: 4 },
-  lessonCopy: { flex: 1, minWidth: 0 },
-  topicName: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
-  flatTopic: { marginBottom: 9 },
-  pressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
-  empty: { paddingHorizontal: 20, paddingVertical: 28, alignItems: 'center', gap: 8 },
-  listContent: { paddingBottom: 190 },
-  heroCollapse: { overflow: 'hidden' },
-});
 
 
 export default function LearnScreen({ initialSubject, onTopicSelect, onTopicResume, onAuthRequired, dockStretch }: LearnScreenProps) {
