@@ -6,6 +6,8 @@ import Animated, {
   useSharedValue,
   withSpring,
   FadeInDown,
+  FadeInUp,
+  FadeOutDown,
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
@@ -1128,7 +1130,6 @@ function AppContent() {
       ) : supportScreen === 'chat' ? (
         <SupportChatScreen
           onBack={() => setSupportScreen('home')}
-          bottomDockSpace={96}
           dockStretch={dockStretch}
           language={language}
           initialPrompt={supportInitialPrompt}
@@ -1227,7 +1228,7 @@ function AppContent() {
         </Animated.View>
       </Animated.ScrollView>
       )}
-      {!battleMatchActive && !showNotificationCenter && !(tab === 'profile' && selectedPublicUsername !== null) && !(selectedTopic && selectedSubject && learningLessonMode) && (
+      {!battleMatchActive && !showNotificationCenter && tab !== 'tutor' && !(tab === 'profile' && selectedPublicUsername !== null) && !(selectedTopic && selectedSubject && learningLessonMode) && (
         <LiquidDock
           items={navigation}
           activeKey={tab === 'tutor' ? 'home' : tab}
