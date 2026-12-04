@@ -400,7 +400,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
 
  if (selectedSubject) {
     const accent = selectedSubject.color || '#8BCBFF';
-    const filteredCount = visibleTopicGroups.reduce((sum, group) => sum + group.topics.length, 0);\n    const allExpanded = visibleTopicGroups.length > 0 && visibleTopicGroups.every((group) => expandedGroups.has(group.id));\n    const toggleAllGroups = () => setExpandedGroups(allExpanded ? new Set() : new Set(topicGroups.map((group) => group.id)));
+    const filteredCount = visibleTopicGroups.reduce((sum, group) => sum + group.topics.length, 0);\n    const totalTopicCount = topicGroups.reduce((sum, group) => sum + group.topics.length, 0);\n    const allExpanded = visibleTopicGroups.length > 0 && visibleTopicGroups.every((group) => expandedGroups.has(group.id));\n    const toggleAllGroups = () => setExpandedGroups(allExpanded ? new Set() : new Set(topicGroups.map((group) => group.id)));
     const renderDetailSearch = () => (
       <View style={[detailStyles.search, focusedSearch && { borderColor: accent, shadowColor: accent, shadowOpacity: 0.22, shadowRadius: 9, elevation: 2 }, { borderColor: focusedSearch ? accent : 'rgba(205,228,250,0.16)' }]}>
         <Ionicons name="search-outline" size={19} color="rgba(255,255,255,0.62)" />
@@ -438,7 +438,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
                   <AppText variant="secondary" style={detailStyles.heroDescription} numberOfLines={2}>{selectedSubject.description}</AppText>
                 </View>
               </View>
-              <View style={detailStyles.heroStats}><Pill label={selectedSubject.topics.length + ' ta mavzu'} /></View>
+              <View style={detailStyles.heroStats}><Pill label={totalTopicCount + ' ta mavzu'} /></View>
             </GlassCard>
           </Animated.View>
         </Animated.View>
@@ -493,8 +493,8 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
           ListHeaderComponent={detailHeader}
           ListEmptyComponent={(
             <View style={detailStyles.empty}>
-              <Ionicons name={selectedSubject.topics.length ? "search-outline" : "book-outline"} size={25} color="rgba(255,255,255,0.48)" />
-              <AppText variant="secondary">{selectedSubject.topics.length ? 'Hech narsa topilmadi' : 'Hozircha mavzular yo‘q'}</AppText>
+              <Ionicons name={totalTopicCount ? "search-outline" : "book-outline"} size={25} color="rgba(255,255,255,0.48)" />
+              <AppText variant="secondary">{totalTopicCount ? 'Hech narsa topilmadi' : 'Hozircha mavzular yo‘q'}</AppText>
             </View>
           )}
           contentContainerStyle={detailStyles.listContent}
