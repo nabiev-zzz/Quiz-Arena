@@ -181,12 +181,12 @@ export async function transcribeTutorAudio(uri: string, language: 'uz' | 'ru' | 
   return data.text.trim();
 }
 
-export async function getTutorSpeech(text: string) {
+export async function getTutorSpeech(text: string, language: 'uz' | 'ru' | 'en' = 'uz') {
   const token = await getToken();
   if (!token) throw new Error('Tizimga qayta kirishingiz kerak.');
   const response = await apiFetch(`${API_BASE_URL}/api/ai/tutor/speech`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ text: text.slice(0, 3500), voice: 'nova' }),
+    body: JSON.stringify({ text: text.slice(0, 3500), voice: 'nova', language }),
   });
   const data = await response.json().catch(() => ({})) as { audioBase64?: string; message?: string };
   if (!response.ok || !data.audioBase64) throw new Error(data.message || 'Ovozli javob tayyorlanmadi.');
