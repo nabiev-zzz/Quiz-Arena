@@ -117,6 +117,7 @@ export default function AiTutorScreen({
   const [completingLesson, setCompletingLesson] = useState(false);
 
   const listRef = useRef<FlatList<AiTutorMessage>>(null);
+  const activeRequestRef = useRef<AbortController | null>(null);
 
   const loadHistory = useCallback(async () => {
     const controller = new AbortController();
@@ -183,6 +184,7 @@ export default function AiTutorScreen({
     if (sending) return;
 
     const controller = new AbortController();
+    activeRequestRef.current = controller;
     const timeout = setTimeout(() => controller.abort(), 600000);
 
     setSending(true);
@@ -204,15 +206,20 @@ export default function AiTutorScreen({
     } catch (err) {
       console.log('AI Tutor send error:', err);
 
-      setFailedMessageIds((previous) =>
-        previous.includes(temporaryId)
-          ? previous
-          : [...previous, temporaryId],
-      );
-
-      setError(err instanceof Error && err.message ? err.message : CONNECTION_ERROR);
+      if (controller.signal.aborted) {
+        setFailedMessageIds((previous) => previous.filter((id) => id !== temporaryId));
+        setError('Javobni kutish to‘xtatildi. Serverdagi vazifa davom etishi mumkin; tayyor javob tarixda ko‘rinishi mumkin.');
+      } else {
+        setFailedMessageIds((previous) =>
+          previous.includes(temporaryId)
+            ? previous
+            : [...previous, temporaryId],
+        );
+        setError(err instanceof Error && err.message ? err.message : CONNECTION_ERROR);
+      }
     } finally {
       clearTimeout(timeout);
+      if (activeRequestRef.current === controller) activeRequestRef.current = null;
       setSending(false);
     }
   };
@@ -266,6 +273,10 @@ export default function AiTutorScreen({
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Ovozli savolni qayta ishlashda xatolik.');
     } finally { setVoiceBusy(false); }
+  };
+
+  const stopWaitingForTutor = () => {
+    activeRequestRef.current?.abort();
   };
 
   const showTutorMenu = () => {
@@ -364,6 +375,12 @@ export default function AiTutorScreen({
                 <Ionicons name="copy-outline" size={15} color={colors.textMuted} />
                 <LocalizedText style={styles.messageActionText}>Nusxalash</LocalizedText>
               </Pressable>
+              {index > 0 && messages[index - 1]?.role === 'user' ? (
+                <Pressable onPress={() => void sendSuggestedPrompt(messages[index - 1].content)} disabled={sending} style={styles.messageAction} accessibilityRole="button" accessibilityLabel="Javobni qayta so‘rash">
+                  <Ionicons name="refresh-outline" size={15} color={colors.textMuted} />
+                  <LocalizedText style={styles.messageActionText}>Qayta so‘rash</LocalizedText>
+                </Pressable>
+              ) : null}
             </View>
           )}
 
@@ -475,9 +492,11 @@ export default function AiTutorScreen({
               sending ? (
                 <View style={styles.typingRow}>
                   <ActivityIndicator size="small" color={colors.primary} />
-                  <LocalizedText style={styles.typingText}>
-                    AI Ustoz javob tayyorlamoqda...
-                  </LocalizedText>
+                  <LocalizedText style={styles.typingText}>AI Ustoz javob tayyorlamoqda...</LocalizedText>
+                  <Pressable onPress={stopWaitingForTutor} style={styles.stopWaitingButton} accessibilityRole="button" accessibilityLabel="Javobni kutishni to‘xtatish">
+                    <Ionicons name="stop-circle-outline" size={16} color={colors.primary} />
+                    <LocalizedText style={styles.stopWaitingText}>To‘xtatish</LocalizedText>
+                  </Pressable>
                 </View>
               ) : undefined
             }
@@ -600,6 +619,20 @@ function tutorDisplayLines(content: string): string[] {
   return output;
 }
 
+function splitTutorCodeBlocks(content: string): Array<{ type: 'text' | 'code'; value: string; language?: string }> {
+  const segments: Array<{ type: 'text' | 'code'; value: string; language?: string }> = [];
+  const pattern = /```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(content)) !== null) {
+    if (match.index > cursor) segments.push({ type: 'text', value: content.slice(cursor, match.index) });
+    segments.push({ type: 'code', value: match[2].replace(/^\n|\n$/g, ''), language: match[1] || 'CODE' });
+    cursor = pattern.lastIndex;
+  }
+  if (cursor < content.length) segments.push({ type: 'text', value: content.slice(cursor) });
+  return segments.length ? segments : [{ type: 'text', value: content }];
+}
+
 function TutorFormattedMessage({
   content,
   colors,
@@ -607,7 +640,7 @@ function TutorFormattedMessage({
   content: string;
   colors: TutorColors;
 }) {
-  const lines = tutorDisplayLines(content);
+  const segments = splitTutorCodeBlocks(content);
   const inline = (value: string, keyPrefix: string) => {
     const pieces = value.split(/(\*\*[^*]+\*\*)/g);
     return pieces.map((piece, index) =>
@@ -623,7 +656,18 @@ function TutorFormattedMessage({
 
   return (
     <View style={{ gap: 7 }}>
-      {lines.map((rawLine, index) => {
+      {segments.map((segment, segmentIndex) => segment.type === 'code' ? (
+        <View key={`code-${segmentIndex}`} style={{ backgroundColor: '#080D17', borderRadius: 12, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', marginVertical: 3 }}>
+          <View style={{ minHeight: 31, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(255,255,255,0.04)' }}>
+            <NativeText style={{ color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.7 }}>{segment.language}</NativeText>
+            <Pressable onPress={() => void Clipboard.setStringAsync(segment.value)} style={{ minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 5 }} accessibilityRole="button" accessibilityLabel="Kodni nusxalash">
+              <Ionicons name="copy-outline" size={13} color={colors.primary} />
+              <NativeText style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>Koddan nusxa olish</NativeText>
+            </Pressable>
+          </View>
+          <NativeText selectable style={{ color: '#D9E7FF', fontSize: 12, lineHeight: 19, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', padding: 11 }}>{segment.value}</NativeText>
+        </View>
+      ) : tutorDisplayLines(segment.value).map((rawLine, index) => {
         const line = rawLine.trim();
         if (!line) return <View key={index} style={{ height: 2 }} />;
         const heading = line.match(/^(#{1,3})\s+(.+)$/);
@@ -653,7 +697,7 @@ function TutorFormattedMessage({
           );
         }
         return <NativeText key={index} style={{ color: colors.text, fontSize: 14, lineHeight: 21 }}>{inline(line, 'p' + index)}</NativeText>;
-      })}
+      }))}
     </View>
   );
 }
@@ -855,6 +899,8 @@ function makeStyles(colors: TutorColors) {
     color: colors.textMuted,
     fontSize: 12,
   },
+  stopWaitingButton: { minHeight: 32, marginLeft: 'auto', paddingHorizontal: 9, borderRadius: 9, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  stopWaitingText: { color: colors.primary, fontSize: 11, fontWeight: '800' },
   errorContainer: {
     marginHorizontal: 16,
     marginBottom: 8,
