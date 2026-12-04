@@ -578,7 +578,7 @@ export default function AiTutorScreen({
   };
 
   const playTutorSpeech = async (messageId: string, content: string) => {
-    if (!speechEnabled || !speechPreferenceLoaded) return;
+    if (lessonContext && (!speechEnabled || !speechPreferenceLoaded)) return;
     if (speakingMessageId === messageId) {
       stopTutorSpeech();
       return;
