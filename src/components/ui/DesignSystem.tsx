@@ -141,12 +141,14 @@ export function ScreenHeader({
   onBack?: () => void;
   actions?: Array<{ icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; accent?: boolean }>;
 }) {
+  const { mode, isLiquidGlass } = useTheme();
+  const type = getCommunityTokens(mode, isLiquidGlass).notifications.type;
   return (
     <View style={styles.header}>
       {onBack ? <GlassIconButton icon="chevron-back" onPress={onBack} accessibilityLabel="Orqaga" /> : null}
       <View style={styles.headerCopy}>
-        <LocalizedText style={styles.headerTitle} numberOfLines={1}>{title}</LocalizedText>
-        {subtitle ? <LocalizedText style={styles.headerSubtitle} numberOfLines={2}>{subtitle}</LocalizedText> : null}
+        <LocalizedText style={[styles.headerTitle, { fontSize: type.title.size, lineHeight: type.title.lineHeight, fontWeight: type.title.weight as '800', letterSpacing: type.title.letterSpacing }]} numberOfLines={1}>{title}</LocalizedText>
+        {subtitle ? <LocalizedText style={[styles.headerSubtitle, { fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight }]} numberOfLines={2}>{subtitle}</LocalizedText> : null}
       </View>
       {actions.slice(0, 2).map((action) => (
         <GlassIconButton key={action.label} icon={action.icon} onPress={action.onPress} accessibilityLabel={action.label} accent={action.accent} />
@@ -174,9 +176,11 @@ export function IconTile({
 
 export function Pill({ label, tone = 'accent' }: { label: string; tone?: Tone }) {
   const t = toneColors[tone];
+  const { mode, isLiquidGlass } = useTheme();
+  const type = getCommunityTokens(mode, isLiquidGlass).notifications.type.chip;
   return (
     <View style={{ borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, backgroundColor: t.bg, borderWidth: 1, borderColor: t.border, alignSelf: 'flex-start' }}>
-      <LocalizedText style={{ color: t.fg, fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.45 }}>{label}</LocalizedText>
+      <LocalizedText style={{ color: t.fg, fontSize: type.size, lineHeight: type.lineHeight, fontWeight: type.weight as '800', letterSpacing: type.letterSpacing }}>{label}</LocalizedText>
     </View>
   );
 }
@@ -190,10 +194,11 @@ export function SectionHeader({
   actionLabel?: string;
   onAction?: () => void;
 }) {
-  const { tokens } = useTheme();
+  const { tokens, mode, isLiquidGlass } = useTheme();
+  const type = getCommunityTokens(mode, isLiquidGlass).notifications.type.overline;
   return (
     <View style={styles.sectionHeader}>
-      <LocalizedText style={[styles.sectionTitle, { color: tokens.colors.textMuted }]}>{title}</LocalizedText>
+      <LocalizedText style={[styles.sectionTitle, { color: tokens.colors.textMuted, fontSize: type.size, lineHeight: type.lineHeight, fontWeight: type.weight as '800', letterSpacing: type.letterSpacing }]}>{title}</LocalizedText>
       {actionLabel && onAction ? (
         <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel} style={styles.sectionAction}>
           <LocalizedText style={{ color: tokens.colors.primary, fontSize: 12, fontWeight: '800' }}>{actionLabel}</LocalizedText>
@@ -237,13 +242,14 @@ export function ListRow({
   tone?: Tone;
   onPress: () => void;
 }) {
-  const { tokens } = useTheme();
+  const { tokens, mode, isLiquidGlass } = useTheme();
+  const type = getCommunityTokens(mode, isLiquidGlass).notifications.type;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={subtitle ? title + '. ' + subtitle : title} android_ripple={{ color: 'rgba(180,215,245,0.12)' }} style={({ pressed }) => [styles.listRow, pressed && styles.cardPressed, pressed && styles.cardPressedScale]}>
       <IconTile icon={icon} color={toneColors[tone].fg} size="M" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <LocalizedText style={{ color: tokens.colors.text, fontSize: 16, fontWeight: '700' }}>{title}</LocalizedText>
-        {subtitle ? <LocalizedText style={{ color: tokens.colors.textMuted, fontSize: 13, lineHeight: 18, marginTop: 3 }}>{subtitle}</LocalizedText> : null}
+        <LocalizedText style={{ color: tokens.colors.text, fontSize: type.rowTitle.size, lineHeight: type.rowTitle.lineHeight, fontWeight: type.rowTitle.weight as '700' }}>{title}</LocalizedText>
+        {subtitle ? <LocalizedText style={{ color: tokens.colors.textMuted, fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight, marginTop: 3 }}>{subtitle}</LocalizedText> : null}
       </View>
       <Ionicons name="chevron-forward" size={15} color="rgba(190,210,230,0.48)" />
     </Pressable>
