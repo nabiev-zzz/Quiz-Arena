@@ -6,8 +6,6 @@ import Animated, {
   useSharedValue,
   withSpring,
   FadeInDown,
-  FadeInUp,
-  FadeOutDown,
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
