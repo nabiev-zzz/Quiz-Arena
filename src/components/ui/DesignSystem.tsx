@@ -166,7 +166,9 @@ export function IconTile({
   color?: string;
   size?: 'S' | 'M' | 'L';
 }) {
-  const dimension = size === 'S' ? 36 : size === 'L' ? 56 : 48;
+  const { mode, isLiquidGlass } = useTheme();
+  const sizeTokens = getCommunityTokens(mode, isLiquidGlass).notifications.size;
+  const dimension = size === 'S' ? sizeTokens.tileSmall : size === 'L' ? sizeTokens.tileLarge : sizeTokens.tileMedium;
   return (
     <View style={{ width: dimension, height: dimension, borderRadius: size === 'S' ? 13 : size === 'L' ? 19 : 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
       <Ionicons name={icon} size={size === 'S' ? 18 : size === 'L' ? 26 : 22} color={color} />
@@ -212,18 +214,20 @@ export function SectionHeader({
 export function ProgressBar({
   progress,
   color = '#8BCBFF',
-  height = 7,
+  height,
 }: {
   progress: number;
   color?: string;
   height?: 6 | 7 | 8;
 }) {
+  const { mode, isLiquidGlass } = useTheme();
+  const barHeight = height ?? getCommunityTokens(mode, isLiquidGlass).notifications.size.progressHeight;
   const value = Math.max(0, Math.min(100, progress));
   const animatedProgress = useSharedValue(value);
   React.useEffect(() => { animatedProgress.value = withTiming(value, { duration: 280 }); }, [animatedProgress, value]);
   const fillStyle = useAnimatedStyle(() => ({ width: animatedProgress.value + '%' }));
   return (
-    <View style={{ height, borderRadius: 999, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.10)' }}>
+    <View style={{ height: barHeight, borderRadius: 999, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.10)' }}>
       <Animated.View style={[{ height: '100%', borderRadius: 999, backgroundColor: color }, fillStyle]} />
     </View>
   );
