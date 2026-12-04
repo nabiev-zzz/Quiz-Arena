@@ -33,7 +33,9 @@ const normalizeTopicText = (value: string) => value.trim().normalize('NFD').repl
 function buildTopicGroups(topics: Topic[]): TopicGroup[] {
   if (!topics.length) return [];
   // Bir xil ID takror kelsa, birinchi asl server obyektini saqlaymiz.
-  const uniqueTopics = Array.from(new Map(topics.map((topic) => [String(topic.id), topic])).values());
+  const uniqueById = new Map<string, Topic>();
+  topics.forEach((topic) => { if (!uniqueById.has(String(topic.id))) uniqueById.set(String(topic.id), topic); });
+  const uniqueTopics = Array.from(uniqueById.values());
   const parsed = uniqueTopics.map((topic) => {
     const match = topic.name.match(/\s+(—|–|-)\s+/);
     if (!match || match.index === undefined) return { topic, section: null as string | null };
@@ -195,7 +197,8 @@ const detailStyles = StyleSheet.create({
   stickySearch: { position: 'absolute', top: 58, left: 0, right: 0, zIndex: 5, overflow: 'hidden', backgroundColor: 'rgba(10,28,48,0.82)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(205,228,250,0.12)' },
   stickySearchInner: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 },
   heroWrap: { paddingHorizontal: 16, paddingTop: 8 },
-  hero: { flexDirection: 'column', gap: 10, padding: 14, borderRadius: 24, marginBottom: 0 },\n  heroMain: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },\n  heroStats: { width: '100%', paddingTop: 2 },
+  hero: { flexDirection: 'column', gap: 10, padding: 14, borderRadius: 24, marginBottom: 0 },
+  heroMain: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },\n  heroStats: { width: '100%', paddingTop: 2 },
   heroIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   heroIconText: { fontSize: 30, fontWeight: '800' },
   heroCopy: { flex: 1, minWidth: 0 },
@@ -206,7 +209,8 @@ const detailStyles = StyleSheet.create({
   searchWrap: { paddingHorizontal: 16, marginBottom: 4, marginTop: 16 },
   search: { minHeight: 50, borderRadius: 18, borderWidth: 1, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.075)' },
   searchInput: { flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 14, paddingVertical: 11 },
-  section: { paddingHorizontal: 16, marginTop: 24, marginBottom: 12 },\n  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  section: { paddingHorizontal: 16, marginTop: 24, marginBottom: 12 },
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   groupHeader: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },
   groupNumber: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   groupNumberText: { fontSize: 12, fontWeight: '900' },
