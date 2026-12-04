@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LocalizedText } from '../i18n/LocalizedText';
 import { useTheme } from '../theme/ThemeContext';
@@ -16,8 +19,13 @@ const dateLabel = (value: string) => {
 
 export default function NotificationCenterScreen({ onBack, onOpenChat }: Props) {
   const { mode, isDark, isLiquidGlass } = useTheme();
-  const colors = getCommunityTokens(mode, isLiquidGlass).colors;
-  const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark]);
+  const insets = useSafeAreaInsets();
+  const themeTokens = getCommunityTokens(mode, isLiquidGlass);
+  const colors = themeTokens.colors;
+  const styles = useMemo(() => makeStyles(colors, themeTokens.notifications), [colors, themeTokens.notifications]);
+  const scrollY = useSharedValue(0);
+  const scrollHandler = useAnimatedScrollHandler({ onScroll: (event) => { scrollY.value = event.contentOffset.y; } });
+  const headerShadowStyle = useAnimatedStyle(() => ({ opacity: withTiming(scrollY.value > 4 ? 1 : 0, { duration: 180 }) }));
   const [items, setItems] = useState<AppNotification[]>([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -77,16 +85,33 @@ export default function NotificationCenterScreen({ onBack, onOpenChat }: Props) 
     catch (e) { setError(e instanceof Error ? e.message : 'Yangilab bo‘lmadi'); }
   };
 
+  const renderRow = useCallback(({ item, index }: { item: NotificationRow; index: number }) => (
+    <NotificationCard
+      item={item}
+      index={index}
+      styles={styles}
+      palette={themeTokens.notifications}
+      onPress={() => void openRow(item)}
+    />
+  ), [openRow, styles, themeTokens.notifications]);
+
   return (
     <View style={styles.container}>
+      <LinearGradient
+        colors={themeTokens.notifications.colors.screenGradient}
+        locations={[0, 0.52, 1]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
       <Modal visible={selectedNotification !== null} transparent animationType="fade" onRequestClose={() => setSelectedNotification(null)}>
         <View style={styles.modalBackdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedNotification(null)} accessibilityRole="button" accessibilityLabel="Yopish" />
           <View style={styles.detailCard}>
+            <LinearGradient colors={themeTokens.notifications.colors.cardGradient} style={StyleSheet.absoluteFill} pointerEvents="none" />
             <View style={styles.detailHeader}>
-              <View style={styles.detailIcon}><Ionicons name="megaphone-outline" size={22} color="#2D9B83" /></View>
+              <View style={styles.detailIcon}><Ionicons name="megaphone-outline" size={22} color={themeTokens.notifications.colors.publicAccent} /></View>
               <Pressable onPress={() => setSelectedNotification(null)} style={styles.detailClose} accessibilityRole="button" accessibilityLabel="Yopish">
-                <Ionicons name="close" size={22} color={colors.text} />
+                <Ionicons name="close" size={20} color={colors.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.detailScroll} contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator>
@@ -101,53 +126,192 @@ export default function NotificationCenterScreen({ onBack, onOpenChat }: Props) 
           </View>
         </View>
       </Modal>
+
       <View style={styles.header}>
-        <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Orqaga"><Ionicons name="chevron-back" size={23} color={colors.text} /></Pressable>
-        <View style={{ flex: 1 }}><LocalizedText style={styles.title}>Bildirishnomalar</LocalizedText><LocalizedText style={styles.subtitle}>{unread ? `${unread} ta yangi` : 'Barcha xabarlar'}</LocalizedText></View>
-        <Pressable onPress={() => void load(true)} style={styles.headerAction} accessibilityRole="button" accessibilityLabel="Yangilash"><Ionicons name="refresh-outline" size={19} color={colors.text} /></Pressable>
-        <Pressable onPress={() => void clearUnread()} style={styles.headerAction} accessibilityRole="button" accessibilityLabel="Barchasini o‘qilgan qilish"><Ionicons name="checkmark-done-outline" size={20} color={colors.primary} /></Pressable>
+        <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Orqaga">
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </Pressable>
+        <View style={styles.headerCopy}>
+          <LocalizedText style={styles.title}>Bildirishnomalar</LocalizedText>
+          <LocalizedText style={styles.subtitle}>{unread ? `${unread} ta yangi` : 'Barcha xabarlar'}</LocalizedText>
+        </View>
+        <Pressable onPress={() => void load(true)} style={styles.headerAction} accessibilityRole="button" accessibilityLabel="Yangilash">
+          <Ionicons name="refresh-outline" size={18} color={colors.textSecondary} />
+        </Pressable>
+        <Pressable onPress={() => void clearUnread()} style={[styles.headerAction, styles.headerActionAccent]} accessibilityRole="button" accessibilityLabel="Barchasini o‘qilgan qilish">
+          <Ionicons name="checkmark-done-outline" size={19} color={themeTokens.notifications.colors.headerAccent} />
+        </Pressable>
+        <Animated.View pointerEvents="none" style={[styles.headerShadow, headerShadowStyle]}>
+          <LinearGradient colors={themeTokens.notifications.colors.headerShadow} style={StyleSheet.absoluteFill} />
+        </Animated.View>
       </View>
-      {loading ? <View style={styles.center}><ActivityIndicator color={colors.primary} /></View> : error && items.length === 0 ? <View style={styles.center}><LocalizedText style={styles.error}>{error}</LocalizedText><Pressable onPress={() => void load()}><LocalizedText style={styles.retry}>Qayta urinish</LocalizedText></Pressable></View> : rows.length === 0 ? (
-        <View style={styles.center}><View style={styles.emptyIcon}><Ionicons name="notifications-off-outline" size={30} color={colors.primary} /></View><LocalizedText style={styles.emptyTitle}>Hozircha bildirishnoma yo‘q</LocalizedText><LocalizedText style={styles.emptyBody}>Yangi shaxsiy xabarlar va e’lonlar shu yerda ko‘rinadi.</LocalizedText></View>
+
+      {loading ? (
+        <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>
+      ) : error && items.length === 0 ? (
+        <View style={styles.center}>
+          <LocalizedText style={styles.error}>{error}</LocalizedText>
+          <Pressable onPress={() => void load()}><LocalizedText style={styles.retry}>Qayta urinish</LocalizedText></Pressable>
+        </View>
+      ) : rows.length === 0 ? (
+        <View style={styles.center}>
+          <View style={styles.emptyIcon}><Ionicons name="notifications-off-outline" size={29} color={colors.primary} /></View>
+          <LocalizedText style={styles.emptyTitle}>Hozircha bildirishnoma yo‘q</LocalizedText>
+          <LocalizedText style={styles.emptyBody}>Yangi shaxsiy xabarlar va e’lonlar shu yerda ko‘rinadi.</LocalizedText>
+        </View>
       ) : (
-        <FlatList data={rows} keyExtractor={(item) => item.key} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />} contentContainerStyle={styles.list} renderItem={({ item }) => (
-          <Pressable onPress={() => void openRow(item)} style={({ pressed }) => [styles.row, item.unread > 0 && styles.rowUnread, pressed && { opacity: 0.75 }]} accessibilityRole="button">
-            <View style={[styles.icon, item.isDirect ? styles.privateIcon : styles.publicIcon]}><Ionicons name={item.isDirect ? 'chatbubble-ellipses' : 'megaphone-outline'} size={21} color={item.isDirect ? '#8B6BE8' : '#2D9B83'} /></View>
-            <View style={styles.copy}><View style={styles.rowTop}><LocalizedText style={styles.rowTitle} numberOfLines={1}>{item.title}</LocalizedText><LocalizedText style={styles.time}>{dateLabel(item.createdAt)}</LocalizedText></View><LocalizedText style={styles.body} numberOfLines={2}>{item.body}</LocalizedText><LocalizedText style={styles.kind}>{item.isDirect ? 'SHAXSIY XABAR' : 'UMUMIY BILDIRISHNOMA'}</LocalizedText></View>
-            {item.unread > 0 ? <View style={styles.count}><LocalizedText style={styles.countText}>{item.unread > 99 ? '99+' : item.unread}</LocalizedText></View> : <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />}
-          </Pressable>
-        )} />
+        <Animated.FlatList
+          data={rows}
+          keyExtractor={(item) => item.key}
+          renderItem={renderRow}
+          onScroll={scrollHandler}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + themeTokens.notifications.spacing.bottom }]}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}
+          removeClippedSubviews
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={7}
+        />
       )}
     </View>
   );
 }
 
-function makeStyles(colors: ReturnType<typeof getCommunityTokens>['colors'], isDark: boolean) {
+type NotificationPalette = ReturnType<typeof getCommunityTokens>['notifications'];
+type NotificationStyles = ReturnType<typeof makeStyles>;
+
+interface NotificationCardProps {
+  item: NotificationRow;
+  index: number;
+  styles: NotificationStyles;
+  palette: NotificationPalette;
+  onPress: () => void;
+}
+
+const NotificationCard = React.memo(function NotificationCard({ item, index, styles, palette, onPress }: NotificationCardProps) {
+  const entrance = useSharedValue(0);
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    entrance.value = withDelay(index * palette.motion.stagger, withTiming(1, { duration: palette.motion.entrance }));
+  }, [entrance, index, palette.motion.entrance, palette.motion.stagger]);
+  const entranceStyle = useAnimatedStyle(() => ({
+    opacity: entrance.value,
+    transform: [
+      { translateY: (1 - entrance.value) * 8 },
+      { scale: scale.value },
+    ],
+  }));
+  return (
+    <Animated.View style={[styles.cardOuter, entranceStyle]}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => { scale.value = withTiming(palette.motion.pressScale, { duration: palette.motion.press }); }}
+        onPressOut={() => { scale.value = withTiming(1, { duration: palette.motion.press }); }}
+        android_ripple={{ color: palette.colors.ripple, borderless: false }}
+        style={styles.row}
+        accessibilityRole="button"
+      >
+        <LinearGradient colors={palette.colors.cardGradient} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        <View style={[styles.icon, item.isDirect ? styles.privateIcon : styles.publicIcon]}>
+          <Ionicons
+            name={item.isDirect ? 'chatbubble-ellipses' : 'megaphone-outline'}
+            size={21}
+            color={item.isDirect ? palette.colors.privateAccent : palette.colors.publicAccent}
+          />
+        </View>
+        <View style={styles.copy}>
+          <View style={styles.rowTop}>
+            <LocalizedText style={styles.rowTitle} numberOfLines={1}>{item.title}</LocalizedText>
+            <LocalizedText style={styles.time} numberOfLines={1}>{dateLabel(item.createdAt)}</LocalizedText>
+          </View>
+          <LocalizedText style={styles.body} numberOfLines={2}>{item.body}</LocalizedText>
+          <View style={[styles.kind, item.isDirect ? styles.privateKind : styles.publicKind]}>
+            <LocalizedText style={[styles.kindText, item.isDirect ? styles.privateKindText : styles.publicKindText]}>
+              {item.isDirect ? 'SHAXSIY XABAR' : 'UMUMIY BILDIRISHNOMA'}
+            </LocalizedText>
+          </View>
+        </View>
+        {item.unread > 0 ? (
+          <View style={styles.count}><LocalizedText style={styles.countText}>{item.unread > 99 ? '99+' : item.unread}</LocalizedText></View>
+        ) : (
+          <Ionicons name="chevron-forward" size={15} color={palette.colors.chevron} />
+        )}
+      </Pressable>
+    </Animated.View>
+  );
+});
+
+function makeStyles(colors: ReturnType<typeof getCommunityTokens>['colors'], palette: NotificationPalette) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: 'transparent' },
-    header: { minHeight: 76, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface },
-    back: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-    title: { color: colors.text, fontSize: 18, fontWeight: '900' }, subtitle: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
-    headerAction: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-    list: { padding: 14, paddingBottom: 40, gap: 9 },
-    row: { minHeight: 88, borderRadius: 19, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
-    rowUnread: { borderColor: isDark ? 'rgba(139,203,255,0.42)' : 'rgba(36,125,184,0.28)', backgroundColor: isDark ? 'rgba(80,160,220,0.12)' : 'rgba(36,125,184,0.055)' },
-    icon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }, privateIcon: { backgroundColor: colors.primary + '18' }, publicIcon: { backgroundColor: 'rgba(45,155,131,0.13)' },
-    copy: { flex: 1, minWidth: 0 }, rowTop: { flexDirection: 'row', alignItems: 'center', gap: 8 }, rowTitle: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '800' }, time: { color: colors.textMuted, fontSize: 10 }, body: { color: colors.textMuted, fontSize: 12, lineHeight: 17, marginTop: 5 }, kind: { color: colors.textMuted, fontSize: 9, fontWeight: '800', letterSpacing: 0.8, marginTop: 6 },
-    count: { minWidth: 23, height: 23, paddingHorizontal: 5, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }, countText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
-    modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-    detailCard: { width: '100%', maxWidth: 440, maxHeight: '82%', borderRadius: 26, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: 18, overflow: 'hidden' },
+    header: {
+      minHeight: 78, paddingHorizontal: palette.spacing.screen, paddingVertical: 10,
+      flexDirection: 'row', alignItems: 'center', gap: palette.spacing.headerGap,
+      backgroundColor: palette.colors.headerSurface, zIndex: 2,
+    },
+    headerCopy: { flex: 1, minWidth: 0 },
+    back: {
+      width: palette.size.headerAction, height: palette.size.headerAction, borderRadius: palette.radius.header,
+      alignItems: 'center', justifyContent: 'center', backgroundColor: palette.colors.headerButton,
+      borderWidth: 1, borderColor: palette.colors.headerBorder, overflow: 'hidden', borderCurve: 'continuous',
+    },
+    title: { color: colors.text, fontSize: 22, lineHeight: 27, fontWeight: '800', letterSpacing: -0.45 },
+    subtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 18, marginTop: 2 },
+    headerAction: {
+      width: palette.size.headerAction, height: palette.size.headerAction, borderRadius: palette.radius.header,
+      alignItems: 'center', justifyContent: 'center', backgroundColor: palette.colors.headerButton,
+      borderWidth: 1, borderColor: palette.colors.headerBorder, overflow: 'hidden', borderCurve: 'continuous',
+    },
+    headerActionAccent: { backgroundColor: palette.colors.headerAccentSurface, borderColor: palette.colors.headerAccentBorder },
+    headerShadow: { position: 'absolute', left: 0, right: 0, bottom: -12, height: 13, zIndex: -1 },
+    list: { paddingHorizontal: palette.spacing.screen, paddingTop: palette.spacing.listTop, paddingBottom: palette.spacing.bottom },
+    cardOuter: { marginBottom: palette.spacing.cardGap },
+    row: {
+      minHeight: 94, borderRadius: palette.radius.card, borderWidth: 1, borderColor: palette.colors.cardBorder,
+      backgroundColor: palette.colors.cardSurface, padding: palette.spacing.cardPadding,
+      flexDirection: 'row', alignItems: 'center', gap: palette.spacing.cardGap,
+      overflow: 'hidden', borderCurve: 'continuous',
+    },
+    copy: { flex: 1, minWidth: 0, justifyContent: 'center' },
+    rowTop: { flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 0 },
+    rowTitle: { flex: 1, minWidth: 0, flexShrink: 1, color: colors.text, fontSize: 16, lineHeight: 21, fontWeight: '700' },
+    time: { flexShrink: 0, color: colors.textMuted, fontSize: 12, lineHeight: 16, fontWeight: '500' },
+    body: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, marginTop: 4, flexShrink: 1 },
+    kind: { alignSelf: 'flex-start', borderRadius: palette.radius.pill, paddingHorizontal: 9, paddingVertical: 4, marginTop: 7 },
+    kindText: { fontSize: 10, lineHeight: 13, fontWeight: '700', letterSpacing: 0.65 },
+    privateKind: { backgroundColor: palette.colors.privateChip },
+    publicKind: { backgroundColor: palette.colors.publicChip },
+    privateKindText: { color: palette.colors.privateAccent },
+    publicKindText: { color: palette.colors.publicAccent },
+    icon: { width: palette.size.icon, height: palette.size.icon, borderRadius: palette.radius.icon, alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderCurve: 'continuous' },
+    privateIcon: { backgroundColor: palette.colors.privateIcon },
+    publicIcon: { backgroundColor: palette.colors.publicIcon },
+    count: { minWidth: 23, height: 23, paddingHorizontal: 6, borderRadius: palette.radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+    countText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+    modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+    detailCard: {
+      width: '100%', maxWidth: 440, maxHeight: '82%', borderRadius: palette.radius.modal,
+      borderWidth: 1, borderColor: palette.colors.cardBorder, backgroundColor: palette.colors.cardSurface,
+      padding: 18, overflow: 'hidden', borderCurve: 'continuous',
+    },
     detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-    detailIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: 'rgba(45,155,131,0.13)', alignItems: 'center', justifyContent: 'center' },
-    detailClose: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+    detailIcon: { width: 48, height: 48, borderRadius: palette.radius.icon, backgroundColor: palette.colors.publicIcon, alignItems: 'center', justifyContent: 'center' },
+    detailClose: { width: 40, height: 40, borderRadius: palette.radius.header, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.colors.headerButton, borderWidth: 1, borderColor: palette.colors.headerBorder },
     detailScroll: { flexGrow: 0 },
     detailContent: { paddingBottom: 16 },
-    detailKind: { color: colors.primary, fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 9 },
-    detailTitle: { color: colors.text, fontSize: 19, lineHeight: 26, fontWeight: '900' },
-    detailDate: { color: colors.textMuted, fontSize: 11, marginTop: 8, marginBottom: 17 },
+    detailKind: { color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 0.8, marginBottom: 9 },
+    detailTitle: { color: colors.text, fontSize: 19, lineHeight: 27, fontWeight: '800' },
+    detailDate: { color: colors.textMuted, fontSize: 12, marginTop: 8, marginBottom: 17 },
     detailBody: { color: colors.text, fontSize: 14, lineHeight: 23 },
-    detailButton: { minHeight: 46, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-    detailButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }, emptyIcon: { width: 68, height: 68, borderRadius: 23, backgroundColor: colors.primary + '18', alignItems: 'center', justifyContent: 'center', marginBottom: 15 }, emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '900', textAlign: 'center' }, emptyBody: { color: colors.textMuted, fontSize: 12, lineHeight: 19, textAlign: 'center', marginTop: 7, maxWidth: 270 }, error: { color: colors.textMuted, textAlign: 'center' }, retry: { color: colors.primary, fontWeight: '800', marginTop: 12 },
+    detailButton: { minHeight: 46, borderRadius: palette.radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+    detailButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
+    emptyIcon: { width: 68, height: 68, borderRadius: palette.radius.card, backgroundColor: palette.colors.privateIcon, alignItems: 'center', justifyContent: 'center', marginBottom: 15 },
+    emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '800', textAlign: 'center' },
+    emptyBody: { color: colors.textMuted, fontSize: 12, lineHeight: 19, textAlign: 'center', marginTop: 7, maxWidth: 270 },
+    error: { color: colors.textMuted, textAlign: 'center' },
+    retry: { color: colors.primary, fontWeight: '800', marginTop: 12 },
   });
 }
