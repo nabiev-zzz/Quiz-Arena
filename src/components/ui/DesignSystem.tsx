@@ -33,7 +33,7 @@ export function AppBackground({ children, style }: { children: React.ReactNode; 
   const { mode, isLiquidGlass } = useTheme();
   const palette = getCommunityTokens(mode, isLiquidGlass).notifications;
   return (
-    <View style={[styles.background, style]}>
+    <View pointerEvents="none" style={[styles.background, style]}>
       <LinearGradient
         colors={palette.colors.screenGradient}
         locations={[0, 0.52, 1]}
