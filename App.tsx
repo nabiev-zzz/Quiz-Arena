@@ -725,6 +725,19 @@ function AppContent() {
             setCompletedLessonDurationSeconds(0);
             lessonStartedAt.current = Date.now();
           })}
+          onTopicResume={(subjectId, topicId) => requireAuth(() => {
+            const subject = learningSubjects.find((item) => item.id === subjectId);
+            const topic = subject?.topics.find((item) => item.id === topicId);
+            if (!subject || !topic) {
+              Alert.alert('Dars topilmadi', 'Bu mavzu katalogda topilmadi. Fanlar bo‘limidan mavzuni qayta ochib ko‘ring.');
+              return;
+            }
+            setSelectedSubject(subject);
+            setSelectedTopic(topic);
+            setLearningLessonMode(true);
+            setCompletedLessonDurationSeconds(0);
+            lessonStartedAt.current = Date.now();
+          })}
         />
       );
     }
