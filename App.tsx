@@ -866,7 +866,7 @@ function AppContent() {
         style={[styles.loadingScreen, { backgroundColor }]}
         edges={['top', 'bottom']}
       >
-        <StatusBar style="light" translucent backgroundColor="transparent" />
+        <StatusBar style="light" backgroundColor="transparent" />
         <ActivityIndicator size="large" color="#A88FFF" />
         <LocalizedText style={[styles.loadingText, { color: mutedColor }]}>
           ZukkoLab yuklanmoqda...
@@ -882,7 +882,7 @@ function AppContent() {
       style={[styles.safe, { backgroundColor: 'transparent' }]}
       edges={['top', 'left', 'right']}
     >
-      <StatusBar style="light" translucent backgroundColor="transparent" />
+      <StatusBar style="light" backgroundColor="transparent" />
       {tab !== 'battle' && tab !== 'ranking' && tab !== 'profile' ? (
         <>
         </>
@@ -919,7 +919,7 @@ function AppContent() {
         onRequestClose={() => { pendingProtectedAction.current = null; setShowAuthGate(false); }}
       >
         <SafeAreaView style={[styles.safe, { backgroundColor }]} edges={['top', 'bottom']}>
-          <StatusBar style="light" translucent backgroundColor="transparent" />
+          <StatusBar style="light" backgroundColor="transparent" />
           <Pressable
             onPress={() => { pendingProtectedAction.current = null; setShowAuthGate(false); }}
             style={{ alignSelf: 'flex-end', marginHorizontal: 18, marginTop: 8, width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.colors.surfaceElevated }}
