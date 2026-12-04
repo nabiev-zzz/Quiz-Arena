@@ -1,40 +1,72 @@
-import { LocalizedText, showLocalizedAlert } from '../i18n/LocalizedText';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LocalizedText } from '../i18n/LocalizedText';
 import ProfileEffect from '../components/ProfileEffect';
 import ProfileAtmosphere from '../components/ProfileAtmosphere';
-import { GlassSurface } from '../components/ui';
 import { useTheme } from '../theme/ThemeContext';
-import {
-  followUser, getPublicUserProfile, getUserFollowers, getUserFollowing, unfollowUser,
-  type PublicUser,
-} from '../services/userService';
+import { getCommunityTokens } from '../theme/communityTokens';
+import { followUser, getPublicUserProfile, getUserFollowers, getUserFollowing, unfollowUser, type PublicUser } from '../services/userService';
 import { getProfileAchievements } from '../utils/profileAchievements';
 
-interface Props {
-  username: string;
-  onBack: () => void;
-  onMessagePress: (userId: string) => void;
-}
+interface Props { username: string; onBack: () => void; onMessagePress: (userId: string) => void; }
 type ConnectionTab = 'followers' | 'following';
 
+const formatCount = (value: number | null | undefined) => {
+  const count = Math.max(0, Number(value) || 0);
+  if (count >= 1_000_000) return (count / 1_000_000).toFixed(count >= 10_000_000 ? 0 : 1).replace('.', ',') + 'M';
+  if (count >= 1_000) return (count / 1_000).toFixed(count >= 10_000 ? 0 : 1).replace('.', ',') + 'K';
+  return new Intl.NumberFormat('uz-UZ').format(count);
+};
+const makeInitials = (name: string) => name.split(/\s+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toLocaleUpperCase();
+const avatarGradientIndex = (id: string, count: number) => {
+  let hash = 0;
+  for (let index = 0; index < id.length; index += 1) hash = (hash * 31 + id.charCodeAt(index)) | 0;
+  return Math.abs(hash) % count;
+};
+
 export default function PublicProfileScreen({ username, onBack, onMessagePress }: Props) {
-  const { tokens, isDark } = useTheme();
-  const colors = tokens.colors;
+  const { mode, isLiquidGlass } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const palette = useMemo(() => getCommunityTokens(mode, isLiquidGlass).publicProfile, [mode, isLiquidGlass]);
+  const styles = useMemo(() => makeStyles(palette), [palette]);
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler({ onScroll: (event) => { scrollY.value = event.contentOffset.y; } });
+  const compactStyle = useAnimatedStyle(() => {
+    const opacity = interpolate(scrollY.value, [72, 132], [0, 1], Extrapolation.CLAMP);
+    return { opacity, transform: [{ translateY: (1 - opacity) * 7 }] };
+  });
+  const heroStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: interpolate(scrollY.value, [0, 220], [0, -13], Extrapolation.CLAMP) }],
+  }));
+
   const [profile, setProfile] = useState<PublicUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmUnfollow, setConfirmUnfollow] = useState(false);
   const [connectionTab, setConnectionTab] = useState<ConnectionTab | null>(null);
   const [connections, setConnections] = useState<PublicUser[]>([]);
   const [connectionsLoading, setConnectionsLoading] = useState(false);
+  const [bioExpanded, setBioExpanded] = useState(false);
+
+  const loadProfile = useCallback(async () => {
+    setLoading(true); setLoadError(false);
+    try { setProfile(await getPublicUserProfile(username)); }
+    catch { setProfile(null); setLoadError(true); }
+    finally { setLoading(false); }
+  }, [username]);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    setLoading(true); setLoadError(false);
     getPublicUserProfile(username)
       .then((data) => { if (active) setProfile(data); })
-      .catch((error) => showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Profilni yuklab bo‘lmadi'))
+      .catch(() => { if (active) { setProfile(null); setLoadError(true); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [username]);
@@ -45,130 +77,242 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
     setConnectionsLoading(true);
     const request = connectionTab === 'followers' ? getUserFollowers(profile.id) : getUserFollowing(profile.id);
     request.then((rows) => { if (active) setConnections(rows); })
-      .catch((error) => showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Ro‘yxat yuklanmadi'))
+      .catch(() => { if (active) setConnections([]); })
       .finally(() => { if (active) setConnectionsLoading(false); });
     return () => { active = false; };
   }, [connectionTab, profile?.id]);
 
-  const toggleFollow = async () => {
+  const performFollow = useCallback(async () => {
     if (!profile || busy) return;
-    setBusy(true);
+    setBusy(true); setConfirmUnfollow(false);
     try {
-      const result = profile.isFollowing
-        ? await unfollowUser(profile.id)
-        : await followUser(profile.id);
+      const result = profile.isFollowing ? await unfollowUser(profile.id) : await followUser(profile.id);
       setProfile({ ...profile, isFollowing: result.following, followersCount: result.followersCount });
-    } catch (error) {
-      showLocalizedAlert('Xatolik', error instanceof Error ? error.message : 'Amal bajarilmadi');
-    } finally {
-      setBusy(false);
-    }
-  };
+    } catch {
+      // Keep the current relationship state; raw server errors are not exposed.
+    } finally { setBusy(false); }
+  }, [busy, profile]);
 
-  const styles = makeStyles(colors, isDark);
-  if (loading) return <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /></View>;
-  if (!profile) return <View style={styles.screen}><Pressable onPress={onBack} style={styles.back}><Ionicons name="arrow-back" size={21} color={colors.text} /><LocalizedText style={styles.backText}>Orqaga</LocalizedText></Pressable><LocalizedText style={styles.empty}>Profil topilmadi</LocalizedText></View>;
+  const achievements = useMemo(
+    () => getProfileAchievements(profile?.xp ?? 0, profile?.level ?? 1, profile?.rankPoints ?? 0).filter((item) => item.unlocked),
+    [profile?.xp, profile?.level, profile?.rankPoints],
+  );
+  const initials = profile ? makeInitials(profile.displayName) : '';
+  const gradients = palette.colors.avatarGradients;
+  const avatarGradient = gradients[profile ? avatarGradientIndex(profile.id, gradients.length) : 0];
 
-  const initials = profile.displayName.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+  if (loading) return (
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <LinearGradient colors={palette.colors.screenGradient} style={StyleSheet.absoluteFill} />
+      <View style={[styles.navigationBar, { paddingHorizontal: palette.spacing.screen }]}>
+        <View style={styles.backButton}><Ionicons name="chevron-back" size={21} color={palette.colors.textPrimary} /></View>
+      </View>
+      <ProfileSkeleton styles={styles} />
+    </View>
+  );
+
+  if (!profile) return (
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <LinearGradient colors={palette.colors.screenGradient} style={StyleSheet.absoluteFill} />
+      <View style={[styles.navigationBar, { paddingHorizontal: palette.spacing.screen }]}>
+        <Pressable onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Orqaga">
+          <Ionicons name="chevron-back" size={21} color={palette.colors.textPrimary} />
+        </Pressable>
+      </View>
+      <View style={styles.failureState}>
+        <View style={styles.failureIcon}><Ionicons name="person-outline" size={29} color={palette.colors.textTertiary} /></View>
+        <LocalizedText style={styles.failureTitle}>{loadError ? 'Profil yuklanmadi' : 'Foydalanuvchi topilmadi'}</LocalizedText>
+        <LocalizedText style={styles.failureBody}>{loadError ? 'Ulanishda muammo yuz berdi. Birozdan so‘ng qayta urinib ko‘ring.' : 'Bu profil mavjud emas yoki o‘chirilgan.'}</LocalizedText>
+        {loadError ? <Pressable onPress={() => void loadProfile()} style={styles.retryButton} accessibilityRole="button" accessibilityLabel="Qayta urinib ko‘rish">
+          <Ionicons name="refresh-outline" size={18} color={palette.colors.primary} />
+          <LocalizedText style={styles.retryText}>Qayta urinib ko‘rish</LocalizedText>
+        </Pressable> : null}
+      </View>
+    </View>
+  );
+
+  const rankName = (profile.rankTier || 'Bronze') + ' ligasi';
+  const showActions = !profile.isSelf;
+  const showLongBio = (profile.bio?.length ?? 0) > 110;
+  const statWidth = (Math.min(width, 520) - palette.spacing.screen * 2 - palette.spacing.sm * 2) / 3;
 
   return (
     <View style={styles.screen}>
+      <LinearGradient colors={palette.colors.screenGradient} locations={[0, 0.56, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <ProfileAtmosphere value={profile.profileFrame} />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={onBack} style={styles.back}><Ionicons name="arrow-back" size={21} color={colors.text} /><LocalizedText style={styles.backText}>Orqaga</LocalizedText></Pressable>
-        <View style={styles.identity}>
-          <View style={styles.avatarColumn}>
-            <ProfileEffect value={profile.profileFrame} variant="hero" style={styles.avatarEffectStage}>
-              <View style={[styles.avatarRing, profile.profileFrame === 'aurora' ? styles.frameAurora : profile.profileFrame === 'royal' ? styles.frameRoyal : profile.profileFrame === 'ocean' ? styles.frameOcean : profile.profileFrame === 'neon3d' ? styles.frameNeon3d : profile.profileFrame === 'inferno3d' ? styles.frameInferno3d : profile.profileFrame === 'frost3d' ? styles.frameFrost3d : profile.profileFrame === 'galaxy3d' ? styles.frameGalaxy3d : null]}>
-                {profile.avatarUrl ? <Image source={{ uri: profile.avatarUrl }} style={styles.avatar} /> : <View style={styles.avatarFallback}><LocalizedText style={styles.initials}>{initials || '?'}</LocalizedText></View>}
-                {profile.avatarDecoration ? <View style={styles.decoration}><Ionicons name={profile.avatarDecoration === 'crown' ? 'ribbon' : profile.avatarDecoration === 'laurel' ? 'leaf' : 'sparkles'} size={13} color="#F3C96A" /></View> : null}
-              </View>
-            </ProfileEffect>
-            <LocalizedText style={styles.username} numberOfLines={1} ellipsizeMode="middle">@{profile.username}</LocalizedText>
+      <Animated.View style={[styles.compactBar, { paddingTop: insets.top, paddingHorizontal: palette.spacing.screen }, compactStyle]}>
+        <View style={styles.compactIdentity}>
+          {profile.avatarUrl ? <Image source={{ uri: profile.avatarUrl }} style={styles.compactAvatar} /> :
+            <LinearGradient colors={avatarGradient} style={styles.compactAvatar}><LocalizedText style={styles.compactInitials}>{initials || '?'}</LocalizedText></LinearGradient>}
+          <View style={styles.compactCopy}>
+            <LocalizedText numberOfLines={1} style={styles.compactName}>{profile.displayName}</LocalizedText>
+            <LocalizedText numberOfLines={1} style={styles.compactUsername}>@{profile.username}</LocalizedText>
           </View>
-          <View style={styles.identityInfo}>
-            <LocalizedText style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} allowFontScaling>{profile.displayName}</LocalizedText>
-            <View style={styles.counts}>
-              <Pressable style={styles.count} onPress={() => setConnectionTab('followers')} accessibilityRole="button">
-                <LocalizedText style={styles.countNumber}>{profile.followersCount}</LocalizedText>
-                <LocalizedText style={styles.countLabel}>Kuzatuvchilar</LocalizedText>
+        </View>
+      </Animated.View>
+      <View style={[styles.navigationBar, { paddingTop: insets.top + palette.spacing.sm, paddingHorizontal: palette.spacing.screen }]}>
+        <Pressable onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Orqaga">
+          <Ionicons name="chevron-back" size={21} color={palette.colors.textPrimary} />
+        </Pressable>
+      </View>
+
+      <Animated.ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + palette.spacing['3xl'] + palette.spacing.lg, paddingBottom: insets.bottom + palette.spacing['3xl'] }]}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+      >
+        <Animated.View style={[styles.hero, heroStyle]}>
+          <ProfileEffect value={profile.profileFrame} variant="hero" style={styles.avatarEffect}>
+            <LinearGradient colors={['#8BCBFF', '#477FB7', '#27516F']} style={styles.avatarRing}>
+              <View style={styles.avatarInner}>
+                {profile.avatarUrl ? <Image source={{ uri: profile.avatarUrl }} style={styles.avatarImage} resizeMode="cover" /> :
+                  <LinearGradient colors={avatarGradient} style={styles.avatarFallback}><LocalizedText style={styles.initials}>{initials || '?'}</LocalizedText></LinearGradient>}
+              </View>
+            </LinearGradient>
+            {profile.avatarDecoration ? <View style={styles.avatarDecoration}>
+              <Ionicons name={profile.avatarDecoration === 'crown' ? 'ribbon' : profile.avatarDecoration === 'laurel' ? 'leaf' : 'sparkles'} size={14} color="#F3C96A" />
+            </View> : null}
+          </ProfileEffect>
+          <View style={styles.heroCopy}>
+            <LocalizedText style={styles.displayName} numberOfLines={2} ellipsizeMode="tail">{profile.displayName}</LocalizedText>
+            <LocalizedText style={styles.usernameText} numberOfLines={1} ellipsizeMode="middle">@{profile.username}</LocalizedText>
+            <View style={styles.rankPill}>
+              <Ionicons name="medal" size={14} color={palette.colors.bronze} />
+              <LocalizedText style={styles.rankPillText}>{rankName}</LocalizedText>
+            </View>
+          </View>
+        </Animated.View>
+
+        <View style={styles.connectionStats}>
+          <Pressable onPress={() => setConnectionTab('followers')} style={styles.connectionStat} accessibilityRole="button" accessibilityLabel={formatCount(profile.followersCount) + ' Kuzatuvchilar'}>
+            <LocalizedText style={styles.connectionNumber} numberOfLines={1}>{formatCount(profile.followersCount)}</LocalizedText>
+            <LocalizedText style={styles.connectionLabel} numberOfLines={1}>Kuzatuvchilar</LocalizedText>
+          </Pressable>
+          <View style={styles.connectionDivider} />
+          <Pressable onPress={() => setConnectionTab('following')} style={styles.connectionStat} accessibilityRole="button" accessibilityLabel={formatCount(profile.followingCount) + ' Kuzatilayotganlar'}>
+            <LocalizedText style={styles.connectionNumber} numberOfLines={1}>{formatCount(profile.followingCount)}</LocalizedText>
+            <LocalizedText style={styles.connectionLabel} numberOfLines={1}>Kuzatilayotganlar</LocalizedText>
+          </Pressable>
+        </View>
+
+        {profile.bio ? <View style={styles.bioBlock}>
+          <LocalizedText style={styles.bioText} numberOfLines={bioExpanded ? undefined : 3}>{profile.bio}</LocalizedText>
+          {showLongBio ? <Pressable onPress={() => setBioExpanded((value) => !value)} hitSlop={palette.spacing.xs} accessibilityRole="button">
+            <LocalizedText style={styles.moreText}>{bioExpanded ? 'Kamroq' : 'Ko‘proq'}</LocalizedText>
+          </Pressable> : null}
+        </View> : null}
+
+        {showActions ? <View style={styles.actions}>
+          <Pressable onPress={() => onMessagePress(profile.id)} style={({ pressed }) => [styles.messageButton, pressed && styles.buttonPressed]} accessibilityRole="button" accessibilityLabel="Xabar yozish">
+            <Ionicons name="paper-plane-outline" size={20} color={palette.colors.textPrimary} />
+            <LocalizedText style={styles.messageButtonText}>Xabar yozish</LocalizedText>
+          </Pressable>
+          <Pressable
+            disabled={busy}
+            onPress={() => profile.isFollowing ? setConfirmUnfollow(true) : void performFollow()}
+            style={({ pressed }) => [styles.followButton, profile.isFollowing && styles.followingButton, pressed && !busy && styles.buttonPressed]}
+            accessibilityRole="button"
+            accessibilityLabel={profile.isFollowing ? 'Kuzatuvni bekor qilish' : 'Kuzatish'}
+            accessibilityState={{ disabled: busy, selected: Boolean(profile.isFollowing) }}
+          >
+            {busy ? <ActivityIndicator size="small" color={profile.isFollowing ? palette.colors.textPrimary : '#FFFFFF'} /> : <>
+              <Ionicons name={profile.isFollowing ? 'checkmark-circle' : 'person-add-outline'} size={20} color={profile.isFollowing ? palette.colors.textPrimary : '#FFFFFF'} />
+              <LocalizedText style={[styles.followButtonText, profile.isFollowing && styles.followingButtonText]}>{profile.isFollowing ? 'Kuzatilmoqda' : 'Kuzatish'}</LocalizedText>
+            </>}
+          </Pressable>
+        </View> : null}
+
+        <View style={styles.section}>
+          <LocalizedText style={styles.sectionTitle}>Natijalar</LocalizedText>
+          <View style={styles.resultsRow}>
+            <ResultCard icon="flash" value={formatCount(profile.xp)} label="XP" tint={palette.colors.xp} styles={styles} width={statWidth} />
+            <ResultCard icon="layers" value={formatCount(profile.level)} label="Daraja" tint={palette.colors.level} styles={styles} width={statWidth} />
+            <ResultCard icon="trophy" value={formatCount(profile.rankPoints ?? 0)} label="RP" tint={palette.colors.rp} styles={styles} width={statWidth} />
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <LocalizedText style={styles.sectionTitle}>Liga</LocalizedText>
+          <View style={styles.leagueCard}>
+            <View style={styles.leagueIcon}><Ionicons name="medal" size={25} color={palette.colors.bronze} /></View>
+            <View style={styles.leagueCopy}>
+              <LocalizedText style={styles.leagueName}>{rankName}</LocalizedText>
+              <LocalizedText style={styles.leagueHint}>ZukkoLab rank</LocalizedText>
+            </View>
+            <View style={styles.leagueArrow}><Ionicons name="chevron-forward" size={18} color={palette.colors.textTertiary} /></View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <LocalizedText style={styles.sectionTitle}>Erishgan yutuqlari</LocalizedText>
+          {achievements.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.achievementList}>
+            {achievements.map((achievement) => <View key={achievement.id} style={styles.achievementCard}>
+              <View style={styles.achievementIcon}><Ionicons name={achievement.icon} size={22} color={palette.colors.bronze} /></View>
+              <LocalizedText style={styles.achievementName} numberOfLines={1}>{achievement.title}</LocalizedText>
+              <LocalizedText style={styles.achievementDescription} numberOfLines={2}>{achievement.description}</LocalizedText>
+            </View>)}
+          </ScrollView> : <View style={styles.emptyAchievements}>
+            <View style={styles.emptyAchievementIcon}><Ionicons name="ribbon-outline" size={27} color={palette.colors.textTertiary} /></View>
+            <LocalizedText style={styles.emptyAchievementText}>Hozircha yutuqlar yo‘q</LocalizedText>
+          </View>}
+        </View>
+      </Animated.ScrollView>
+
+      <Modal visible={confirmUnfollow} transparent animationType="fade" onRequestClose={() => setConfirmUnfollow(false)}>
+        <View style={styles.confirmBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setConfirmUnfollow(false)} accessibilityRole="button" accessibilityLabel="Yopish" />
+          <View style={styles.confirmCard}>
+            <View style={styles.confirmIcon}><Ionicons name="person-remove-outline" size={24} color={palette.colors.primary} /></View>
+            <LocalizedText style={styles.confirmTitle}>Kuzatuvni bekor qilasizmi?</LocalizedText>
+            <LocalizedText style={styles.confirmBody}>Bu foydalanuvchini kuzatishni to‘xtatmoqchimisiz?</LocalizedText>
+            <View style={styles.confirmActions}>
+              <Pressable onPress={() => setConfirmUnfollow(false)} style={styles.cancelButton} accessibilityRole="button">
+                <LocalizedText style={styles.cancelButtonText}>Bekor qilish</LocalizedText>
               </Pressable>
-              <View style={styles.separator} />
-              <Pressable style={styles.count} onPress={() => setConnectionTab('following')} accessibilityRole="button">
-                <LocalizedText style={styles.countNumber}>{profile.followingCount ?? 0}</LocalizedText>
-                <LocalizedText style={styles.countLabel}>Kuzatilayotganlar</LocalizedText>
+              <Pressable onPress={() => void performFollow()} style={styles.confirmButton} accessibilityRole="button">
+                <LocalizedText style={styles.confirmButtonText}>Ha, bekor qilish</LocalizedText>
               </Pressable>
             </View>
           </View>
         </View>
-        {!!profile.bio && <LocalizedText style={styles.bio}>{profile.bio}</LocalizedText>}
-        {!profile.bio && <LocalizedText style={styles.bioPlaceholder}>Hozircha bio qo‘shilmagan</LocalizedText>}
-        {!profile.isSelf && (
-          <View style={styles.socialActions}>
-            <Pressable onPress={() => onMessagePress(profile.id)} style={styles.messageButton}>
-              <Ionicons name="paper-plane-outline" size={16} color={colors.primary} />
-              <LocalizedText style={styles.messageButtonText}>Xabar yozish</LocalizedText>
-            </Pressable>
-            <Pressable disabled={busy} onPress={toggleFollow} style={[styles.followButton, profile.isFollowing && styles.followingButton]}>
-              <Ionicons name={profile.isFollowing ? 'checkmark' : 'person-add-outline'} size={15} color={profile.isFollowing ? colors.text : '#FFFFFF'} />
-              <LocalizedText style={[styles.followButtonText, profile.isFollowing && styles.followingText]}>{busy ? '...' : profile.isFollowing ? 'Kuzatilmoqda' : 'Kuzatish'}</LocalizedText>
-            </Pressable>
-          </View>
-        )}
-
-        <LocalizedText style={styles.sectionTitle}>Natijalar</LocalizedText>
-        <View style={styles.stats}>
-          <GlassSurface intensity={isDark ? 30 : 38} style={styles.stat}><LocalizedText style={styles.statValue}>{profile.xp}</LocalizedText><LocalizedText style={styles.statLabel}>XP</LocalizedText></GlassSurface>
-          <GlassSurface intensity={isDark ? 30 : 38} style={styles.stat}><LocalizedText style={styles.statValue}>{profile.level}</LocalizedText><LocalizedText style={styles.statLabel}>Daraja</LocalizedText></GlassSurface>
-          <GlassSurface intensity={isDark ? 30 : 38} style={styles.stat}><LocalizedText style={styles.statValue}>{profile.rankPoints ?? 0}</LocalizedText><LocalizedText style={styles.statLabel}>RP</LocalizedText></GlassSurface>
-        </View>
-        <LocalizedText style={styles.sectionTitle}>Erishgan yutuqlari</LocalizedText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
-          {getProfileAchievements(profile.xp ?? 0, profile.level ?? 1, profile.rankPoints ?? 0).filter((item) => item.unlocked).map((achievement) => (
-            <GlassSurface key={achievement.id} intensity={isDark ? 30 : 38} style={styles.achievementCard}>
-              <Ionicons name={achievement.icon} size={20} color="#EFCB78" />
-              <LocalizedText style={styles.rankName}>{achievement.title}</LocalizedText>
-              <LocalizedText style={styles.rankHint}>{achievement.description}</LocalizedText>
-            </GlassSurface>
-          ))}
-          {getProfileAchievements(profile.xp ?? 0, profile.level ?? 1, profile.rankPoints ?? 0).every((item) => !item.unlocked) ? <LocalizedText style={styles.rankHint}>Hozircha yutuqlar yo‘q</LocalizedText> : null}
-        </ScrollView>
-        <GlassSurface intensity={isDark ? 30 : 38} style={styles.rankCard}>
-          <Ionicons name="medal-outline" size={22} color="#EFCB78" />
-          <View style={styles.rankText}><LocalizedText style={styles.rankName}>{profile.rankTier || 'Bronze'} ligasi</LocalizedText><LocalizedText style={styles.rankHint}>ZukkoLab rank</LocalizedText></View>
-        </GlassSurface>
-      </ScrollView>
+      </Modal>
 
       <Modal visible={Boolean(connectionTab)} transparent animationType="slide" onRequestClose={() => setConnectionTab(null)}>
         <View style={styles.modalBackdrop}>
-          <Pressable style={styles.modalDismiss} onPress={() => setConnectionTab(null)} />
-          <View style={styles.connectionSheet}>
+          <Pressable style={styles.modalDismiss} onPress={() => setConnectionTab(null)} accessibilityRole="button" accessibilityLabel="Yopish" />
+          <View style={[styles.connectionSheet, { paddingBottom: insets.bottom + palette.spacing.lg }]}>
             <View style={styles.sheetHandle} />
             <View style={styles.sheetHeader}>
-              <View>
+              <View style={styles.sheetCopy}>
                 <LocalizedText style={styles.sheetTitle}>{connectionTab === 'followers' ? 'Obunachilar' : 'Kuzatilayotganlar'}</LocalizedText>
                 <LocalizedText style={styles.sheetSubtitle}>{connectionTab === 'followers' ? 'Bu profilni kuzatayotganlar' : 'Bu profil kuzatayotgan foydalanuvchilar'}</LocalizedText>
               </View>
-              <Pressable onPress={() => setConnectionTab(null)} style={styles.sheetClose}><Ionicons name="close" size={20} color={colors.text} /></Pressable>
+              <Pressable onPress={() => setConnectionTab(null)} style={styles.sheetClose} accessibilityRole="button" accessibilityLabel="Yopish">
+                <Ionicons name="close" size={20} color={palette.colors.textPrimary} />
+              </Pressable>
             </View>
-            {connectionsLoading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 34 }} /> : (
+            {connectionsLoading ? <View style={styles.connectionLoading}><ActivityIndicator color={palette.colors.primary} /></View> :
               <ScrollView style={styles.connectionList} showsVerticalScrollIndicator={false}>
                 {connections.map((person) => {
-                  const personInitials = person.displayName.split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
-                  return (
-                    <View key={person.id} style={styles.connectionRow}>
-                      {person.avatarUrl ? <Image source={{ uri: person.avatarUrl }} style={styles.connectionAvatar} /> : <View style={styles.connectionAvatarFallback}><LocalizedText style={styles.connectionInitials}>{personInitials || '?'}</LocalizedText></View>}
-                      <View style={styles.connectionCopy}>
-                        <LocalizedText style={styles.connectionName} numberOfLines={1}>{person.displayName}</LocalizedText>
-                        <LocalizedText style={styles.connectionHandle} numberOfLines={1}>@{person.username}</LocalizedText>
-                        {person.bio ? <LocalizedText style={styles.connectionBio} numberOfLines={1}>{person.bio}</LocalizedText> : null}
-                      </View>
+                  const personInitials = makeInitials(person.displayName);
+                  const personGradient = palette.colors.avatarGradients[avatarGradientIndex(person.id, palette.colors.avatarGradients.length)];
+                  return <View key={person.id} style={styles.connectionRow}>
+                    {person.avatarUrl ? <Image source={{ uri: person.avatarUrl }} style={styles.connectionAvatar} /> :
+                      <LinearGradient colors={personGradient} style={styles.connectionAvatar}><LocalizedText style={styles.connectionInitials}>{personInitials || '?'}</LocalizedText></LinearGradient>}
+                    <View style={styles.connectionCopy}>
+                      <LocalizedText style={styles.connectionName} numberOfLines={1}>{person.displayName}</LocalizedText>
+                      <LocalizedText style={styles.connectionHandle} numberOfLines={1}>@{person.username}</LocalizedText>
+                      {person.bio ? <LocalizedText style={styles.connectionBio} numberOfLines={1}>{person.bio}</LocalizedText> : null}
                     </View>
-                  );
+                  </View>;
                 })}
-                {!connections.length && <View style={styles.connectionEmpty}><Ionicons name="people-outline" size={28} color={colors.textMuted} /><LocalizedText style={styles.connectionEmptyText}>Bu ro‘yxat hozircha bo‘sh</LocalizedText></View>}
-              </ScrollView>
-            )}
+                {!connections.length ? <View style={styles.connectionEmpty}>
+                  <Ionicons name="people-outline" size={28} color={palette.colors.textTertiary} />
+                  <LocalizedText style={styles.connectionEmptyText}>Bu ro‘yxat hozircha bo‘sh</LocalizedText>
+                </View> : null}
+              </ScrollView>}
           </View>
         </View>
       </Modal>
@@ -176,77 +320,157 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
   );
 }
 
-function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors'], isDark: boolean) {
-  return StyleSheet.create({
-    screen: { flex: 1, backgroundColor: 'transparent', position: 'relative' },
-    scroll: { flex: 1, backgroundColor: 'transparent' },
-    content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 132 },
-    loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent' },
-    back: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, marginBottom: 12 },
-    backText: { color: colors.text, fontSize: 14, fontWeight: '700' },
-    empty: { color: colors.textMuted, textAlign: 'center', marginTop: 40 },
-    identity: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 12, marginHorizontal: -2, width: 'auto' },
-    avatarColumn: { width: 132, flexShrink: 0, alignItems: 'center' },
-    avatarEffectStage: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: [{ translateX: -23 }] },
-    identityInfo: { flex: 1, minWidth: 0, height: 132, justifyContent: 'space-between', paddingVertical: 0 },
-    avatarRing: { width: 116, height: 116, borderRadius: 58, padding: 3, borderWidth: 2, borderColor: 'rgba(157,133,232,0.65)', flexShrink: 0 },
-    frameAurora: { borderColor: '#A78BFA', borderWidth: 4 },
-    frameRoyal: { borderColor: '#EFCB78', borderWidth: 4 },
-    frameOcean: { borderColor: '#60A5FA', borderWidth: 4 },
-    frameNeon3d: { borderColor: '#D8B4FE', borderWidth: 5, shadowColor: '#A855F7', shadowOpacity: 1, shadowRadius: 17, shadowOffset: { width: 0, height: 0 }, elevation: 14 },
-    frameInferno3d: { borderColor: '#FDBA74', borderWidth: 5, shadowColor: '#F97316', shadowOpacity: 1, shadowRadius: 17, shadowOffset: { width: 0, height: 0 }, elevation: 14 },
-    frameFrost3d: { borderColor: '#BAE6FD', borderWidth: 5, shadowColor: '#38BDF8', shadowOpacity: 1, shadowRadius: 17, shadowOffset: { width: 0, height: 0 }, elevation: 14 },
-    frameGalaxy3d: { borderColor: '#C4B5FD', borderWidth: 5, shadowColor: '#818CF8', shadowOpacity: 1, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 16 },
-    avatar: { width: '100%', height: '100%', borderRadius: 50 },
-    avatarFallback: { flex: 1, borderRadius: 50, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceElevated },
-    initials: { color: colors.text, fontSize: 34, fontWeight: '800' },
-    decoration: { position: 'absolute', right: -3, bottom: 0, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.glassBorder },
+interface ResultCardProps {
+  icon: React.ComponentProps<typeof Ionicons>['name']; value: string; label: string; tint: string;
+  styles: ReturnType<typeof makeStyles>; width: number;
+}
+const ResultCard = React.memo(function ResultCard({ icon, value, label, tint, styles, width }: ResultCardProps) {
+  return <View style={[styles.resultCard, { width }]}>
+    <View style={[styles.resultIcon, { backgroundColor: tint + '24' }]}><Ionicons name={icon} size={20} color={tint} /></View>
+    <LocalizedText style={styles.resultValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>{value}</LocalizedText>
+    <LocalizedText style={styles.resultLabel} numberOfLines={1}>{label}</LocalizedText>
+  </View>;
+});
 
-    name: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5, flexShrink: 1, minWidth: 0, maxWidth: '100%' },
-    username: { color: colors.textMuted, fontSize: 11.5, lineHeight: 16, marginTop: 2, marginLeft: -7, fontWeight: '700', textAlign: 'left', alignSelf: 'stretch' },
-    bio: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, textAlign: 'left', marginTop: 8 },
-    bioPlaceholder: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: 8, fontStyle: 'italic' },
-    counts: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 12, marginTop: 0 },
-    count: { alignItems: 'flex-start', paddingVertical: 0, gap: 1 },
-    countNumber: { color: colors.text, fontSize: 18, fontWeight: '900', lineHeight: 21 },
-    countLabel: { color: colors.textMuted, fontSize: 9, marginTop: 0, fontWeight: '700' },
-    separator: { width: 1, height: 27, backgroundColor: colors.border },
-    socialActions: { flexDirection: 'row', width: '100%', gap: 9, marginTop: 8 },
-    messageButton: { flex: 1, minHeight: 42, borderRadius: 13, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: isDark ? 'rgba(139,203,255,0.12)' : 'rgba(36,125,184,0.08)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-    messageButtonText: { color: colors.primary, fontSize: 11, fontWeight: '900' },
-    followButton: { flex: 1, minHeight: 42, borderRadius: 13, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-    followingButton: { backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.border },
-    followButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-    followingText: { color: colors.text },
-    sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 22, marginBottom: 10 },
-    stats: { flexDirection: 'row', gap: 9 },
-    stat: { flex: 1, alignItems: 'center', paddingVertical: 16, borderRadius: 21, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.surface },
-    statValue: { color: colors.text, fontSize: 20, fontWeight: '800' },
-    statLabel: { color: colors.textMuted, fontSize: 11, marginTop: 4 },
-    achievementCard: { width: 142, minHeight: 94, padding: 13, borderRadius: 20, borderWidth: 1, borderColor: colors.glassBorder, backgroundColor: colors.surface },
-    rankCard: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 17, borderRadius: 23, borderWidth: 1, borderColor: colors.glassBorder, marginTop: 12, backgroundColor: colors.surface },
-    rankText: { flex: 1 },
-    rankName: { color: colors.text, fontSize: 14, fontWeight: '700' },
-    rankHint: { color: colors.textMuted, fontSize: 11, marginTop: 4 },
-    cosmeticRow: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.glassBorder, marginBottom: 9, backgroundColor: colors.surface },
-    modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
+function ProfileSkeleton({ styles }: { styles: ReturnType<typeof makeStyles> }) {
+  const pulse = useSharedValue(0.35);
+  useEffect(() => { pulse.value = withRepeat(withTiming(1, { duration: 850 }), -1, true); }, [pulse]);
+  const shimmer = useAnimatedStyle(() => ({ opacity: pulse.value }));
+  return <View style={styles.skeletonContent}>
+    <View style={styles.skeletonHero}>
+      <Animated.View style={[styles.skeletonAvatar, shimmer]} />
+      <View style={styles.skeletonIdentity}>
+        <Animated.View style={[styles.skeletonName, shimmer]} />
+        <Animated.View style={[styles.skeletonHandle, shimmer]} />
+        <Animated.View style={[styles.skeletonChip, shimmer]} />
+      </View>
+    </View>
+    <View style={styles.skeletonStats}><Animated.View style={[styles.skeletonStat, shimmer]} /><Animated.View style={[styles.skeletonStat, shimmer]} /></View>
+    <View style={styles.skeletonActions}><Animated.View style={[styles.skeletonButton, shimmer]} /><Animated.View style={[styles.skeletonButton, shimmer]} /></View>
+    <Animated.View style={[styles.skeletonSection, shimmer]} />
+    <View style={styles.skeletonResults}><Animated.View style={[styles.skeletonResult, shimmer]} /><Animated.View style={[styles.skeletonResult, shimmer]} /><Animated.View style={[styles.skeletonResult, shimmer]} /></View>
+    <Animated.View style={[styles.skeletonSection, shimmer]} />
+    <Animated.View style={[styles.skeletonLeague, shimmer]} />
+    <Animated.View style={[styles.skeletonAchievement, shimmer]} />
+  </View>;
+}
+
+function makeStyles(palette: ReturnType<typeof getCommunityTokens>['publicProfile']) {
+  const { spacing, radius, size, colors } = palette;
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: '#071426' },
+    navigationBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
+    compactBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 6, minHeight: 58, justifyContent: 'flex-end' },
+    compactIdentity: { position: 'absolute', left: spacing.screen + size.back + spacing.md, right: spacing.screen, bottom: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    compactAvatar: { width: 34, height: 34, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+    compactInitials: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+    compactCopy: { flex: 1, minWidth: 0 },
+    compactName: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
+    compactUsername: { color: colors.textSecondary, fontSize: 12 },
+    backButton: { width: size.back, height: size.back, minWidth: 44, minHeight: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.secondaryBorder },
+    scroll: { flex: 1 },
+    content: { paddingHorizontal: spacing.screen, gap: spacing['2xl'] },
+    hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minWidth: 0 },
+    avatarEffect: { width: size.avatar + spacing.sm, height: size.avatar + spacing.sm, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+    avatarRing: { width: size.avatar, height: size.avatar, borderRadius: radius.pill, padding: size.avatarRing, alignItems: 'center', justifyContent: 'center' },
+    avatarInner: { width: '100%', height: '100%', borderRadius: radius.pill, overflow: 'hidden', backgroundColor: colors.surface },
+    avatarImage: { width: '100%', height: '100%', borderRadius: radius.pill },
+    avatarFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+    initials: { color: '#FFFFFF', fontSize: 36, fontWeight: '700', letterSpacing: -0.8 },
+    avatarDecoration: { position: 'absolute', right: 0, bottom: spacing.xs, width: spacing.xl, height: spacing.xl, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+    heroCopy: { flex: 1, minWidth: 0, justifyContent: 'center', gap: spacing.xs },
+    displayName: { color: colors.textPrimary, fontSize: size.title, lineHeight: 29, fontWeight: '800', letterSpacing: -0.55, flexShrink: 1 },
+    usernameText: { color: colors.textSecondary, fontSize: 15, lineHeight: 20 },
+    rankPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.bronzeSurface, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, marginTop: spacing.xs },
+    rankPillText: { color: colors.bronze, fontSize: 12, fontWeight: '700' },
+    connectionStats: { flexDirection: 'row', alignItems: 'stretch', minHeight: 62, borderRadius: radius.card, backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.sm },
+    connectionStat: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs },
+    connectionNumber: { color: colors.textPrimary, fontSize: 20, lineHeight: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+    connectionLabel: { color: colors.textTertiary, fontSize: 12, lineHeight: 16, textAlign: 'center' },
+    connectionDivider: { width: 1, alignSelf: 'center', height: 32, backgroundColor: colors.divider },
+    bioBlock: { gap: spacing.xs, marginTop: -spacing.lg },
+    bioText: { color: colors.textSecondary, fontSize: size.body, lineHeight: 21 },
+    moreText: { color: colors.primary, fontSize: 13, lineHeight: 18, fontWeight: '700' },
+    actions: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.lg },
+    messageButton: { flex: 1, minHeight: size.button, borderRadius: radius.pill, backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.secondaryBorder, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
+    messageButtonText: { color: colors.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+    followButton: { flex: 1, minHeight: size.button, borderRadius: radius.pill, backgroundColor: colors.primaryDeep, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
+    followButtonText: { color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '600' },
+    followingButton: { backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.secondaryBorder },
+    followingButtonText: { color: colors.textPrimary },
+    buttonPressed: { opacity: 0.86, transform: [{ scale: 0.97 }] },
+    section: { gap: spacing.md },
+    sectionTitle: { color: colors.textPrimary, fontSize: size.section, lineHeight: 26, fontWeight: '700', letterSpacing: -0.3 },
+    resultsRow: { flexDirection: 'row', gap: spacing.sm },
+    resultCard: { minWidth: 0, minHeight: 132, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.md, paddingHorizontal: spacing.xs, gap: spacing.sm },
+    resultIcon: { width: size.statIcon, height: size.statIcon, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+    resultValue: { color: colors.textPrimary, fontSize: size.statValue, lineHeight: 28, fontWeight: '800', fontVariant: ['tabular-nums'], maxWidth: '100%' },
+    resultLabel: { color: colors.textTertiary, fontSize: 12, lineHeight: 16, fontWeight: '600' },
+    leagueCard: { minHeight: 76, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    leagueIcon: { width: size.rankIcon, height: size.rankIcon, borderRadius: radius.control, backgroundColor: colors.bronzeSurface, alignItems: 'center', justifyContent: 'center' },
+    leagueCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
+    leagueName: { color: colors.textPrimary, fontSize: 16, lineHeight: 21, fontWeight: '700' },
+    leagueHint: { color: colors.textTertiary, fontSize: 13, lineHeight: 17 },
+    leagueArrow: { width: spacing.xl, height: spacing.xl, alignItems: 'center', justifyContent: 'center' },
+    achievementList: { gap: spacing.sm, paddingBottom: spacing.xs },
+    achievementCard: { width: 156, minHeight: 130, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.xs },
+    achievementIcon: { width: size.statIcon, height: size.statIcon, borderRadius: radius.control, backgroundColor: colors.bronzeSurface, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
+    achievementName: { color: colors.textPrimary, fontSize: 14, lineHeight: 18, fontWeight: '700' },
+    achievementDescription: { color: colors.textTertiary, fontSize: 12, lineHeight: 16 },
+    emptyAchievements: { minHeight: 112, borderRadius: radius.card, backgroundColor: colors.emptySurface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.lg },
+    emptyAchievementIcon: { width: spacing['3xl'], height: spacing['3xl'], borderRadius: radius.control, backgroundColor: colors.secondarySurface, alignItems: 'center', justifyContent: 'center' },
+    emptyAchievementText: { color: colors.textTertiary, fontSize: 13, lineHeight: 18 },
+    failureState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing['3xl'], gap: spacing.md },
+    failureIcon: { width: 72, height: 72, borderRadius: radius.card, backgroundColor: colors.secondarySurface, alignItems: 'center', justifyContent: 'center' },
+    failureTitle: { color: colors.textPrimary, fontSize: 20, lineHeight: 26, fontWeight: '800', textAlign: 'center' },
+    failureBody: { color: colors.textTertiary, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+    retryButton: { minHeight: 46, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.secondaryBorder, backgroundColor: colors.secondarySurface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+    retryText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+    modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
     modalDismiss: { flex: 1 },
-    connectionSheet: { maxHeight: '72%', minHeight: 270, backgroundColor: colors.background, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 19, paddingTop: 10, paddingBottom: 24, borderWidth: 1, borderColor: colors.glassBorder },
-    sheetHandle: { width: 38, height: 4, borderRadius: 4, alignSelf: 'center', backgroundColor: colors.textMuted, opacity: 0.45, marginBottom: 15 },
-    sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-    sheetTitle: { color: colors.text, fontSize: 18, fontWeight: '900' },
-    sheetSubtitle: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
-    sheetClose: { width: 34, height: 34, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+    connectionSheet: { maxHeight: '72%', minHeight: 270, backgroundColor: '#0B192B', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.screen, paddingTop: spacing.md },
+    sheetHandle: { width: spacing['3xl'], height: spacing.xs, borderRadius: radius.pill, alignSelf: 'center', backgroundColor: colors.textTertiary, opacity: 0.5, marginBottom: spacing.lg },
+    sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, marginBottom: spacing.md },
+    sheetCopy: { flex: 1, minWidth: 0 },
+    sheetTitle: { color: colors.textPrimary, fontSize: 18, lineHeight: 24, fontWeight: '800' },
+    sheetSubtitle: { color: colors.textTertiary, fontSize: 12, lineHeight: 17, marginTop: spacing.xs },
+    sheetClose: { width: 44, height: 44, borderRadius: radius.control, backgroundColor: colors.secondarySurface, alignItems: 'center', justifyContent: 'center' },
     connectionList: { flexGrow: 0 },
-    connectionRow: { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.glassBorder },
-    connectionAvatar: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.surfaceElevated },
-    connectionAvatarFallback: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.surfaceElevated, alignItems: 'center', justifyContent: 'center' },
-    connectionInitials: { color: colors.text, fontSize: 14, fontWeight: '900' },
-    connectionCopy: { flex: 1, minWidth: 0, gap: 2 },
-    connectionName: { color: colors.text, fontSize: 12, fontWeight: '800' },
-    connectionHandle: { color: colors.primary, fontSize: 10 },
-    connectionBio: { color: colors.textMuted, fontSize: 10 },
-    connectionEmpty: { alignItems: 'center', gap: 9, paddingVertical: 35 },
-    connectionEmptyText: { color: colors.textMuted, fontSize: 12 },
+    connectionLoading: { minHeight: 120, alignItems: 'center', justifyContent: 'center' },
+    connectionRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    connectionAvatar: { width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+    connectionInitials: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+    connectionCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
+    connectionName: { color: colors.textPrimary, fontSize: 14, lineHeight: 18, fontWeight: '700' },
+    connectionHandle: { color: colors.textSecondary, fontSize: 12, lineHeight: 16 },
+    connectionBio: { color: colors.textTertiary, fontSize: 12, lineHeight: 16 },
+    connectionEmpty: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing['3xl'] },
+    connectionEmptyText: { color: colors.textTertiary, fontSize: 13, lineHeight: 18 },
+    confirmBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl, backgroundColor: colors.overlay },
+    confirmCard: { width: '100%', maxWidth: 380, borderRadius: radius.hero, backgroundColor: '#102139', borderWidth: 1, borderColor: colors.border, padding: spacing.xl, alignItems: 'center', gap: spacing.md },
+    confirmIcon: { width: spacing['3xl'], height: spacing['3xl'], borderRadius: radius.control, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+    confirmTitle: { color: colors.textPrimary, fontSize: 18, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
+    confirmBody: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+    confirmActions: { flexDirection: 'row', gap: spacing.sm, width: '100%', marginTop: spacing.sm },
+    cancelButton: { flex: 1, minHeight: 46, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.secondaryBorder, backgroundColor: colors.secondarySurface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
+    cancelButtonText: { color: colors.textSecondary, fontSize: 13, fontWeight: '700', textAlign: 'center' },
+    confirmButton: { flex: 1, minHeight: 46, borderRadius: radius.pill, backgroundColor: colors.primaryDeep, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
+    confirmButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', textAlign: 'center' },
+    skeletonContent: { flex: 1, paddingHorizontal: spacing.screen, paddingTop: spacing.xl, gap: spacing['2xl'] },
+    skeletonHero: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+    skeletonAvatar: { width: size.avatar, height: size.avatar, borderRadius: radius.pill, backgroundColor: colors.shimmerB },
+    skeletonIdentity: { flex: 1, gap: spacing.sm },
+    skeletonName: { height: 24, width: '84%', borderRadius: radius.control, backgroundColor: colors.shimmerB },
+    skeletonHandle: { height: 15, width: '54%', borderRadius: radius.control, backgroundColor: colors.shimmerA },
+    skeletonChip: { height: 25, width: '38%', borderRadius: radius.pill, backgroundColor: colors.shimmerA },
+    skeletonStats: { flexDirection: 'row', gap: spacing.sm },
+    skeletonStat: { flex: 1, height: 62, borderRadius: radius.card, backgroundColor: colors.shimmerA },
+    skeletonActions: { flexDirection: 'row', gap: spacing.sm },
+    skeletonButton: { flex: 1, height: size.button, borderRadius: radius.pill, backgroundColor: colors.shimmerA },
+    skeletonSection: { width: '42%', height: 22, borderRadius: radius.control, backgroundColor: colors.shimmerB },
+    skeletonResults: { flexDirection: 'row', gap: spacing.sm },
+    skeletonResult: { flex: 1, height: 132, borderRadius: radius.card, backgroundColor: colors.shimmerA },
+    skeletonLeague: { height: 76, borderRadius: radius.card, backgroundColor: colors.shimmerA },
+    skeletonAchievement: { height: 112, borderRadius: radius.card, backgroundColor: colors.shimmerA },
   });
 }
