@@ -510,6 +510,12 @@ export default function AiTutorScreen({
 
   const latestAssistantMessage = [...messages].reverse().find((item) => item.role === 'assistant');
   const boardLines = latestAssistantMessage ? tutorDisplayLines(latestAssistantMessage.content) : [];
+  const stageConfirmationPending = Boolean(
+    lessonContext && latestAssistantMessage?.content
+      .toLowerCase()
+      .replace(/[’‘`]/g, "'")
+      .includes("keyingi bosqichga o'tamizmi"),
+  );
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset the board when a new topic response arrives.
     setBoardVisibleLines(0);
@@ -682,6 +688,28 @@ export default function AiTutorScreen({
                 {!latestAssistantMessage && !sending ? <LocalizedText style={styles.boardPlaceholder}>Dars boshlanishi bilan tushuntirishlar shu doskada paydo bo‘ladi.</LocalizedText> : null}
               </Animated.ScrollView>
             </View>
+            {stageConfirmationPending ? (
+              <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 10 }}>
+                <Pressable
+                  onPress={() => void sendSuggestedPrompt("Ha, keyingi bosqichga o'tamiz.")}
+                  disabled={sending}
+                  style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.primary, opacity: sending ? 0.5 : 1 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Keyingi bosqichga o'tishga rozilik berish"
+                >
+                  <LocalizedText style={{ color: '#0B0F1A', fontSize: 13, fontWeight: '900' }}>Ha, davom etamiz</LocalizedText>
+                </Pressable>
+                <Pressable
+                  onPress={() => void sendSuggestedPrompt("Yo'q, hozircha shu bosqichda qolamiz. Mavzuni yana mustahkamlaylik.")}
+                  disabled={sending}
+                  style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, opacity: sending ? 0.5 : 1 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Hozirgi bosqichda qolish"
+                >
+                  <LocalizedText style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>Hozircha shu yerda</LocalizedText>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         ) : loadingHistory ? (
           <View style={styles.center}>
