@@ -35,7 +35,7 @@ function buildTopicGroups(topics: Topic[]): TopicGroup[] {
   // Bir xil ID takror kelsa, birinchi asl server obyektini saqlaymiz.
   const uniqueTopics = Array.from(new Map(topics.map((topic) => [String(topic.id), topic])).values());
   const parsed = uniqueTopics.map((topic) => {
-    const match = topic.name.match(/\s+(—|–|-)\\s+/);
+    const match = topic.name.match(/\s+(—|–|-)\s+/);
     if (!match || match.index === undefined) return { topic, section: null as string | null };
     const section = topic.name.slice(0, match.index).trim().replace(/\s+/g, ' ');
     const lesson = topic.name.slice(match.index + match[0].length).trim();
@@ -116,7 +116,7 @@ function TopicTitle({ value, query, accent }: { value: string; query: string; ac
 }
 
 function getTopicLessonName(name: string): string {
-  const match = name.match(/\s+(—|–|-)\\s+/);
+  const match = name.match(/\s+(—|–|-)\s+/);
   return match && match.index !== undefined
     ? name.slice(match.index + match[0].length).trim()
     : name;
@@ -160,7 +160,6 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
                 <AppText style={detailStyles.groupTitle} numberOfLines={2}>{group.title}</AppText>
                 <AppText variant="tertiary" style={detailStyles.groupSubtitle}>{group.topics.length} ta dars</AppText>
               </View>
-              <Pill label={String(group.topics.length)} />
               <Animated.View style={chevronStyle}><Ionicons name="chevron-down" size={17} color="rgba(255,255,255,0.65)" /></Animated.View>
             </View>
           </Pressable>
