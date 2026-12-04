@@ -6,7 +6,7 @@ const shared = {
  motion:{fast:140,base:220,slow:320,stagger:45,pressScale:0.97},touchTarget:44,
  notifications:{
   radius:{card:24,icon:17,header:15,modal:26,pill:999},
-  spacing:{screen:16,cardPadding:15,cardGap:11,headerGap:9,listTop:12,bottom:28},
+  spacing:{screen:16,cardPadding:15,cardGap:11,headerGap:9,listTop:12,bottom:28,detailPadding:18,modalInset:20,detailHeaderBottom:12,detailContentBottom:16,detailButtonTop:8},
   size:{headerAction:42,icon:48},
   motion:{press:135,entrance:280,stagger:36,pressScale:0.98},
   colors:{
@@ -30,6 +30,8 @@ const shared = {
    privateChip:'rgba(139,107,232,0.15)',
    publicChip:'rgba(45,155,131,0.15)',
    chevron:'rgba(190,210,230,0.48)',
+   overlay:'rgba(0,0,0,0.68)',
+   onAccent:'#FFFFFF',
   },
  },
 } as const;
