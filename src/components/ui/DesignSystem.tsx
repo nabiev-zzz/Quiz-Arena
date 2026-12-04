@@ -5,6 +5,7 @@ import {
   StyleSheet,
   View,
   ViewStyle,
+  TextStyle,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -21,6 +22,25 @@ import { getCommunityTokens } from '../../theme/communityTokens';
 import { LocalizedText } from '../../i18n/LocalizedText';
 
 type Tone = 'accent' | 'green' | 'orange' | 'red' | 'purple';
+export type AppTextVariant = 'primary' | 'secondary' | 'tertiary' | 'accent';
+export function AppText({
+  children,
+  variant = 'primary',
+  style,
+  ...props
+}: Omit<React.ComponentProps<typeof LocalizedText>, 'children' | 'style'> & {
+  children: React.ReactNode;
+  variant?: AppTextVariant;
+  style?: StyleProp<TextStyle>;
+}) {
+  const { mode, isLiquidGlass } = useTheme();
+  const colors = getCommunityTokens(mode, isLiquidGlass).publicProfile.colors;
+  const color = variant === 'primary' ? colors.textPrimary
+    : variant === 'secondary' ? colors.textSecondary
+    : variant === 'tertiary' ? colors.textTertiary : colors.primary;
+  return <LocalizedText {...props} style={[{ color }, style]}>{children}</LocalizedText>;
+}
+
 const toneColors: Record<Tone, { fg: string; bg: string; border: string }> = {
   accent: { fg: '#8BCBFF', bg: 'rgba(139,203,255,0.13)', border: 'rgba(139,203,255,0.24)' },
   green: { fg: '#42C99A', bg: 'rgba(66,201,154,0.13)', border: 'rgba(66,201,154,0.24)' },
