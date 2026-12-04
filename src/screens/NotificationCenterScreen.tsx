@@ -66,7 +66,7 @@ export default function NotificationCenterScreen({ onBack, onOpenChat }: Props) 
     return [...direct.values(), ...other].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [items]);
 
-  const openRow = async (row: NotificationRow) => {
+  const openRow = useCallback(async (row: NotificationRow) => {
     if (row.isDirect && row.senderId) {
       await Promise.all(row.items.filter((item) => !item.isRead).map((item) => markNotificationRead(item.id).catch(() => undefined)));
       if (row.unread) setUnread((count) => Math.max(0, count - row.unread));
@@ -79,11 +79,11 @@ export default function NotificationCenterScreen({ onBack, onOpenChat }: Props) 
       try { const result = await markNotificationRead(target.id); setItems(result.items); setUnread(result.unread); }
       catch { /* Keep the notification visible if the read receipt cannot be saved. */ }
     }
-  };
-  const clearUnread = async () => {
+  }, [onOpenChat]);
+  const clearUnread = useCallback(async () => {
     try { const result = await markAllNotificationsRead(); setItems(result.items); setUnread(result.unread); }
     catch (e) { setError(e instanceof Error ? e.message : 'Yangilab bo‘lmadi'); }
-  };
+  }, []);
 
   const renderRow = useCallback(({ item, index }: { item: NotificationRow; index: number }) => (
     <NotificationCard
@@ -210,7 +210,7 @@ const NotificationCard = React.memo(function NotificationCard({ item, index, sty
         onPressIn={() => { scale.value = withTiming(palette.motion.pressScale, { duration: palette.motion.press }); }}
         onPressOut={() => { scale.value = withTiming(1, { duration: palette.motion.press }); }}
         android_ripple={{ color: palette.colors.ripple, borderless: false }}
-        style={styles.row}
+        style={({ pressed }) => [styles.row, pressed && { backgroundColor: palette.colors.cardPressed }]}
         accessibilityRole="button"
       >
         <LinearGradient colors={palette.colors.cardGradient} style={StyleSheet.absoluteFill} pointerEvents="none" />
@@ -280,7 +280,7 @@ function makeStyles(colors: ReturnType<typeof getCommunityTokens>['colors'], pal
     time: { flexShrink: 0, color: colors.textMuted, fontSize: 12, lineHeight: 16, fontWeight: '500' },
     body: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, marginTop: 4, flexShrink: 1 },
     kind: { alignSelf: 'flex-start', borderRadius: palette.radius.pill, paddingHorizontal: 9, paddingVertical: 4, marginTop: 7 },
-    kindText: { fontSize: 10, lineHeight: 13, fontWeight: '700', letterSpacing: 0.65 },
+    kindText: { fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0.65 },
     privateKind: { backgroundColor: palette.colors.privateChip },
     publicKind: { backgroundColor: palette.colors.publicChip },
     privateKindText: { color: palette.colors.privateAccent },
