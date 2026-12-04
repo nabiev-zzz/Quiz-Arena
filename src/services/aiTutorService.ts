@@ -1,6 +1,6 @@
 
 import { API_BASE_URL, apiFetch, getToken } from './authService';
-import { File as ExpoFile, UploadType } from 'expo-file-system';
+import { File as ExpoFile, Paths, UploadType } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 export interface AiTutorMessage {
@@ -242,16 +242,56 @@ export async function transcribeTutorAudio(uri: string, language: 'uz' | 'ru' | 
   return data.text.trim();
 }
 
-export async function getTutorSpeech(text: string, language: 'uz' | 'ru' | 'en' = 'uz') {
+let tutorSpeechFileSequence = 0;
+
+export async function getTutorSpeech(
+  text: string,
+  language: 'uz' | 'ru' | 'en' = 'uz',
+  signal?: AbortSignal,
+): Promise<{ uri: string; mimeType: string; cleanup: () => void }> {
   const token = await getToken();
   if (!token) throw new Error('Tizimga qayta kirishingiz kerak.');
-  const response = await apiFetch(`${API_BASE_URL}/api/ai/tutor/speech`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ text: text.slice(0, 3500), voice: 'nova', language }),
+  const response = await apiFetch(`${API_BASE_URL}/api/ai/tts`, {
+    method: 'POST',
+    signal,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ text, language }),
   });
-  const data = await response.json().catch(() => ({})) as { audioBase64?: string; message?: string };
-  if (!response.ok || !data.audioBase64) throw new Error(data.message || 'Ovozli javob tayyorlanmadi.');
-  return `data:audio/mpeg;base64,${data.audioBase64}`;
+  if (!response.ok) {
+    const responseText = await response.text().catch(() => '');
+    let message = '';
+    try {
+      const data = JSON.parse(responseText) as { message?: string };
+      message = typeof data.message === 'string' ? data.message : '';
+    } catch {
+      message = responseText.slice(0, 240);
+    }
+    const statusMessage = response.status === 401 || response.status === 403
+      ? 'Hisobga kirish muddati tugagan. Qayta kiring.'
+      : response.status === 429
+        ? 'Ovoz yaratish limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'
+        : response.status >= 500
+          ? `Ovoz serverida xatolik yuz berdi (HTTP ${response.status}).`
+          : `Ovoz so‘rovi bajarilmadi (HTTP ${response.status}).`;
+    throw new Error(message || statusMessage);
+  }
+  const mimeType = response.headers.get('content-type')?.toLowerCase().includes('wav')
+    ? 'audio/wav'
+    : 'audio/mpeg';
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.length) throw new Error('Ovoz serveri bo‘sh audio qaytardi.');
+  tutorSpeechFileSequence += 1;
+  const extension = mimeType === 'audio/wav' ? 'wav' : 'mp3';
+  const file = new ExpoFile(Paths.cache, `zukkolab-tutor-${Date.now()}-${tutorSpeechFileSequence}.${extension}`);
+  await file.write(bytes);
+  if (!file.exists || file.size <= 0) throw new Error('Ovoz faylini telefonga saqlab bo‘lmadi.');
+  return {
+    uri: file.uri,
+    mimeType,
+    cleanup: () => {
+      try { if (file.exists) file.delete(); } catch { /* Cache cleanup is best effort. */ }
+    },
+  };
 }
 
 export async function completeTutorTopicLesson(input: Pick<AiTutorTopicContext, 'subjectId' | 'topicId'>) {
