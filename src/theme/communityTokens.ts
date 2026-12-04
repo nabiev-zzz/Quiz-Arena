@@ -48,7 +48,19 @@ const shared = {
  notifications:{
   radius:{card:24,icon:17,header:15,modal:26,pill:999},
   spacing:{screen:16,cardPadding:15,cardGap:11,headerGap:9,listTop:12,bottom:28,detailPadding:18,modalInset:20,detailHeaderBottom:12,detailContentBottom:16,detailButtonTop:8},
-  size:{headerAction:42,icon:48},
+  size:{headerAction:42,icon:48,tileSmall:36,tileMedium:48,tileLarge:56,progressHeight:7},
+  type:{
+   title:{size:22,lineHeight:27,weight:'800',letterSpacing:-0.45},
+   subtitle:{size:13,lineHeight:18,weight:'400'},
+   rowTitle:{size:16,lineHeight:21,weight:'700'},
+   body:{size:14,lineHeight:20,weight:'400'},
+   chip:{size:12,lineHeight:14,weight:'700',letterSpacing:0.65},
+   caption:{size:12,lineHeight:16,weight:'500'},
+   detailTitle:{size:19,lineHeight:27,weight:'800'},
+   detailBody:{size:14,lineHeight:23,weight:'400'},
+   button:{size:13,lineHeight:16,weight:'800'},
+   overline:{size:12,lineHeight:16,weight:'800',letterSpacing:0.9},
+  },
   motion:{press:135,entrance:280,stagger:36,pressScale:0.98},
   colors:{
    screenGradient:['#07111F','#0B1930','#091426'] as const,
