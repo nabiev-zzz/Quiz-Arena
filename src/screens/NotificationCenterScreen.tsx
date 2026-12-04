@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +18,7 @@ const dateLabel = (value: string) => {
 };
 
 export default function NotificationCenterScreen({ onBack, onOpenChat }: Props) {
-  const { mode, isDark, isLiquidGlass } = useTheme();
+  const { mode, isLiquidGlass } = useTheme();
   const insets = useSafeAreaInsets();
   const themeTokens = getCommunityTokens(mode, isLiquidGlass);
   const colors = themeTokens.colors;
