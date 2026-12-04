@@ -87,9 +87,9 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
   useEffect(() => { rotation.value = withTiming(expanded ? 180 : 0, { duration: 180 }); }, [expanded, rotation]);
   const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: rotation.value + 'deg' }] }));
   return (
-    <View style={{ marginHorizontal: 20, marginBottom: 10 }}>
+    <Animated.View entering={FadeInDown.delay(Math.min(index, 7) * 35).duration(240)} style={{ marginHorizontal: 20, marginBottom: 10 }}>
       {group.grouped ? (
-        <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={group.title + (expanded ? ', yig‘ilgan' : ', yoyilgan')} accessibilityState={{ expanded }}>
+        <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={group.title + (expanded ? ', yig‘ilgan' : ', yoyilgan')} accessibilityState={{ expanded }} style={({ pressed }) => pressed ? detailStyles.pressed : undefined}>
           <GlassCard radius={22} padding={13}>
             <View style={detailStyles.groupHeader}>
               <View style={[detailStyles.groupNumber, { backgroundColor: accent + '26' }]}><AppText style={[detailStyles.groupNumberText, { color: accent }]}>{String(index + 1).padStart(2, '0')}</AppText></View>
@@ -104,7 +104,7 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
       ) : null}
       {(!group.grouped || expanded) ? (
         <Animated.View entering={FadeInDown.duration(180)} exiting={FadeOutUp.duration(130)} layout={LinearTransition.duration(230)} style={group.grouped ? detailStyles.lessonList : undefined}>
-          {group.topics.map((topic) => {
+          {group.topics.map((topic, rowIndex) => {
             const row = (
               <View style={detailStyles.lessonRow}>
                 <IconTile icon={lessonIcon(topic.name.split(' — ').pop() ?? topic.name)} color={accent} size="S" />
@@ -113,9 +113,11 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
               </View>
             );
             return group.grouped ? (
-              <Pressable key={topic.id} onPress={() => onTopicSelect?.(subject, topic)} accessibilityRole="button" accessibilityLabel={topic.name} style={({ pressed }) => [detailStyles.lessonPressable, pressed && detailStyles.pressed]}>
-                {row}
-              </Pressable>
+              <Animated.View key={topic.id} entering={FadeInDown.delay(rowIndex * 25).duration(180)}>
+                <Pressable onPress={() => onTopicSelect?.(subject, topic)} accessibilityRole="button" accessibilityLabel={topic.name} style={({ pressed }) => [detailStyles.lessonPressable, pressed && detailStyles.pressed]}>
+                  {row}
+                </Pressable>
+              </Animated.View>
             ) : (
               <GlassCard key={topic.id} onPress={() => onTopicSelect?.(subject, topic)} accessibilityLabel={topic.name} radius={18} padding={11} style={detailStyles.flatTopic}>
                 {row}
@@ -124,7 +126,7 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
           })}
         </Animated.View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 });
 
@@ -373,7 +375,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
               accessibilityLabel="Mavzularni qidiring"
             />
             {detailQuery.length > 0 ? (
-              <Pressable onPress={() => setDetailQuery('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Qidiruvni tozalash" style={{ minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={() => setDetailQuery('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Qidiruvni tozalash" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="close-circle" size={19} color="rgba(255,255,255,0.68)" />
               </Pressable>
             ) : null}
