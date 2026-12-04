@@ -1188,7 +1188,6 @@ function AppContent() {
       ) : tab === 'tutor' ? (
         <AiTutorScreen
           onBack={() => openTab('home')}
-          bottomDockSpace={96}
           dockStretch={dockStretch}
         />
       ) : tab === 'battle' || tab === 'ranking' ? (
