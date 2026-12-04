@@ -456,7 +456,7 @@ export default function AiTutorScreen({
       for (const sentence of sentences) {
         if (speechRequestId.current !== requestId) return;
         if (lessonContext) setSubtitleText(sentence);
-        const uri = await getTutorSpeech(sentence);
+        const uri = await getTutorSpeech(sentence, language);
         if (speechRequestId.current !== requestId) return;
         const player = createAudioPlayer({ uri }, { updateInterval: 180 });
         speechPlayer.current = player;
