@@ -77,10 +77,10 @@ const shared = {
  },
 } as const;
 const light={background:'#FFFFFF',backgroundSecondary:'#F5F6F8',surface:'#FFFFFF',surfaceElevated:'#FFFFFF',surfaceTint:'#F2F7FB',border:'rgba(21,32,48,0.08)',divider:'rgba(21,32,48,0.06)',text:'#151A22',textSecondary:'#4C5665',textMuted:'#7C8795',textDisabled:'#9AA9B8',primary:'#247DB8',primaryPressed:'#155B8E',onPrimary:'#FFFFFF',primarySoft:'rgba(36,125,184,0.10)',success:'#258A69',successSurface:'#E4F4EE',warning:'#9A741F',warningSurface:'#FBF3DE',error:'#B4233B',errorSurface:'#FDECEF',info:'#347EA9',infoSurface:'#E7F2FA',gold:'#9A741F',goldSurface:'#FBF3DE',overlay:'rgba(8,19,33,0.42)',glassFill:'#FFFFFF',glassBorder:'rgba(21,32,48,0.08)',input:'#FBFDFF',disabled:'#E3EAF1'} as const;
-const dark={background:'#000000',backgroundSecondary:'#0B0C0F',surface:'#111318',surfaceElevated:'#191C22',surfaceTint:'#20242C',border:'rgba(255,255,255,0.07)',divider:'rgba(255,255,255,0.06)',text:'#F5F7FA',textSecondary:'#B8C0CC',textMuted:'#818A98',textDisabled:'#65707D',primary:'#8BCBFF',primaryPressed:'#4A9BD8',onPrimary:'#071521',primarySoft:'rgba(139,203,255,0.12)',success:'#78D6B0',successSurface:'#173B36',warning:'#D4AF37',warningSurface:'#3A321D',error:'#FF8799',errorSurface:'#3C202B',info:'#B6D4E8',infoSurface:'#18344D',gold:'#D4AF37',goldSurface:'#3A321D',overlay:'rgba(5,11,23,0.82)',glassFill:'#111318',glassBorder:'rgba(255,255,255,0.07)',input:'#101D32',disabled:'#34465B'} as const;
+const dark={background:'#07111F',backgroundSecondary:'#0B1930',surface:'#102139',surfaceElevated:'#142943',surfaceTint:'#193451',border:'rgba(255,255,255,0.085)',divider:'rgba(255,255,255,0.06)',text:'#F5F7FA',textSecondary:'#B8C0CC',textMuted:'#818A98',textDisabled:'#65707D',primary:'#8BCBFF',primaryPressed:'#4A9BD8',onPrimary:'#071521',primarySoft:'rgba(139,203,255,0.12)',success:'#78D6B0',successSurface:'#173B36',warning:'#D4AF37',warningSurface:'#3A321D',error:'#FF8799',errorSurface:'#3C202B',info:'#B6D4E8',infoSurface:'#18344D',gold:'#D4AF37',goldSurface:'#3A321D',overlay:'rgba(5,11,23,0.82)',glassFill:'rgba(16,31,51,0.94)',glassBorder:'rgba(255,255,255,0.07)',input:'#101D32',disabled:'#34465B'} as const;
 export const communityTokens={
  light:{...shared,colors:light,shadows:{card:{color:'#26384B',opacity:0.07,radius:18,offset:{width:0,height:7},elevation:3},raised:{color:'#26384B',opacity:0.11,radius:24,offset:{width:0,height:10},elevation:5}},gradients:{hero:['#F5F6F8','#DCEFFA'] as const}},
- dark:{...shared,colors:dark,shadows:{card:{color:'#000000',opacity:0.18,radius:16,offset:{width:0,height:6},elevation:2},raised:{color:'#000000',opacity:0.26,radius:20,offset:{width:0,height:9},elevation:4}},gradients:{hero:['#111318','#1C344A'] as const}},
+ dark:{...shared,colors:dark,shadows:{card:{color:'#000000',opacity:0.18,radius:16,offset:{width:0,height:6},elevation:2},raised:{color:'#000000',opacity:0.26,radius:20,offset:{width:0,height:9},elevation:4}},gradients:{hero:['#07111F','#0B1930','#091426'] as const}},
 } as const;
 export type CommunityTheme=(typeof communityTokens)[ThemeMode];
 export type CommunityColors=CommunityTheme['colors'];
@@ -92,14 +92,14 @@ export function getCommunityTokens(mode: ThemeMode, isLiquidGlass: boolean): Com
  const glassColors = mode === 'dark'
   ? {
     ...base.colors,
-    surface: 'rgba(17,19,24,0.78)',
-    surfaceElevated: 'rgba(25,28,34,0.88)',
-    surfaceTint: 'rgba(32,36,44,0.72)',
+    surface: 'rgba(16,31,51,0.78)',
+    surfaceElevated: 'rgba(20,41,67,0.90)',
+    surfaceTint: 'rgba(25,52,81,0.78)',
     border: 'rgba(255,255,255,0.12)',
     divider: 'rgba(190,216,239,0.14)',
-    glassFill: 'rgba(17,19,24,0.76)',
+    glassFill: 'rgba(16,31,51,0.80)',
     glassBorder: 'rgba(255,255,255,0.14)',
-    input: 'rgba(16,29,47,0.48)',
+    input: 'rgba(16,31,51,0.72)',
     overlay: 'rgba(5,11,23,0.64)',
   }
   : {
