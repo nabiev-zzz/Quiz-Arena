@@ -13,8 +13,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  FadeInUp,
-  FadeOutDown,
 } from 'react-native-reanimated';
 
 import { useTheme } from '../theme/ThemeContext';
@@ -107,10 +105,8 @@ export default function LiquidDock({
   };
 
   return (
-    <Animated.View
+    <View
       pointerEvents="box-none"
-      entering={FadeInUp.duration(200)}
-      exiting={FadeOutDown.duration(200)}
       style={[styles.position, { bottom: Math.max(bottomInset, 8) }]}
     >
       <View
@@ -158,7 +154,7 @@ export default function LiquidDock({
           ))}
         </View>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
