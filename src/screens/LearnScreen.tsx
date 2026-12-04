@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Animated, { FadeInDown, FadeOutUp, LinearTransition, interpolate, useAnimatedStyle, useAnimatedScrollHandler, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { StyleSheet, View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
 import { AppBackground, AppText, GlassCard, GlassIconButton, IconTile, Pill, SectionHeader } from '../components/ui/DesignSystem';
 import { subjects } from '../data/subjects';
 import type { Subject, Topic } from '../types';
@@ -138,11 +139,11 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
 
 const detailStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
-  topBar: { minHeight: 58, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10, zIndex: 4 },
+  topBar: { minHeight: 58, position: 'relative', overflow: 'hidden', paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10, zIndex: 4 },
   stickyIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   stickyTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
   stickyCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  stickySearch: { position: 'absolute', top: 58, left: 0, right: 0, zIndex: 5, overflow: 'hidden', backgroundColor: 'rgba(10,28,48,0.94)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(205,228,250,0.12)' },
+  stickySearch: { position: 'absolute', top: 58, left: 0, right: 0, zIndex: 5, overflow: 'hidden', backgroundColor: 'rgba(10,28,48,0.82)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(205,228,250,0.12)' },
   stickySearchInner: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8 },
   heroWrap: { paddingHorizontal: 20, paddingTop: 8 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 12 },
@@ -406,6 +407,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
       <View style={detailStyles.root}>
         <AppBackground style={StyleSheet.absoluteFill}><></></AppBackground>
         <View style={detailStyles.topBar}>
+          <BlurView intensity={48} tint="dark" style={StyleSheet.absoluteFill} pointerEvents="none" />
           <GlassIconButton icon="chevron-back" onPress={() => { setSelectedSubject(null); setSearchQuery(''); setDetailQuery(''); }} accessibilityLabel="Barcha fanlar" />
           <AppText variant="secondary" style={{ fontSize: 13, fontWeight: '600' }}>Barcha fanlar</AppText>
           <Animated.View style={[detailStyles.stickyCopy, stickyIdentityStyle]} pointerEvents="none">
@@ -414,6 +416,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
           </Animated.View>
         </View>
         <Animated.View style={[detailStyles.stickySearch, stickySearchStyle]} pointerEvents="box-none">
+          <BlurView intensity={48} tint="dark" style={StyleSheet.absoluteFill} pointerEvents="none" />
           <View style={detailStyles.stickySearchInner}>{renderDetailSearch()}</View>
         </Animated.View>
         <Animated.FlatList
