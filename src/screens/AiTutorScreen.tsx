@@ -11,7 +11,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import {
   ActivityIndicator,
+  AppState,
   FlatList,
+  Linking,
+  PanResponder,
+  Vibration,
+  Animated as RNAnimated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -109,10 +115,25 @@ export default function AiTutorScreen({
   const [failedMessageIds, setFailedMessageIds] = useState<string[]>([]);
   const [quotaInfo, setQuotaInfo] = useState<{ limit: number | null; remaining: number | null; used: number | null } | null>(null);
   const lessonIntroStarted = useRef(false);
-  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const recorderState = useAudioRecorderState(audioRecorder);
+  const audioRecorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true, directory: 'document' });
+  const recorderState = useAudioRecorderState(audioRecorder, 100);
   const speechPlayer = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
   const [voiceBusy, setVoiceBusy] = useState(false);
+  const [recordingPanelVisible, setRecordingPanelVisible] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [voicePermissionDenied, setVoicePermissionDenied] = useState(false);
+  const [pendingVoiceUri, setPendingVoiceUri] = useState<string | null>(null);
+  const [transcribingVoice, setTranscribingVoice] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+  const recordingStartedAt = useRef<number | null>(null);
+  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recordingPanelAnim = useRef(new RNAnimated.Value(0)).current;
+  const micPulse = useRef(new RNAnimated.Value(1)).current;
+  const [speechLoadingId, setSpeechLoadingId] = useState<string | null>(null);
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [speechErrorId, setSpeechErrorId] = useState<string | null>(null);
+  const speechSubscription = useRef<{ remove: () => void } | null>(null);
+  const speechRequestId = useRef(0);
   const [notesBusy, setNotesBusy] = useState(false);
   const [completingLesson, setCompletingLesson] = useState(false);
 
@@ -252,28 +273,148 @@ export default function AiTutorScreen({
     await submitMessage(message, temporaryId);
   };
 
-  const toggleVoiceInput = async () => {
-    if (voiceBusy || sending) return;
-    setVoiceBusy(true); setError('');
+  const stopTutorSpeech = () => {
+    speechRequestId.current += 1;
+    speechSubscription.current?.remove();
+    speechSubscription.current = null;
+    if (speechPlayer.current) {
+      try { speechPlayer.current.pause(); speechPlayer.current.remove(); } catch {}
+      speechPlayer.current = null;
+    }
+    setSpeechLoadingId(null);
+    setSpeakingMessageId(null);
+  };
+
+  const transcribeSavedVoice = async (uri: string) => {
+    setTranscribingVoice(true);
+    setVoiceError('');
     try {
-      if (!recorderState.isRecording) {
-        const permission = await AudioModule.requestRecordingPermissionsAsync();
-        if (!permission.granted) throw new Error('Ovozli savol uchun mikrofon ruxsatini yoqing.');
-        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
-        await audioRecorder.prepareToRecordAsync();
-        audioRecorder.record();
-      } else {
-        await audioRecorder.stop();
-        const uri = audioRecorder.uri;
-        if (!uri) throw new Error('Ovoz yozuvi saqlanmadi.');
-        const transcript = await transcribeTutorAudio(uri, language);
-        setInput((current) => current ? `${current} ${transcript}` : transcript);
-        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+      const transcript = await transcribeTutorAudio(uri, language);
+      setInput((current) => current ? `${current} ${transcript}` : transcript);
+      setPendingVoiceUri(null);
+      setRecordingPanelVisible(false);
+    } catch (failure) {
+      setVoiceError(failure instanceof Error ? failure.message : 'Ovoz matnga aylantirilmadi.');
+      setPendingVoiceUri(uri);
+    } finally {
+      setTranscribingVoice(false);
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => undefined);
+    }
+  };
+
+  const stopVoiceRecording = async (options?: { cancel?: boolean; background?: boolean }) => {
+    if (!recorderState.isRecording && !recordingPanelVisible) return;
+    if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+    recordingTimerRef.current = null;
+    try {
+      if (recorderState.isRecording) await audioRecorder.stop();
+      Vibration.vibrate(12);
+      const uri = audioRecorder.uri || recorderState.url || null;
+      setRecordingPanelVisible(false);
+      setRecordingSeconds(0);
+      recordingStartedAt.current = null;
+      if (options?.cancel) {
+        setPendingVoiceUri(null);
+        setVoiceError('');
+        setVoiceBusy(false);
+      } else if (uri) {
+        setPendingVoiceUri(uri);
+        if (options?.background) {
+          setVoiceError('Yozuv ilova fonda ochilgani uchun saqlandi. Qaytganingizda davom ettiring.');
+        } else {
+          await transcribeSavedVoice(uri);
+        }
+      } else if (!options?.cancel) {
+        setVoiceError('Ovoz yozuvi saqlanmadi. Qayta yozib ko‘ring.');
       }
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Ovozli savolni qayta ishlashda xatolik.');
-    } finally { setVoiceBusy(false); }
+      setVoiceError(failure instanceof Error ? failure.message : 'Ovoz yozuvini yakunlab bo‘lmadi.');
+    } finally {
+      setVoiceBusy(false);
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => undefined);
+    }
   };
+
+  const startVoiceRecording = async () => {
+    if (voiceBusy || sending || recorderState.isRecording) return;
+    setVoiceBusy(true);
+    setVoiceError('');
+    setError('');
+    stopTutorSpeech();
+    try {
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        setVoicePermissionDenied(true);
+        setVoiceError('Mikrofondan foydalanish uchun ruxsat kerak. Sozlamalarda ZukkoLab uchun mikrofonni yoqing.');
+        return;
+      }
+      setVoicePermissionDenied(false);
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      await audioRecorder.prepareToRecordAsync();
+      audioRecorder.record({ forDuration: 120 });
+      recordingStartedAt.current = Date.now();
+      setRecordingSeconds(0);
+      setRecordingPanelVisible(true);
+      setPendingVoiceUri(null);
+      Vibration.vibrate(12);
+      recordingPanelAnim.setValue(0);
+      RNAnimated.timing(recordingPanelAnim, { toValue: 1, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - (recordingStartedAt.current || Date.now())) / 1000);
+        setRecordingSeconds(elapsed);
+        if (elapsed >= 120) void stopVoiceRecording();
+      }, 1000);
+    } catch (failure) {
+      setVoiceError(failure instanceof Error ? failure.message : 'Mikrofonni ishga tushirib bo‘lmadi.');
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => undefined);
+    } finally {
+      setVoiceBusy(false);
+    }
+  };
+
+  const toggleVoiceInput = async () => {
+    if (recorderState.isRecording || recordingPanelVisible) {
+      await stopVoiceRecording();
+    } else {
+      await startVoiceRecording();
+    }
+  };
+
+  const voiceSlideResponder = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, gesture) => gesture.dx < -8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+    onPanResponderRelease: (_event, gesture) => {
+      if (gesture.dx < -65) void stopVoiceRecording({ cancel: true });
+    },
+  })).current;
+
+  useEffect(() => {
+    if (!recordingPanelVisible) return;
+    const loop = RNAnimated.loop(RNAnimated.sequence([
+      RNAnimated.timing(micPulse, { toValue: 1.15, duration: 600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      RNAnimated.timing(micPulse, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => { loop.stop(); micPulse.setValue(1); };
+  }, [recordingPanelVisible, micPulse]);
+
+  useEffect(() => {
+    RNAnimated.timing(recordingPanelAnim, { toValue: recordingPanelVisible ? 1 : 0, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [recordingPanelVisible, recordingPanelAnim]);
+
+  useEffect(() => {
+    if (!recordingPanelVisible) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') void stopVoiceRecording({ background: true });
+    });
+    return () => subscription.remove();
+  }, [recordingPanelVisible, recorderState.isRecording]);
+
+  useEffect(() => () => {
+    if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+    speechSubscription.current?.remove();
+    if (speechPlayer.current) speechPlayer.current.remove();
+  }, []);
 
   const stopWaitingForTutor = () => {
     activeRequestRef.current?.abort();
@@ -286,13 +427,45 @@ export default function AiTutorScreen({
     ]);
   };
 
-  const playTutorSpeech = async (content: string) => {
+  const playTutorSpeech = async (messageId: string, content: string) => {
+    if (speakingMessageId === messageId) {
+      stopTutorSpeech();
+      return;
+    }
+    stopTutorSpeech();
+    const requestId = speechRequestId.current + 1;
+    speechRequestId.current = requestId;
+    setSpeechErrorId(null);
+    setSpeechLoadingId(messageId);
     try {
-      if (speechPlayer.current) { speechPlayer.current.remove(); speechPlayer.current = null; }
       const uri = await getTutorSpeech(content);
-      const player = createAudioPlayer({ uri }); speechPlayer.current = player; player.play();
+      if (speechRequestId.current !== requestId) return;
+      const player = createAudioPlayer({ uri }, { updateInterval: 180 });
+      speechPlayer.current = player;
+      let started = false;
+      speechSubscription.current = player.addListener('playbackStatusUpdate', (status) => {
+        if (speechRequestId.current !== requestId) return;
+        if (status.error) {
+          setSpeechErrorId(messageId);
+          stopTutorSpeech();
+          return;
+        }
+        if (status.playing) {
+          started = true;
+          setSpeechLoadingId(null);
+          setSpeakingMessageId(messageId);
+        }
+        if (status.didJustFinish || (started && status.isLoaded && !status.playing && status.currentTime > 0 && status.duration > 0 && status.currentTime >= status.duration - 0.15)) {
+          stopTutorSpeech();
+        }
+      });
+      player.play();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Ovozli javobni ijro etib bo‘lmadi.');
+      if (speechRequestId.current === requestId) {
+        setSpeechLoadingId(null);
+        setSpeakingMessageId(null);
+        setSpeechErrorId(messageId);
+      }
     }
   };
 
@@ -354,6 +527,7 @@ export default function AiTutorScreen({
             style={[
               styles.messageBubble,
               isUser ? styles.userBubble : styles.assistantBubble,
+              !isUser && speakingMessageId === item.id && styles.speakingBubble,
             ]}
           >
 {isUser ? (
@@ -367,10 +541,16 @@ export default function AiTutorScreen({
 
           {!isUser && (
             <View style={styles.messageActions}>
-              <Pressable onPress={() => void playTutorSpeech(item.content)} style={styles.messageAction} accessibilityRole="button" accessibilityLabel="Javobni eshitish">
-                <Ionicons name="volume-high-outline" size={16} color={colors.textMuted} />
-                <LocalizedText style={styles.messageActionText}>Eshitish</LocalizedText>
+              <Pressable onPress={() => void playTutorSpeech(item.id, item.content)} style={[styles.messageAction, speakingMessageId === item.id && styles.messageActionActive]} accessibilityRole="button" accessibilityLabel={speakingMessageId === item.id ? 'Ovozni to‘xtatish' : 'Javobni eshitish'}>
+                {speechLoadingId === item.id ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name={speakingMessageId === item.id ? 'stop-circle-outline' : 'volume-high-outline'} size={16} color={speakingMessageId === item.id ? colors.primary : colors.textMuted} />}
+                <LocalizedText style={[styles.messageActionText, speakingMessageId === item.id && { color: colors.primary }]}>{speakingMessageId === item.id ? 'To‘xtatish' : 'Eshitish'}</LocalizedText>
+                {speakingMessageId === item.id ? <SpeechWave active /> : null}
               </Pressable>
+              {speechErrorId === item.id ? (
+                <Pressable onPress={() => void playTutorSpeech(item.id, item.content)} style={styles.speechRetry}>
+                  <LocalizedText style={styles.speechRetryText}>Ovoz yuklanmadi, qayta urining</LocalizedText>
+                </Pressable>
+              ) : null}
               <Pressable onPress={() => void Clipboard.setStringAsync(item.content)} style={styles.messageAction} accessibilityRole="button" accessibilityLabel="Javobni nusxalash">
                 <Ionicons name="copy-outline" size={15} color={colors.textMuted} />
                 <LocalizedText style={styles.messageActionText}>Nusxalash</LocalizedText>
@@ -514,7 +694,68 @@ export default function AiTutorScreen({
           </View>
         )}
 
+        {voicePermissionDenied ? (
+          <View style={styles.voicePermissionPanel}>
+            <Ionicons name="mic-off-outline" size={19} color="#FF737D" />
+            <LocalizedText style={styles.voicePermissionText}>{voiceError}</LocalizedText>
+            <Pressable onPress={() => void Linking.openSettings()} style={styles.voicePermissionButton}>
+              <LocalizedText style={styles.voicePermissionButtonText}>Sozlamalarni ochish</LocalizedText>
+            </Pressable>
+          </View>
+        ) : null}
+        {voiceError && !voicePermissionDenied ? (
+          <View style={styles.voiceErrorPanel}>
+            <LocalizedText style={styles.voiceErrorText}>{voiceError}</LocalizedText>
+            {pendingVoiceUri ? (
+              <Pressable onPress={() => void transcribeSavedVoice(pendingVoiceUri)} disabled={transcribingVoice} style={styles.voiceRetryButton}>
+                {transcribingVoice ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="refresh" size={14} color={colors.primary} />}
+                <LocalizedText style={styles.voiceRetryText}>Qayta urinish</LocalizedText>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {pendingVoiceUri && !voiceError && !transcribingVoice ? (
+          <Pressable onPress={() => void transcribeSavedVoice(pendingVoiceUri)} style={styles.voiceRetryButton}>
+            <Ionicons name="document-text-outline" size={14} color={colors.primary} />
+            <LocalizedText style={styles.voiceRetryText}>Saqlangan yozuvni matnga aylantirish</LocalizedText>
+          </Pressable>
+        ) : null}
+        {transcribingVoice ? (
+          <View style={styles.transcribingPanel}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <LocalizedText style={styles.transcribingText}>Ovoz matnga aylantirilmoqda…</LocalizedText>
+          </View>
+        ) : null}
         <View style={styles.inputContainer}>
+          {recordingPanelVisible ? (
+            <RNAnimated.View style={[styles.recordingPanel, { opacity: recordingPanelAnim, transform: [{ translateY: recordingPanelAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
+              <View style={styles.recordingLeading}>
+                <RNAnimated.View style={{ transform: [{ scale: micPulse }] }}>
+                  <View style={styles.recordingMic}><Ionicons name="mic" size={16} color="#FFFFFF" /></View>
+                </RNAnimated.View>
+                <View style={styles.recordingDot} />
+              </View>
+              <View style={styles.waveformWrap}>
+                <View style={styles.waveform}>
+                  {Array.from({ length: 36 }, (_, index) => {
+                    const meter = recorderState.metering == null ? 0.08 : Math.max(0, Math.min(1, (recorderState.metering + 60) / 60));
+                    const shape = 0.22 + Math.abs(Math.sin(index * 1.73)) * 0.35 + meter * (0.2 + Math.abs(Math.sin(index * 0.61)) * 0.65);
+                    return <View key={index} style={[styles.waveBar, { height: Math.max(4, Math.min(30, shape * 28)), opacity: 0.45 + meter * 0.55 }]} />;
+                  })}
+                </View>
+                <LocalizedText style={styles.slideHint} {...voiceSlideResponder.panHandlers}>Bekor qilish uchun suring</LocalizedText>
+              </View>
+              <LocalizedText style={styles.recordingTimer}>{formatVoiceTime(recordingSeconds)}</LocalizedText>
+              <Pressable onPress={() => void stopVoiceRecording({ cancel: true })} style={styles.recordingAction} accessibilityRole="button" accessibilityLabel="Yozuvni bekor qilish">
+                <Ionicons name="trash-outline" size={18} color="#FF737D" />
+              </Pressable>
+              <Pressable onPress={() => void stopVoiceRecording()} style={[styles.recordingAction, styles.recordingConfirm]} accessibilityRole="button" accessibilityLabel="Yozuvni tugatish">
+                <Ionicons name="checkmark" size={18} color="#0B0F1A" />
+              </Pressable>
+              {recordingSeconds >= 110 ? <LocalizedText style={styles.recordingWarning}>Yana {Math.max(0, 120 - recordingSeconds)} soniya</LocalizedText> : null}
+            </RNAnimated.View>
+          ) : (
+          <>
           <LocalizedTextInput
             style={styles.input}
             placeholder="Savolingizni yozing..."
@@ -538,6 +779,8 @@ export default function AiTutorScreen({
           >
             {sending || voiceBusy ? <ActivityIndicator color="#0B0F1A" size="small" /> : <Ionicons name={input.trim() ? 'arrow-up' : recorderState.isRecording ? 'stop' : 'mic'} size={19} color="#0B0F1A" />}
           </Pressable>
+          </>
+          )}
         </View>
 
         <LocalizedText style={styles.footerText}>
@@ -702,6 +945,38 @@ function TutorFormattedMessage({
   );
 }
 
+function formatVoiceTime(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+  const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+  return `${minutes}:${seconds}`;
+}
+
+function SpeechWave({ active }: { active: boolean }) {
+  const values = useRef(Array.from({ length: 4 }, () => new RNAnimated.Value(0.25))).current;
+  useEffect(() => {
+    if (!active) {
+      values.forEach((value) => value.stopAnimation());
+      return;
+    }
+    const loops = values.map((value, index) => {
+      const animation = RNAnimated.loop(RNAnimated.sequence([
+        RNAnimated.timing(value, { toValue: 1, duration: 180 + index * 45, useNativeDriver: true }),
+        RNAnimated.timing(value, { toValue: 0.2, duration: 190 + index * 35, useNativeDriver: true }),
+      ]));
+      animation.start();
+      return animation;
+    });
+    return () => loops.forEach((loop) => loop.stop());
+  }, [active, values]);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 18 }}>
+      {values.map((value, index) => (
+        <RNAnimated.View key={index} style={{ width: 2, height: 13, borderRadius: 2, backgroundColor: '#8CCBFF', transform: [{ scaleY: value }] }} />
+      ))}
+    </View>
+  );
+}
+
 function makeStyles(colors: TutorColors) {
   return StyleSheet.create({
   container: {
@@ -825,6 +1100,32 @@ function makeStyles(colors: TutorColors) {
   messageActions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5 },
   messageAction: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 6 },
   messageActionText: { color: colors.textMuted, fontSize: 11 },
+  messageActionActive: { borderRadius: 9, backgroundColor: 'rgba(140,203,255,0.10)' },
+  speakingBubble: { borderWidth: 1, borderColor: 'rgba(140,203,255,0.35)', borderRadius: 16, backgroundColor: 'rgba(140,203,255,0.055)' },
+  speechRetry: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 3 },
+  speechRetryText: { color: '#FF929A', fontSize: 10 },
+  voicePermissionPanel: { marginHorizontal: 16, marginTop: 7, padding: 12, borderRadius: 14, backgroundColor: 'rgba(255,115,125,0.08)', borderWidth: 1, borderColor: 'rgba(255,115,125,0.22)', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  voicePermissionText: { color: colors.text, fontSize: 12, flex: 1, minWidth: 150, lineHeight: 17 },
+  voicePermissionButton: { marginLeft: 27, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: 'rgba(255,115,125,0.13)' },
+  voicePermissionButtonText: { color: '#FF929A', fontSize: 11, fontWeight: '800' },
+  voiceErrorPanel: { marginHorizontal: 16, marginTop: 6, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 10, backgroundColor: 'rgba(255,115,125,0.08)' },
+  voiceErrorText: { color: '#FF929A', fontSize: 11, lineHeight: 16 },
+  voiceRetryButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7 },
+  voiceRetryText: { color: colors.primary, fontSize: 11, fontWeight: '800' },
+  transcribingPanel: { marginHorizontal: 16, marginTop: 6, minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  transcribingText: { color: colors.textMuted, fontSize: 12 },
+  recordingPanel: { width: '100%', minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, paddingVertical: 7, backgroundColor: colors.surface, borderRadius: 20 },
+  recordingLeading: { width: 34, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  recordingMic: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E94B58' },
+  recordingDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#FF5966' },
+  waveformWrap: { flex: 1, minWidth: 60, alignItems: 'center', justifyContent: 'center' },
+  waveform: { width: '100%', height: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, overflow: 'hidden' },
+  waveBar: { width: 2, minHeight: 4, borderRadius: 2, backgroundColor: '#8CCBFF' },
+  slideHint: { color: colors.textMuted, fontSize: 8, marginTop: 1 },
+  recordingTimer: { color: colors.text, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  recordingAction: { width: 32, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,115,125,0.10)' },
+  recordingConfirm: { backgroundColor: colors.primary },
+  recordingWarning: { position: 'absolute', right: 46, top: -17, color: '#FF929A', fontSize: 9, fontWeight: '700' },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
   assistantMessageText: { color: colors.text },
   messageRetryButton: {
