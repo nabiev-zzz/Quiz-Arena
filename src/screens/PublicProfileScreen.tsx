@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LocalizedText } from '../i18n/LocalizedText';
 import ProfileEffect from '../components/ProfileEffect';
-import ProfileAtmosphere from '../components/ProfileAtmosphere';
 import { useTheme } from '../theme/ThemeContext';
 import { getCommunityTokens } from '../theme/communityTokens';
 import { followUser, getPublicUserProfile, getUserFollowers, getUserFollowing, unfollowUser, type PublicUser } from '../services/userService';
@@ -139,8 +139,8 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
   return (
     <View style={styles.screen}>
       <LinearGradient colors={palette.colors.screenGradient} locations={[0, 0.56, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      <ProfileAtmosphere value={profile.profileFrame} />
       <Animated.View style={[styles.compactBar, { paddingTop: insets.top, paddingHorizontal: palette.spacing.screen }, compactStyle]}>
+        <BlurView intensity={22} tint="dark" style={StyleSheet.absoluteFill} />
         <View style={styles.compactIdentity}>
           {profile.avatarUrl ? <Image source={{ uri: profile.avatarUrl }} style={styles.compactAvatar} /> :
             <LinearGradient colors={avatarGradient} style={styles.compactAvatar}><LocalizedText style={styles.compactInitials}>{initials || '?'}</LocalizedText></LinearGradient>}
@@ -165,14 +165,14 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
       >
         <Reveal order={0} motion={palette.motion}><Animated.View style={[styles.hero, heroStyle]}>
           <ProfileEffect value={profile.profileFrame} variant="hero" style={styles.avatarEffect}>
-            <LinearGradient colors={['#8BCBFF', '#477FB7', '#27516F']} style={styles.avatarRing}>
+            <LinearGradient colors={palette.colors.avatarRingGradient} style={styles.avatarRing}>
               <View style={styles.avatarInner}>
                 {profile.avatarUrl ? <Image source={{ uri: profile.avatarUrl }} style={styles.avatarImage} resizeMode="cover" /> :
                   <LinearGradient colors={avatarGradient} style={styles.avatarFallback}><LocalizedText style={styles.initials}>{initials || '?'}</LocalizedText></LinearGradient>}
               </View>
             </LinearGradient>
             {profile.avatarDecoration ? <View style={styles.avatarDecoration}>
-              <Ionicons name={profile.avatarDecoration === 'crown' ? 'ribbon' : profile.avatarDecoration === 'laurel' ? 'leaf' : 'sparkles'} size={14} color="#F3C96A" />
+              <Ionicons name={profile.avatarDecoration === 'crown' ? 'ribbon' : profile.avatarDecoration === 'laurel' ? 'leaf' : 'sparkles'} size={14} color={palette.colors.decoration} />
             </View> : null}
           </ProfileEffect>
           <View style={styles.heroCopy}>
@@ -206,7 +206,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
 
         {showActions ? <Reveal order={3} motion={palette.motion}><View style={styles.actions}>
           <Pressable onPress={() => onMessagePress(profile.id)} style={({ pressed }) => [styles.messageButton, pressed && styles.buttonPressed]} accessibilityRole="button" accessibilityLabel="Xabar yozish">
-            <Ionicons name="paper-plane-outline" size={20} color={palette.colors.textPrimary} />
+            <Ionicons name="paper-plane-outline" size={palette.size.statIconGlyph} color={palette.colors.textPrimary} />
             <LocalizedText style={styles.messageButtonText}>Xabar yozish</LocalizedText>
           </Pressable>
           <Pressable
@@ -263,7 +263,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
       <Modal visible={confirmUnfollow} transparent animationType="fade" onRequestClose={() => setConfirmUnfollow(false)}>
         <View style={styles.confirmBackdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setConfirmUnfollow(false)} accessibilityRole="button" accessibilityLabel="Yopish" />
-          <View style={styles.confirmCard}>
+          <View style={[styles.confirmCard, { marginBottom: insets.bottom + palette.spacing.sm }]}>
             <View style={styles.confirmIcon}><Ionicons name="person-remove-outline" size={24} color={palette.colors.primary} /></View>
             <LocalizedText style={styles.confirmTitle}>Kuzatuvni bekor qilasizmi?</LocalizedText>
             <LocalizedText style={styles.confirmBody}>Bu foydalanuvchini kuzatishni to‘xtatmoqchimisiz?</LocalizedText>
@@ -336,7 +336,7 @@ interface ResultCardProps {
 }
 const ResultCard = React.memo(function ResultCard({ icon, value, label, tint, styles, width }: ResultCardProps) {
   return <View style={[styles.resultCard, { width }]}>
-    <View style={[styles.resultIcon, { backgroundColor: tint + '24' }]}><Ionicons name={icon} size={20} color={tint} /></View>
+    <View style={[styles.resultIcon, { backgroundColor: tint + '24' }]}><Ionicons name={icon} size={36} color={tint} /></View>
     <LocalizedText style={styles.resultValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>{value}</LocalizedText>
     <LocalizedText style={styles.resultLabel} numberOfLines={1}>{label}</LocalizedText>
   </View>;
@@ -368,7 +368,7 @@ function ProfileSkeleton({ styles }: { styles: ReturnType<typeof makeStyles> }) 
 function makeStyles(palette: ReturnType<typeof getCommunityTokens>['publicProfile']) {
   const { spacing, radius, size, colors, type, motion } = palette;
   return StyleSheet.create({
-    screen: { flex: 1, backgroundColor: '#071426' },
+    screen: { flex: 1, backgroundColor: colors.screenBase },
     navigationBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
     compactBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 6, minHeight: 58, justifyContent: 'flex-end' },
     compactIdentity: { position: 'absolute', left: spacing.screen + size.back + spacing.md, right: spacing.screen, bottom: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -376,7 +376,7 @@ function makeStyles(palette: ReturnType<typeof getCommunityTokens>['publicProfil
     compactInitials: { color: '#FFFFFF', fontSize: type.xs, fontWeight: '700' },
     compactCopy: { flex: 1, minWidth: 0 },
     compactName: { color: colors.textPrimary, fontSize: type.sm, fontWeight: '700' },
-    compactUsername: { color: colors.textSecondary, fontSize: 12 },
+    compactUsername: { color: colors.textSecondary, fontSize: type.xs },
     backButton: { width: size.back, height: size.back, minWidth: 44, minHeight: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.secondarySurface, borderWidth: 1, borderColor: colors.secondaryBorder },
     scroll: { flex: 1 },
     content: { paddingHorizontal: spacing.screen, gap: spacing['2xl'] },
@@ -438,7 +438,7 @@ function makeStyles(palette: ReturnType<typeof getCommunityTokens>['publicProfil
     retryText: { color: colors.primary, fontSize: type.sm, fontWeight: '700' },
     modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
     modalDismiss: { flex: 1 },
-    connectionSheet: { maxHeight: '72%', minHeight: 270, backgroundColor: '#0B192B', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.screen, paddingTop: spacing.md },
+    connectionSheet: { maxHeight: '72%', minHeight: 270, backgroundColor: colors.sheetSurface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.screen, paddingTop: spacing.md },
     sheetHandle: { width: spacing['3xl'], height: spacing.xs, borderRadius: radius.pill, alignSelf: 'center', backgroundColor: colors.textTertiary, opacity: 0.5, marginBottom: spacing.lg },
     sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, marginBottom: spacing.md },
     sheetCopy: { flex: 1, minWidth: 0 },
@@ -456,8 +456,8 @@ function makeStyles(palette: ReturnType<typeof getCommunityTokens>['publicProfil
     connectionBio: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 16 },
     connectionEmpty: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing['3xl'] },
     connectionEmptyText: { color: colors.textTertiary, fontSize: type.xs, lineHeight: 18 },
-    confirmBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl, backgroundColor: colors.overlay },
-    confirmCard: { width: '100%', maxWidth: 380, borderRadius: radius.hero, backgroundColor: '#102139', borderWidth: 1, borderColor: colors.border, padding: spacing.xl, alignItems: 'center', gap: spacing.md },
+    confirmBackdrop: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', padding: spacing.xl, backgroundColor: colors.overlay },
+    confirmCard: { width: '100%', maxWidth: 420, borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero, borderBottomLeftRadius: radius.control, borderBottomRightRadius: radius.control, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: spacing.xl, alignItems: 'center', gap: spacing.md },
     confirmIcon: { width: spacing['3xl'], height: spacing['3xl'], borderRadius: radius.control, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
     confirmTitle: { color: colors.textPrimary, fontSize: type.lg, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
     confirmBody: { color: colors.textSecondary, fontSize: type.sm, lineHeight: 20, textAlign: 'center' },
