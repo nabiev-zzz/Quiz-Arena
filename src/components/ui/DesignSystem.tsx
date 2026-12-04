@@ -280,7 +280,7 @@ export function ListRow({
         <LocalizedText style={{ color: textColor ?? '#F5F7FA', fontSize: type.rowTitle.size, lineHeight: type.rowTitle.lineHeight, fontWeight: type.rowTitle.weight as '700' }}>{title}</LocalizedText>
         {subtitle ? <LocalizedText style={{ color: subtitleColor ?? 'rgba(245,247,250,0.68)', fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight, marginTop: 3 }}>{subtitle}</LocalizedText> : null}
       </View>
-      <Ionicons name="chevron-forward" size={15} color="rgba(190,210,230,0.48)" />
+      <Ionicons name="chevron-forward" size={15} color="rgba(205,225,245,0.72)" />
     </Pressable>
   );
 }
