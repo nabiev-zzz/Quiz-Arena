@@ -213,7 +213,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
     transform: [{ translateY: interpolate(detailScrollY.value, [35, 105], [7, 0], 'clamp') }],
   }));
   const stickySearchStyle = useAnimatedStyle(() => ({
-    height: interpolate(detailScrollY.value, [70, 118], [0, 58], 'clamp'),
+    height: interpolate(detailScrollY.value, [70, 118], [0, 66], 'clamp'),
     opacity: interpolate(detailScrollY.value, [70, 112], [0, 1], 'clamp'),
   }));
   const detailScrollHandler = useAnimatedScrollHandler({ onScroll: (event) => { detailScrollY.value = event.contentOffset.y; } });
