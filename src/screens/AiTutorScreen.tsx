@@ -29,14 +29,14 @@ import {
   Alert,
   BackHandler,
 } from 'react-native';
-import { AudioModule, RecordingPresets, createAudioPlayer, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import * as Speech from 'expo-speech';
 
 import {
   AiTutorMessage,
   getTutorHistory,
   sendTutorMessage,
   transcribeTutorAudio,
-  getTutorSpeech,
   generateTutorLessonNotes,
   completeTutorTopicLesson,
 } from '../services/aiTutorService';
@@ -202,7 +202,6 @@ export default function AiTutorScreen({
   const lessonIntroStarted = useRef(false);
   const audioRecorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true, directory: 'document' });
   const recorderState = useAudioRecorderState(audioRecorder, 100);
-  const speechPlayer = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [recordingPanelVisible, setRecordingPanelVisible] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -222,10 +221,8 @@ export default function AiTutorScreen({
   const [boardVisibleLines, setBoardVisibleLines] = useState(0);
   const [speechErrorId, setSpeechErrorId] = useState<string | null>(null);
   const [speechErrorText, setSpeechErrorText] = useState('');
-  const speechSubscription = useRef<{ remove: () => void } | null>(null);
   const speechRequestId = useRef(0);
   const speechAbortController = useRef<AbortController | null>(null);
-  const speechFileCleanup = useRef<(() => void) | null>(null);
   const [speechEnabled, setSpeechEnabled] = useState(true);
   const [speechPreferenceLoaded, setSpeechPreferenceLoaded] = useState(false);
   const [notesBusy, setNotesBusy] = useState(false);
@@ -240,14 +237,7 @@ export default function AiTutorScreen({
     speechRequestId.current += 1;
     speechAbortController.current?.abort();
     speechAbortController.current = null;
-    speechSubscription.current?.remove();
-    speechSubscription.current = null;
-    if (speechPlayer.current) {
-      try { speechPlayer.current.pause(); speechPlayer.current.remove(); } catch {}
-      speechPlayer.current = null;
-    }
-    speechFileCleanup.current?.();
-    speechFileCleanup.current = null;
+    void Speech.stop();
     setSpeechLoadingId(null);
     setSpeakingMessageId(null);
     setSubtitleText('');
@@ -563,9 +553,7 @@ export default function AiTutorScreen({
     if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
     speechRequestId.current += 1;
     speechAbortController.current?.abort();
-    speechSubscription.current?.remove();
-    if (speechPlayer.current) speechPlayer.current.remove();
-    speechFileCleanup.current?.();
+    void Speech.stop();
   }, []);
 
   const stopWaitingForTutor = () => {
@@ -591,71 +579,78 @@ export default function AiTutorScreen({
     const controller = new AbortController();
     speechAbortController.current = controller;
     const lines = lessonContext ? tutorDisplayLines(content) : [];
-    const sentences = (lessonContext ? tutorLessonSpeechSegments(content) : [content]).slice(0, 80);
+    const sentences = (lessonContext ? tutorLessonSpeechSegments(content) : [content])
+      .map((sentence) => sentence.trim())
+      .filter(Boolean)
+      .slice(0, 80);
     setSpeechErrorId(null);
     setSpeechErrorText('');
     setSpeechLoadingId(messageId);
     if (lessonContext) setBoardVisibleLines(0);
-    try {
-      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
-    } catch {
-      // Continue if the platform does not expose every audio-mode option.
-    }
-    if (lessonContext && sentences.length === 0) {
+
+    if (sentences.length === 0) {
       setSpeechLoadingId(null);
       setSpeechCompletedMessageId(messageId);
       return;
     }
 
-    let nextAudioPromise: ReturnType<typeof getTutorSpeech> | null = null;
     try {
+      const voices = await Speech.getAvailableVoicesAsync();
+      if (speechRequestId.current !== requestId || controller.signal.aborted) return;
+      const languagePrefix = language === 'ru' ? 'ru' : language === 'en' ? 'en' : 'uz';
+      const preferredVoice = voices.find((voice) => voice.language.toLowerCase().startsWith(languagePrefix));
+      const voiceLanguage = preferredVoice?.language || (language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ');
+      const totalCharacters = Math.max(1, sentences.reduce((sum, sentence) => sum + sentence.length, 0));
+      let completedCharacters = 0;
+
       for (let index = 0; index < sentences.length; index += 1) {
         if (speechRequestId.current !== requestId || controller.signal.aborted) return;
-        if (lessonContext) setSubtitleText(sentences[index]);
-        const audio = index === 0
-          ? await getTutorSpeech(sentences[index], language, controller.signal)
-          : await nextAudioPromise!;
-        if (speechRequestId.current !== requestId || controller.signal.aborted) {
-          audio.cleanup();
-          return;
-        }
-        if (index + 1 < sentences.length) {
-          nextAudioPromise = getTutorSpeech(sentences[index + 1], language, controller.signal);
-          void nextAudioPromise.catch(() => undefined);
-        }
-
-        speechFileCleanup.current = audio.cleanup;
-        const player = createAudioPlayer({ uri: audio.uri }, { updateInterval: 180 });
-        speechPlayer.current = player;
+        const sentence = sentences[index];
+        if (lessonContext) setSubtitleText(sentence);
         setSpeechLoadingId(null);
         setSpeakingMessageId(messageId);
+
         await new Promise<void>((resolve, reject) => {
           let settled = false;
           const finish = (failure?: Error) => {
             if (settled) return;
             settled = true;
-            speechSubscription.current?.remove();
-            speechSubscription.current = null;
-            try { player.remove(); } catch {}
-            audio.cleanup();
-            if (speechFileCleanup.current === audio.cleanup) speechFileCleanup.current = null;
-            if (speechPlayer.current === player) speechPlayer.current = null;
             if (failure) reject(failure);
             else resolve();
           };
-          speechSubscription.current = player.addListener('playbackStatusUpdate', (status) => {
-            if (speechRequestId.current !== requestId || controller.signal.aborted) { finish(); return; }
-            if (status.error) { finish(new Error(status.error)); return; }
-            if (lessonContext && status.isLoaded && status.duration > 0 && lines.length > 0) {
-              const sentenceProgress = Math.max(0, Math.min(1, status.currentTime / status.duration));
-              const overallProgress = (index + sentenceProgress) / sentences.length;
-              setBoardVisibleLines(Math.max(1, Math.min(lines.length, Math.ceil(overallProgress * lines.length))));
-            }
-            if (status.didJustFinish || (status.isLoaded && !status.playing && status.currentTime > 0 && status.duration > 0 && status.currentTime >= status.duration - 0.15)) finish();
+
+          Speech.speak(sentence, {
+            language: voiceLanguage,
+            ...(preferredVoice?.identifier ? { voice: preferredVoice.identifier } : {}),
+            rate: 0.92,
+            pitch: 1.0,
+            onStart: () => {
+              if (speechRequestId.current === requestId && !controller.signal.aborted) {
+                setSpeechLoadingId(null);
+                setSpeakingMessageId(messageId);
+              }
+            },
+            onBoundary: (event) => {
+              if (speechRequestId.current !== requestId || controller.signal.aborted) return;
+              if (lessonContext && lines.length > 0 && typeof event.charIndex === 'number') {
+                const spoken = Math.max(0, Math.min(sentence.length, event.charIndex));
+                const progress = (completedCharacters + spoken) / totalCharacters;
+                setBoardVisibleLines(Math.max(1, Math.min(lines.length, Math.ceil(progress * lines.length))));
+              }
+            },
+            onDone: () => finish(),
+            onStopped: () => finish(),
+            onError: (failure) => finish(failure instanceof Error ? failure : new Error('Telefon ovozni ijro eta olmadi.')),
           });
-          player.play();
         });
+
+        if (speechRequestId.current !== requestId || controller.signal.aborted) return;
+        completedCharacters += sentence.length;
+        if (lessonContext && lines.length > 0) {
+          setBoardVisibleLines(Math.max(1, Math.min(lines.length, Math.ceil((completedCharacters / totalCharacters) * lines.length))));
+        }
       }
+
       if (speechRequestId.current === requestId && !controller.signal.aborted) {
         setSpeechLoadingId(null);
         setSpeakingMessageId(null);
@@ -668,16 +663,15 @@ export default function AiTutorScreen({
       if (speechRequestId.current === requestId && !controller.signal.aborted) {
         controller.abort();
         speechAbortController.current = null;
-        speechFileCleanup.current?.();
-        speechFileCleanup.current = null;
+        void Speech.stop();
         setSpeechLoadingId(null);
         setSpeakingMessageId(null);
         setSubtitleText('');
         setSpeechErrorId(messageId);
-        setSpeechErrorText(failure instanceof Error ? failure.message : 'Ovoz tayyorlanmadi. Qayta urinib ko‘ring.');
+        setSpeechErrorText(failure instanceof Error ? failure.message : 'Telefon ovozni ijro eta olmadi. Qayta urinib ko‘ring.');
         setSpeechCompletedMessageId(messageId);
         setBoardVisibleLines(lines.length);
-        console.error('[AI Tutor TTS] playback failed:', failure);
+        console.error('[AI Tutor local TTS] playback failed:', failure);
       }
     }
   };
