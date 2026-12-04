@@ -91,7 +91,7 @@ jobs:
 
   notify-release:
     name: Notify ZukkoLab users about the verified update
-    needs: [mobile, api]
+    needs: [mobile, api, website-image-build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
