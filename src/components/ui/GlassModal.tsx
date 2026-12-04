@@ -41,6 +41,7 @@ export default function GlassModal({
           onPress={onClose}
         />
         <GlassSurface style={styles.content} intensity={35} shadowed={false}>
+          <View style={[styles.handle, { backgroundColor: tokens.colors.textMuted }]} />
           {title ? (
             <LocalizedText style={[styles.title, { color: tokens.colors.text }]}>
               {title}
@@ -66,6 +67,7 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 28,
   },
+  handle: { width: 42, height: 5, borderRadius: 10, alignSelf: 'center', marginBottom: 16, opacity: 0.45 },
   title: {
     fontSize: 20,
     fontWeight: '700',
