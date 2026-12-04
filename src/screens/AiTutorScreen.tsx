@@ -740,7 +740,7 @@ export default function AiTutorScreen({
                 </RNAnimated.View>
                 <RecordingPulseDot />
               </View>
-              <View style={styles.waveformWrap}>
+              <View style={styles.waveformWrap} {...voiceSlideResponder.panHandlers}>
                 <View style={styles.waveform}>
                   {Array.from({ length: 36 }, (_, index) => {
                     const meter = recorderState.metering == null ? 0.08 : Math.max(0, Math.min(1, (recorderState.metering + 60) / 60));
@@ -748,9 +748,7 @@ export default function AiTutorScreen({
                     return <View key={index} style={[styles.waveBar, { height: Math.max(4, Math.min(30, shape * 28)), opacity: 0.45 + meter * 0.55 }]} />;
                   })}
                 </View>
-                <View {...voiceSlideResponder.panHandlers} style={styles.slideGestureArea}>
-                  <LocalizedText style={styles.slideHint}>Bekor qilish uchun suring</LocalizedText>
-                </View>
+                <LocalizedText style={styles.slideHint}>Bekor qilish uchun suring</LocalizedText>
               </View>
               <LocalizedText style={styles.recordingTimer}>{formatVoiceTime(recordingSeconds)}</LocalizedText>
               <Pressable onPress={() => void stopVoiceRecording({ cancel: true })} style={styles.recordingAction} accessibilityRole="button" accessibilityLabel="Yozuvni bekor qilish">
