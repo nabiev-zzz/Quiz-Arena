@@ -198,7 +198,8 @@ const detailStyles = StyleSheet.create({
   stickySearchInner: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 },
   heroWrap: { paddingHorizontal: 16, paddingTop: 8 },
   hero: { flexDirection: 'column', gap: 10, padding: 14, borderRadius: 24, marginBottom: 0 },
-  heroMain: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },\n  heroStats: { width: '100%', paddingTop: 2 },
+  heroMain: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  heroStats: { width: '100%', paddingTop: 2 },
   heroIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   heroIconText: { fontSize: 30, fontWeight: '800' },
   heroCopy: { flex: 1, minWidth: 0 },
@@ -405,7 +406,10 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
 
  if (selectedSubject) {
     const accent = selectedSubject.color || '#8BCBFF';
-    const filteredCount = visibleTopicGroups.reduce((sum, group) => sum + group.topics.length, 0);\n    const totalTopicCount = topicGroups.reduce((sum, group) => sum + group.topics.length, 0);\n    const allExpanded = visibleTopicGroups.length > 0 && visibleTopicGroups.every((group) => expandedGroups.has(group.id));\n    const toggleAllGroups = () => setExpandedGroups(allExpanded ? new Set() : new Set(topicGroups.map((group) => group.id)));
+    const filteredCount = visibleTopicGroups.reduce((sum, group) => sum + group.topics.length, 0);
+    const totalTopicCount = topicGroups.reduce((sum, group) => sum + group.topics.length, 0);
+    const allExpanded = visibleTopicGroups.length > 0 && visibleTopicGroups.every((group) => expandedGroups.has(group.id));
+    const toggleAllGroups = () => setExpandedGroups(allExpanded ? new Set() : new Set(topicGroups.map((group) => group.id)));
     const renderDetailSearch = () => (
       <View style={[detailStyles.search, focusedSearch && { borderColor: accent, shadowColor: accent, shadowOpacity: 0.22, shadowRadius: 9, elevation: 2 }, { borderColor: focusedSearch ? accent : 'rgba(205,228,250,0.16)' }]}>
         <Ionicons name="search-outline" size={19} color="rgba(255,255,255,0.62)" />
@@ -481,6 +485,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
           <View style={detailStyles.stickySearchInner}>{renderDetailSearch()}</View>
         </Animated.View>
         <Animated.FlatList
+          key={selectedSubject.id}
           data={visibleTopicGroups}
           keyExtractor={(group) => group.id}
           renderItem={({ item, index }) => (
