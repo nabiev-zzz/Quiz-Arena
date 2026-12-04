@@ -139,6 +139,17 @@ export default function AiTutorScreen({
   const activeRequestRef = useRef<AbortController | null>(null);
 
   const loadHistory = useCallback(async () => {
+    // A newly opened topic always starts as a fresh lesson board. Do not make
+    // the board depend on the optional history endpoint; the server-side tutor
+    // worker still loads prior topic context when generating the lesson.
+    if (lessonContext) {
+      setMessages([]);
+      setHistoryFailed(false);
+      setError('');
+      setLoadingHistory(false);
+      return;
+    }
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
 
