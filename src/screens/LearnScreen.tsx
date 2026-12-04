@@ -34,7 +34,7 @@ function buildTopicGroups(topics: Topic[]): TopicGroup[] {
   const parsed = topics.map((topic) => {
     const splitAt = topic.name.indexOf(' — ');
     if (splitAt < 1 || splitAt + 3 >= topic.name.length) return null;
-    return { topic, section: topic.name.slice(0, splitAt).trim(), lessonType: topic.name.slice(splitAt + 3).trim() };
+    return { topic, section: topic.name.slice(0, splitAt).trim() };
   });
   const parseableCount = parsed.filter(Boolean).length;
   const groupedFormat = parseableCount >= Math.max(2, Math.ceil(topics.length * 0.6));
@@ -42,9 +42,16 @@ function buildTopicGroups(topics: Topic[]): TopicGroup[] {
 
   const groups: TopicGroup[] = [];
   const groupMap = new Map<string, TopicGroup>();
-  const ungrouped: Topic[] = [];
+  let basicsGroup: TopicGroup | null = null;
   parsed.forEach((entry, index) => {
-    if (!entry) { ungrouped.push(topics[index]); return; }
+    if (!entry) {
+      if (!basicsGroup) {
+        basicsGroup = { id: 'section:basics', title: 'Asosiy mavzular', topics: [], grouped: true };
+        groups.push(basicsGroup);
+      }
+      basicsGroup.topics.push(topics[index]);
+      return;
+    }
     let group = groupMap.get(entry.section);
     if (!group) {
       group = { id: 'section:' + entry.section, title: entry.section, topics: [], grouped: true };
@@ -53,7 +60,6 @@ function buildTopicGroups(topics: Topic[]): TopicGroup[] {
     }
     group.topics.push(entry.topic);
   });
-  if (ungrouped.length) groups.unshift({ id: 'section:basics', title: 'Asosiy mavzular', topics: ungrouped, grouped: true });
   return groups;
 }
 
