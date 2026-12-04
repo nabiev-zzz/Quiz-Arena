@@ -39,25 +39,86 @@ async function tutorRequest<T>(
     throw new Error('Tizimga qayta kirishingiz kerak');
   }
 
-  const response = await apiFetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-      ...options.headers,
-    },
+  const requestUrl = `${API_BASE_URL}${endpoint}`;
+  const method = (options.method || 'GET').toUpperCase();
+  console.log('[AI Tutor API] Request:', {
+    url: requestUrl,
+    method,
+    hasAuthorization: true,
+    bodyLength: typeof options.body === 'string' ? options.body.length : undefined,
   });
 
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(
-      typeof data.message === 'string'
-        ? data.message
-        : 'AI Ustoz bilan aloqa qilishda xatolik',
-    );
+  let response: Response;
+  try {
+    response = await apiFetch(requestUrl, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...options.headers,
+      },
+    });
+  } catch (networkError) {
+    console.error('[AI Tutor API] Network failure:', {
+      url: requestUrl,
+      method,
+      error: networkError,
+      errorName: networkError instanceof Error ? networkError.name : typeof networkError,
+      errorMessage: networkError instanceof Error ? networkError.message : String(networkError),
+      errorStack: networkError instanceof Error ? networkError.stack : undefined,
+    });
+    throw networkError;
   }
 
+  const responseText = await response.text().catch((readError) => {
+    console.error('[AI Tutor API] Response body read failed:', readError);
+    return '';
+  });
+  let data: Record<string, unknown> = {};
+  try {
+    data = responseText ? JSON.parse(responseText) as Record<string, unknown> : {};
+  } catch (parseError) {
+    console.error('[AI Tutor API] Invalid JSON response:', {
+      url: requestUrl,
+      status: response.status,
+      responseText: responseText.slice(0, 3000),
+      error: parseError,
+    });
+  }
+
+  console.log('[AI Tutor API] Response:', {
+    url: requestUrl,
+    status: response.status,
+    ok: response.ok,
+    body: response.ok ? '[success body omitted]' : responseText.slice(0, 3000),
+  });
+
+  if (!response.ok) {
+    const serverMessage = typeof data.message === 'string' ? data.message : '';
+    const statusMessage = response.status === 401 || response.status === 403
+      ? 'Hisobga kirish muddati tugagan. Qayta kiring.'
+      : response.status === 429
+        ? 'AI Ustoz so‘rovlari limiti tugagan yoki navbat band. Birozdan keyin urinib ko‘ring.'
+        : response.status >= 500
+          ? `AI serverida vaqtinchalik xatolik yuz berdi (HTTP ${response.status}).`
+          : `AI so‘rovi bajarilmadi (HTTP ${response.status}).`;
+    const requestError = new Error(serverMessage || statusMessage) as Error & {
+      status?: number;
+      responseBody?: string;
+      requestUrl?: string;
+    };
+    requestError.status = response.status;
+    requestError.responseBody = responseText.slice(0, 3000);
+    requestError.requestUrl = requestUrl;
+    throw requestError;
+  }
+
+  if (!responseText) {
+    throw new Error('AI serveri bo‘sh javob qaytardi. Qayta urinib ko‘ring.');
+  }
+  if (Object.keys(data).length === 0) {
+    throw new Error('AI serveridan javob formati noto‘g‘ri keldi. Qayta urinib ko‘ring.');
+  }
   return data as T;
 }
 
