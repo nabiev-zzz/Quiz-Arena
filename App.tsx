@@ -5,9 +5,7 @@ import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
   withSpring,
-  useAnimatedStyle,
   FadeInDown,
-  withTiming,
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
@@ -75,14 +73,9 @@ import {
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import LiquidDock, { type LiquidDockItem } from './src/components/LiquidDock';
-// @ts-ignore Keep the animated splash as the requested plain JavaScript component.
-import AnimatedSplash from './src/components/AnimatedSplash';
 import CarbonFiberBackground from './src/components/CarbonFiberBackground';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
-
-// The intro is shown once per JavaScript app session, not on tab or screen navigation.
-let zukkoIntroShownThisSession = false;
 
 
 import type { Subject, Topic } from './src/types';
@@ -1245,34 +1238,10 @@ function AppContent() {
 }
 
 export default function App() {
-  const shouldShowIntro = useRef(!zukkoIntroShownThisSession);
-  if (shouldShowIntro.current) zukkoIntroShownThisSession = true;
-  const [showIntro, setShowIntro] = useState(shouldShowIntro.current);
-  const appReveal = useSharedValue(shouldShowIntro.current ? 0 : 1);
-  const appRevealStyle = useAnimatedStyle(() => ({
-    opacity: appReveal.value,
-    transform: [{ scale: 0.985 + appReveal.value * 0.015 }],
-  }));
-  const appRevealStarted = useRef(!shouldShowIntro.current);
   const nativeSplashHidden = useRef(false);
 
-  const revealApp = (duration = 750) => {
-    if (appRevealStarted.current) return;
-    appRevealStarted.current = true;
-    if (duration <= 0) appReveal.value = 1;
-    else appReveal.value = withTiming(1, { duration });
-  };
-
-  const finishIntro = () => {
-    revealApp();
-    setShowIntro(false);
-  };
-
   const handleRootLayout = () => {
-    if (nativeSplashHidden.current) {
-      return;
-    }
-
+    if (nativeSplashHidden.current) return;
     nativeSplashHidden.current = true;
     void SplashScreen.hideAsync().catch(() => undefined);
   };
@@ -1283,14 +1252,10 @@ export default function App() {
         <AppSettingsProvider>
           <ThemeProvider>
             <AuthProvider>
-              <Animated.View style={[{ flex: 1 }, appRevealStyle]}>
-                <AppContent />
-              </Animated.View>
+              <AppContent />
             </AuthProvider>
           </ThemeProvider>
         </AppSettingsProvider>
-
-        {showIntro && <AnimatedSplash onFinish={finishIntro} onReveal={revealApp} />}
       </SafeAreaProvider>
     </View>
   );
