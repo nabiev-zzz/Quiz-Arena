@@ -336,6 +336,105 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
   }, []);
 
 
+ if (selectedSubject) {
+    const accent = selectedSubject.color || '#8BCBFF';
+    const filteredCount = visibleTopicGroups.reduce((sum, group) => sum + group.topics.length, 0);
+    const detailHeader = (
+      <View>
+        <Animated.View style={[detailStyles.heroCollapse, detailHeaderStyle]}>
+          <Animated.View entering={FadeInDown.duration(260)} style={detailStyles.heroWrap}>
+            <GlassCard radius={24} padding={16} style={detailStyles.hero}>
+              <View style={[detailStyles.heroIcon, { backgroundColor: accent + '26' }]}>
+                <AppText style={[detailStyles.heroIconText, { color: accent }]}>{selectedSubject.icon}</AppText>
+              </View>
+              <View style={detailStyles.heroCopy}>
+                <AppText variant="secondary" style={[detailStyles.eyebrow, { color: accent }]}>ZukkoLab / FANLAR</AppText>
+                <AppText style={detailStyles.heroTitle}>{selectedSubject.name}</AppText>
+                <AppText variant="secondary" style={detailStyles.heroDescription} numberOfLines={2}>{selectedSubject.description}</AppText>
+              </View>
+            </GlassCard>
+          </Animated.View>
+        </Animated.View>
+        <View style={detailStyles.stats}>
+          <Pill label={selectedSubject.topics.length + ' ta mavzu'} />
+        </View>
+        <View style={detailStyles.searchWrap}>
+          <View style={[detailStyles.search, focusedSearch && { borderColor: accent, shadowColor: accent, shadowOpacity: 0.22, shadowRadius: 9, elevation: 2 }, { borderColor: focusedSearch ? accent : 'rgba(205,228,250,0.16)' }]}>
+            <Ionicons name="search-outline" size={19} color="rgba(255,255,255,0.62)" />
+            <LocalizedTextInput
+              value={detailQuery}
+              onChangeText={setDetailQuery}
+              placeholder="Mavzularni qidiring..."
+              placeholderTextColor="rgba(255,255,255,0.48)"
+              style={detailStyles.searchInput}
+              returnKeyType="search"
+              autoCorrect={false}
+              onFocus={() => setFocusedSearch(true)}
+              onBlur={() => setFocusedSearch(false)}
+              accessibilityLabel="Mavzularni qidiring"
+            />
+            {detailQuery.length > 0 ? (
+              <Pressable onPress={() => setDetailQuery('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Qidiruvni tozalash" style={{ minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="close-circle" size={19} color="rgba(255,255,255,0.68)" />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+        <View style={detailStyles.section}>
+          <SectionHeader title="BARCHA MAVZULAR" />
+          <View style={{ position: 'absolute', right: 0, top: -1 }}>
+            <Pill label={debouncedDetailQuery ? filteredCount + ' ta topildi' : selectedSubject.topics.length + ' ta'} />
+          </View>
+        </View>
+      </View>
+    );
+    return (
+      <View style={detailStyles.root}>
+        <AppBackground style={StyleSheet.absoluteFill} />
+        <View style={detailStyles.topBar}>
+          <GlassIconButton icon="chevron-back" onPress={() => { setSelectedSubject(null); setSearchQuery(''); setDetailQuery(''); }} accessibilityLabel="Barça fanlar" />
+          <Animated.View style={[detailStyles.stickyCopy, stickyIdentityStyle]} pointerEvents="none">
+            <View style={[detailStyles.stickyIcon, { backgroundColor: accent + '26' }]}><AppText style={{ color: accent, fontSize: 17, fontWeight: '800' }}>{selectedSubject.icon}</AppText></View>
+            <AppText style={detailStyles.stickyTitle} numberOfLines={1}>{selectedSubject.name}</AppText>
+          </Animated.View>
+        </View>
+        <Animated.FlatList
+          data={visibleTopicGroups}
+          keyExtractor={(group) => group.id}
+          renderItem={({ item, index }) => (
+            <TopicGroupCard
+              group={item}
+              index={index}
+              expanded={!!debouncedDetailQuery || expandedGroups.has(item.id)}
+              onToggle={() => toggleGroup(item.id)}
+              onTopicSelect={onTopicSelect}
+              subject={selectedSubject}
+              query={debouncedDetailQuery}
+              accent={accent}
+            />
+          )}
+          ListHeaderComponent={detailHeader}
+          ListEmptyComponent={(
+            <View style={detailStyles.empty}>
+              <Ionicons name="search-outline" size={25} color="rgba(255,255,255,0.48)" />
+              <AppText variant="secondary">Hech narsa topilmadi</AppText>
+            </View>
+          )}
+          contentContainerStyle={detailStyles.listContent}
+          onScroll={detailScrollHandler}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={7}
+          removeClippedSubviews
+        />
+      </View>
+    );
+  }
+
   return (
     <Animated.ScrollView onScroll={dockScrollHandler} scrollEventThrottle={16} style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       {(
@@ -691,103 +790,4 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     emptyText: { color: colors.textMuted, fontSize: 12, textAlign: 'center', paddingVertical: 20 },
     pressed: { opacity: 0.72, transform: [{ scale: 0.985 }] },
   });
-}  if (selectedSubject) {
-    const accent = selectedSubject.color || '#8BCBFF';
-    const filteredCount = visibleTopicGroups.reduce((sum, group) => sum + group.topics.length, 0);
-    const detailHeader = (
-      <View>
-        <Animated.View style={[detailStyles.heroCollapse, detailHeaderStyle]}>
-          <Animated.View entering={FadeInDown.duration(260)} style={detailStyles.heroWrap}>
-            <GlassCard radius={24} padding={16} style={detailStyles.hero}>
-              <View style={[detailStyles.heroIcon, { backgroundColor: accent + '26' }]}>
-                <AppText style={[detailStyles.heroIconText, { color: accent }]}>{selectedSubject.icon}</AppText>
-              </View>
-              <View style={detailStyles.heroCopy}>
-                <AppText variant="secondary" style={[detailStyles.eyebrow, { color: accent }]}>ZukkoLab / FANLAR</AppText>
-                <AppText style={detailStyles.heroTitle}>{selectedSubject.name}</AppText>
-                <AppText variant="secondary" style={detailStyles.heroDescription} numberOfLines={2}>{selectedSubject.description}</AppText>
-              </View>
-            </GlassCard>
-          </Animated.View>
-        </Animated.View>
-        <View style={detailStyles.stats}>
-          <Pill label={selectedSubject.topics.length + ' ta mavzu'} />
-        </View>
-        <View style={detailStyles.searchWrap}>
-          <View style={[detailStyles.search, focusedSearch && { borderColor: accent, shadowColor: accent, shadowOpacity: 0.22, shadowRadius: 9, elevation: 2 }, { borderColor: focusedSearch ? accent : 'rgba(205,228,250,0.16)' }]}>
-            <Ionicons name="search-outline" size={19} color="rgba(255,255,255,0.62)" />
-            <LocalizedTextInput
-              value={detailQuery}
-              onChangeText={setDetailQuery}
-              placeholder="Mavzularni qidiring..."
-              placeholderTextColor="rgba(255,255,255,0.48)"
-              style={detailStyles.searchInput}
-              returnKeyType="search"
-              autoCorrect={false}
-              onFocus={() => setFocusedSearch(true)}
-              onBlur={() => setFocusedSearch(false)}
-              accessibilityLabel="Mavzularni qidiring"
-            />
-            {detailQuery.length > 0 ? (
-              <Pressable onPress={() => setDetailQuery('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Qidiruvni tozalash" style={{ minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="close-circle" size={19} color="rgba(255,255,255,0.68)" />
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-        <View style={detailStyles.section}>
-          <SectionHeader title="BARCHA MAVZULAR" />
-          <View style={{ position: 'absolute', right: 0, top: -1 }}>
-            <Pill label={debouncedDetailQuery ? filteredCount + ' ta topildi' : selectedSubject.topics.length + ' ta'} />
-          </View>
-        </View>
-      </View>
-    );
-    return (
-      <View style={detailStyles.root}>
-        <AppBackground style={StyleSheet.absoluteFill} />
-        <View style={detailStyles.topBar}>
-          <GlassIconButton icon="chevron-back" onPress={() => { setSelectedSubject(null); setSearchQuery(''); setDetailQuery(''); }} accessibilityLabel="Barça fanlar" />
-          <Animated.View style={[detailStyles.stickyCopy, stickyIdentityStyle]} pointerEvents="none">
-            <View style={[detailStyles.stickyIcon, { backgroundColor: accent + '26' }]}><AppText style={{ color: accent, fontSize: 17, fontWeight: '800' }}>{selectedSubject.icon}</AppText></View>
-            <AppText style={detailStyles.stickyTitle} numberOfLines={1}>{selectedSubject.name}</AppText>
-          </Animated.View>
-        </View>
-        <Animated.FlatList
-          data={visibleTopicGroups}
-          keyExtractor={(group) => group.id}
-          renderItem={({ item, index }) => (
-            <TopicGroupCard
-              group={item}
-              index={index}
-              expanded={!!debouncedDetailQuery || expandedGroups.has(item.id)}
-              onToggle={() => toggleGroup(item.id)}
-              onTopicSelect={onTopicSelect}
-              subject={selectedSubject}
-              query={debouncedDetailQuery}
-              accent={accent}
-            />
-          )}
-          ListHeaderComponent={detailHeader}
-          ListEmptyComponent={(
-            <View style={detailStyles.empty}>
-              <Ionicons name="search-outline" size={25} color="rgba(255,255,255,0.48)" />
-              <AppText variant="secondary">Hech narsa topilmadi</AppText>
-            </View>
-          )}
-          contentContainerStyle={detailStyles.listContent}
-          onScroll={detailScrollHandler}
-          scrollEventThrottle={16}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          initialNumToRender={8}
-          maxToRenderPerBatch={8}
-          windowSize={7}
-          removeClippedSubviews
-        />
-      </View>
-    );
-  }
-
-
+}
