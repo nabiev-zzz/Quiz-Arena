@@ -32,35 +32,64 @@ const normalizeTopicText = (value: string) => value.trim().normalize('NFD').repl
 
 function buildTopicGroups(topics: Topic[]): TopicGroup[] {
   if (!topics.length) return [];
-  const parsed = topics.map((topic) => {
-    const splitAt = topic.name.indexOf(' — ');
-    if (splitAt < 1 || splitAt + 3 >= topic.name.length) return null;
-    return { topic, section: topic.name.slice(0, splitAt).trim() };
+  // Bir xil ID takror kelsa, birinchi asl server obyektini saqlaymiz.
+  const uniqueTopics = Array.from(new Map(topics.map((topic) => [String(topic.id), topic])).values());
+  const parsed = uniqueTopics.map((topic) => {
+    const match = topic.name.match(/\\s+(—|–|-)\\s+/);
+    if (!match || match.index === undefined) return { topic, section: null as string | null };
+    const section = topic.name.slice(0, match.index).trim().replace(/\\s+/g, ' ');
+    const lesson = topic.name.slice(match.index + match[0].length).trim();
+    if (!section || !lesson) return { topic, section: null as string | null };
+    return { topic, section };
   });
-  const parseableCount = parsed.filter(Boolean).length;
-  const groupedFormat = parseableCount >= Math.max(2, Math.ceil(topics.length * 0.6));
-  if (!groupedFormat) return topics.map((topic) => ({ id: 'topic:' + topic.id, title: topic.name, topics: [topic], grouped: false }));
+  const parseableCount = parsed.filter((entry) => entry.section !== null).length;
+  const groupedFormat = parseableCount >= Math.max(2, Math.ceil(uniqueTopics.length * 0.6));
+  if (!groupedFormat) {
+    return uniqueTopics.map((topic) => ({ id: 'topic:' + topic.id, title: topic.name, topics: [topic], grouped: false }));
+  }
 
   const groups: TopicGroup[] = [];
   const groupMap = new Map<string, TopicGroup>();
   let basicsGroup: TopicGroup | null = null;
-  parsed.forEach((entry, index) => {
-    if (!entry) {
+  let otherGroup: TopicGroup | null = null;
+  parsed.forEach(({ topic, section }) => {
+    if (!section) {
+      // Oddiy, tire ishlatilmagan mavzu nomlari "Asosiy mavzular"ga tushadi.
       if (!basicsGroup) {
         basicsGroup = { id: 'section:basics', title: 'Asosiy mavzular', topics: [], grouped: true };
         groups.push(basicsGroup);
       }
-      basicsGroup.topics.push(topics[index]);
+      basicsGroup.topics.push(topic);
       return;
     }
-    let group = groupMap.get(entry.section);
+    const key = section.toLocaleLowerCase();
+    let group = groupMap.get(key);
     if (!group) {
-      group = { id: 'section:' + entry.section, title: entry.section, topics: [], grouped: true };
-      groupMap.set(entry.section, group);
+      group = { id: 'section:' + key, title: section, topics: [], grouped: true };
+      groupMap.set(key, group);
       groups.push(group);
     }
-    group.topics.push(entry.topic);
+    group.topics.push(topic);
   });
+
+  // Audit kafolati: parse natijasiga tushmagan har qanday obyekt yo‘qolmaydi.
+  const groupedIds = new Set(groups.flatMap((group) => group.topics.map((topic) => String(topic.id))));
+  const unassigned = uniqueTopics.filter((topic) => !groupedIds.has(String(topic.id)));
+  if (unassigned.length) {
+    otherGroup = { id: 'section:other', title: 'Boshqa mavzular', topics: unassigned, grouped: true };
+    groups.push(otherGroup);
+  }
+  if (__DEV__) {
+    const groupedTotal = groups.reduce((sum, group) => sum + group.topics.length, 0);
+    console.info('[ZukkoLab topic audit]', {
+      total: uniqueTopics.length,
+      groups: groups.length,
+      groupCounts: groups.map((group) => ({ title: group.title, count: group.topics.length })),
+      otherCount: otherGroup?.topics.length ?? 0,
+      groupedTotal,
+      uniqueIds: new Set(uniqueTopics.map((topic) => String(topic.id))).size,
+    });
+  }
   return groups;
 }
 
@@ -94,7 +123,7 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
   useEffect(() => { rotation.value = withTiming(expanded ? 180 : 0, { duration: 180 }); }, [expanded, rotation]);
   const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: rotation.value + 'deg' }] }));
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 7) * 35).duration(240)} style={{ marginHorizontal: 20, marginBottom: 10 }}>
+    <Animated.View entering={FadeInDown.delay(Math.min(index, 7) * 35).duration(240)} style={{ marginHorizontal: 16, marginBottom: 10 }}>
       {group.grouped ? (
         <Pressable onPress={() => onToggle(group.id)} accessibilityRole="button" accessibilityLabel={group.title + (expanded ? ', yoyilgan' : ', yig‘ilgan')} accessibilityState={{ expanded }} style={({ pressed }) => pressed ? detailStyles.pressed : undefined}>
           <GlassCard radius={22} padding={13}>
@@ -139,25 +168,25 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
 
 const detailStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
-  topBar: { minHeight: 58, position: 'relative', overflow: 'hidden', paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10, zIndex: 4 },
+  topBar: { minHeight: 58, position: 'relative', overflow: 'visible', backgroundColor: 'transparent', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, zIndex: 4 },
   stickyIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   stickyTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
   stickyCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
   stickySearch: { position: 'absolute', top: 58, left: 0, right: 0, zIndex: 5, overflow: 'hidden', backgroundColor: 'rgba(10,28,48,0.82)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(205,228,250,0.12)' },
-  stickySearchInner: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8 },
-  heroWrap: { paddingHorizontal: 20, paddingTop: 8 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 12 },
-  heroIcon: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  stickySearchInner: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 },
+  heroWrap: { paddingHorizontal: 16, paddingTop: 8 },
+  hero: { flexDirection: 'column', gap: 10, padding: 14, borderRadius: 24, marginBottom: 0 },\n  heroMain: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },\n  heroStats: { width: '100%', paddingTop: 2 },
+  heroIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   heroIconText: { fontSize: 30, fontWeight: '800' },
   heroCopy: { flex: 1, minWidth: 0 },
   eyebrow: { fontSize: 11, lineHeight: 15, letterSpacing: 0.6, fontWeight: '800', marginBottom: 3 },
   heroTitle: { fontSize: 28, lineHeight: 33, fontWeight: '800', letterSpacing: -0.6 },
   heroDescription: { fontSize: 13, lineHeight: 18, marginTop: 3 },
-  stats: { paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2, marginBottom: 16 },
-  searchWrap: { paddingHorizontal: 20, marginBottom: 4 },
+  stats: { paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2, marginBottom: 12 },
+  searchWrap: { paddingHorizontal: 16, marginBottom: 4, marginTop: 16 },
   search: { minHeight: 50, borderRadius: 18, borderWidth: 1, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.075)' },
   searchInput: { flex: 1, minWidth: 0, color: '#FFFFFF', fontSize: 14, paddingVertical: 11 },
-  section: { paddingHorizontal: 20, marginTop: 24, marginBottom: 12 },
+  section: { paddingHorizontal: 16, marginTop: 24, marginBottom: 12 },
   groupHeader: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },
   groupNumber: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   groupNumberText: { fontSize: 12, fontWeight: '900' },
@@ -172,7 +201,7 @@ const detailStyles = StyleSheet.create({
   flatTopic: { marginBottom: 9 },
   pressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
   empty: { paddingHorizontal: 20, paddingVertical: 28, alignItems: 'center', gap: 8 },
-  listContent: { paddingBottom: 156 },
+  listContent: { paddingBottom: 190 },
   heroCollapse: { overflow: 'hidden' },
 });
 
@@ -336,7 +365,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
   }, [topicGroups, debouncedDetailQuery]);
   useEffect(() => {
     if (!selectedSubject) return;
-    setExpandedGroups(new Set(topicGroups[0] ? [topicGroups[0].id] : []));
+    setExpandedGroups(new Set(topicGroups.map((group) => group.id)));
     setDetailQuery('');
     setDebouncedDetailQuery('');
     detailScrollY.value = 0;
@@ -352,7 +381,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
 
  if (selectedSubject) {
     const accent = selectedSubject.color || '#8BCBFF';
-    const filteredCount = visibleTopicGroups.reduce((sum, group) => sum + group.topics.length, 0);
+    const filteredCount = visibleTopicGroups.reduce((sum, group) => sum + group.topics.length, 0);\n    const allExpanded = visibleTopicGroups.length > 0 && visibleTopicGroups.every((group) => expandedGroups.has(group.id));\n    const toggleAllGroups = () => setExpandedGroups(allExpanded ? new Set() : new Set(topicGroups.map((group) => group.id)));
     const renderDetailSearch = () => (
       <View style={[detailStyles.search, focusedSearch && { borderColor: accent, shadowColor: accent, shadowOpacity: 0.22, shadowRadius: 9, elevation: 2 }, { borderColor: focusedSearch ? accent : 'rgba(205,228,250,0.16)' }]}>
         <Ionicons name="search-outline" size={19} color="rgba(255,255,255,0.62)" />
@@ -379,27 +408,29 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
       <View>
         <Animated.View style={[detailStyles.heroCollapse, detailHeaderStyle]}>
           <Animated.View entering={FadeInDown.duration(260)} style={detailStyles.heroWrap}>
-            <GlassCard radius={24} padding={16} style={detailStyles.hero}>
-              <View style={[detailStyles.heroIcon, { backgroundColor: accent + '26' }]}>
-                <AppText style={[detailStyles.heroIconText, { color: accent }]}>{selectedSubject.icon}</AppText>
+            <GlassCard radius={24} padding={14} style={detailStyles.hero}>
+              <View style={detailStyles.heroMain}>
+                <View style={[detailStyles.heroIcon, { backgroundColor: accent + '26' }]}>
+                  <AppText style={[detailStyles.heroIconText, { color: accent }]}>{selectedSubject.icon}</AppText>
+                </View>
+                <View style={detailStyles.heroCopy}>
+                  <AppText variant="secondary" style={[detailStyles.eyebrow, { color: accent }]}>ZukkoLab / FANLAR</AppText>
+                  <AppText style={detailStyles.heroTitle}>{selectedSubject.name}</AppText>
+                  <AppText variant="secondary" style={detailStyles.heroDescription} numberOfLines={2}>{selectedSubject.description}</AppText>
+                </View>
               </View>
-              <View style={detailStyles.heroCopy}>
-                <AppText variant="secondary" style={[detailStyles.eyebrow, { color: accent }]}>ZukkoLab / FANLAR</AppText>
-                <AppText style={detailStyles.heroTitle}>{selectedSubject.name}</AppText>
-                <AppText variant="secondary" style={detailStyles.heroDescription} numberOfLines={2}>{selectedSubject.description}</AppText>
-              </View>
+              <View style={detailStyles.heroStats}><Pill label={selectedSubject.topics.length + ' ta mavzu'} /></View>
             </GlassCard>
           </Animated.View>
         </Animated.View>
-        <View style={detailStyles.stats}>
-          <Pill label={selectedSubject.topics.length + ' ta mavzu'} />
-        </View>
         <View style={detailStyles.searchWrap}>{renderDetailSearch()}</View>
         <View style={detailStyles.section}>
-          <SectionHeader title="BARCHA MAVZULAR" />
-          <View style={{ position: 'absolute', right: 0, top: -1 }}>
-            <Pill label={debouncedDetailQuery ? filteredCount + ' ta topildi' : selectedSubject.topics.length + ' ta'} />
-          </View>
+          <SectionHeader
+            title="BARCHA MAVZULAR"
+            actionLabel={debouncedDetailQuery ? filteredCount + ' ta topildi' : (allExpanded ? 'Hammasini yig‘ish' : 'Hammasini yoyish')}
+            onAction={toggleAllGroups}
+            actionColor={accent}
+          />
         </View>
       </View>
     );
@@ -407,7 +438,6 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
       <View style={detailStyles.root}>
         <AppBackground style={StyleSheet.absoluteFill}><></></AppBackground>
         <View style={detailStyles.topBar}>
-          <BlurView intensity={48} tint="dark" style={StyleSheet.absoluteFill} pointerEvents="none" />
           <GlassIconButton icon="chevron-back" onPress={() => { setSelectedSubject(null); setSearchQuery(''); setDetailQuery(''); }} accessibilityLabel="Barcha fanlar" />
           <AppText variant="secondary" style={{ fontSize: 13, fontWeight: '600' }}>Barcha fanlar</AppText>
           <Animated.View style={[detailStyles.stickyCopy, stickyIdentityStyle]} pointerEvents="none">
