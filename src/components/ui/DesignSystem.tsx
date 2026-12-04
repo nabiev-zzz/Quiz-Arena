@@ -112,6 +112,7 @@ export function GlassIconButton({
   testID,
   accent = false,
   size = 44,
+  iconColor,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
@@ -119,8 +120,9 @@ export function GlassIconButton({
   testID?: string;
   accent?: boolean;
   size?: 40 | 44;
+  iconColor?: string;
 }) {
-  const { mode, isLiquidGlass, tokens } = useTheme();
+  const { mode, isLiquidGlass } = useTheme();
   const p = getCommunityTokens(mode, isLiquidGlass).notifications;
   return (
     <Pressable
@@ -137,7 +139,7 @@ export function GlassIconButton({
         overflow: 'hidden',
       }, pressed && styles.iconButtonPressed]}
     >
-      <Ionicons name={icon} size={19} color={accent ? p.colors.headerAccent : tokens.colors.text} />
+      <Ionicons name={icon} size={19} color={iconColor ?? (accent ? p.colors.headerAccent : '#F5F7FA')} />
     </Pressable>
   );
 }
@@ -203,20 +205,26 @@ export function SectionHeader({
   title,
   actionLabel,
   onAction,
+  titleColor,
+  actionColor,
+  style,
 }: {
   title: string;
   actionLabel?: string;
   onAction?: () => void;
+  titleColor?: string;
+  actionColor?: string;
+  style?: StyleProp<ViewStyle>;
 }) {
-  const { tokens, mode, isLiquidGlass } = useTheme();
+  const { mode, isLiquidGlass } = useTheme();
   const type = getCommunityTokens(mode, isLiquidGlass).notifications.type.overline;
   return (
-    <View style={styles.sectionHeader}>
-      <LocalizedText style={[styles.sectionTitle, { color: tokens.colors.textMuted, fontSize: type.size, lineHeight: type.lineHeight, fontWeight: type.weight as '800', letterSpacing: type.letterSpacing }]}>{title}</LocalizedText>
+    <View style={[styles.sectionHeader, style]}>
+      <LocalizedText style={[styles.sectionTitle, { color: titleColor ?? 'rgba(245,247,250,0.72)', fontSize: type.size, lineHeight: type.lineHeight, fontWeight: type.weight as '800', letterSpacing: type.letterSpacing }]}>{title}</LocalizedText>
       {actionLabel && onAction ? (
         <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel} style={styles.sectionAction}>
-          <LocalizedText style={{ color: tokens.colors.primary, fontSize: 12, fontWeight: '800' }}>{actionLabel}</LocalizedText>
-          <Ionicons name="chevron-forward" size={13} color={tokens.colors.primary} />
+          <LocalizedText style={{ color: actionColor ?? '#8BCBFF', fontSize: 13, fontWeight: '800' }}>{actionLabel}</LocalizedText>
+          <Ionicons name="chevron-forward" size={13} color={actionColor ?? '#8BCBFF'} />
         </Pressable>
       ) : null}
     </View>
@@ -252,23 +260,27 @@ export function ListRow({
   subtitle,
   tone = 'accent',
   onPress,
+  textColor,
+  subtitleColor,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   subtitle?: string;
   tone?: Tone;
   onPress: () => void;
+  textColor?: string;
+  subtitleColor?: string;
 }) {
-  const { tokens, mode, isLiquidGlass } = useTheme();
+  const { mode, isLiquidGlass } = useTheme();
   const type = getCommunityTokens(mode, isLiquidGlass).notifications.type;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={subtitle ? title + '. ' + subtitle : title} android_ripple={{ color: 'rgba(180,215,245,0.12)' }} style={({ pressed }) => [styles.listRow, pressed && styles.cardPressed, pressed && styles.cardPressedScale]}>
       <IconTile icon={icon} color={toneColors[tone].fg} size="M" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <LocalizedText style={{ color: tokens.colors.text, fontSize: type.rowTitle.size, lineHeight: type.rowTitle.lineHeight, fontWeight: type.rowTitle.weight as '700' }}>{title}</LocalizedText>
-        {subtitle ? <LocalizedText style={{ color: tokens.colors.textMuted, fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight, marginTop: 3 }}>{subtitle}</LocalizedText> : null}
+        <LocalizedText style={{ color: textColor ?? '#F5F7FA', fontSize: type.rowTitle.size, lineHeight: type.rowTitle.lineHeight, fontWeight: type.rowTitle.weight as '700' }}>{title}</LocalizedText>
+        {subtitle ? <LocalizedText style={{ color: subtitleColor ?? 'rgba(245,247,250,0.68)', fontSize: type.subtitle.size, lineHeight: type.subtitle.lineHeight, marginTop: 3 }}>{subtitle}</LocalizedText> : null}
       </View>
-      <Ionicons name="chevron-forward" size={15} color="rgba(190,210,230,0.48)" />
+      <Ionicons name="chevron-forward" size={15} color="rgba(205,225,245,0.72)" />
     </Pressable>
   );
 }
@@ -309,7 +321,7 @@ const styles = StyleSheet.create({
   headerSubtitle: { color: 'rgba(205,220,238,0.62)', fontSize: 13, lineHeight: 18, marginTop: 2 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.9 },
-  sectionAction: { minHeight: 44, borderRadius: 999, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(139,203,255,0.10)', borderWidth: 1, borderColor: 'rgba(139,203,255,0.20)' },
+  sectionAction: { minHeight: 34, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(139,203,255,0.10)', borderWidth: 1, borderColor: 'rgba(139,203,255,0.20)' },
   listRow: { minHeight: 68, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 4 },
   toastPosition: { position: 'absolute', top: 54, left: 16, right: 16, zIndex: 200 },
   toast: { minHeight: 54, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(16,31,51,0.96)' },
