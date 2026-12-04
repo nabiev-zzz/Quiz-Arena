@@ -38,11 +38,14 @@ function buildTopicGroups(topics: Topic[]): TopicGroup[] {
   const uniqueTopics = Array.from(uniqueById.values());
   const parsed = uniqueTopics.map((topic) => {
     const match = topic.name.match(/\s+(—|–|-)\s+/);
-    if (!match || match.index === undefined) return { topic, section: null as string | null };
+    if (!match || match.index === undefined) {
+      const malformed = /\s+[—–-]\s*$/.test(topic.name) || /^\s*[—–-]\s+/.test(topic.name);
+      return { topic, section: null as string | null, malformed };
+    }
     const section = topic.name.slice(0, match.index).trim().replace(/\s+/g, ' ');
     const lesson = topic.name.slice(match.index + match[0].length).trim();
-    if (!section || !lesson) return { topic, section: null as string | null };
-    return { topic, section };
+    if (!section || !lesson) return { topic, section: null as string | null, malformed: true };
+    return { topic, section, malformed: false };
   });
   const parseableCount = parsed.filter((entry) => entry.section !== null).length;
   const groupedFormat = parseableCount >= Math.max(2, Math.ceil(uniqueTopics.length * 0.6));
@@ -56,9 +59,17 @@ function buildTopicGroups(topics: Topic[]): TopicGroup[] {
   const groupMap = new Map<string, TopicGroup>();
   let basicsGroup: TopicGroup | null = null;
   let otherGroup: TopicGroup | null = null;
-  parsed.forEach(({ topic, section }) => {
+  parsed.forEach(({ topic, section, malformed }) => {
     if (!section) {
-      // Oddiy, tire ishlatilmagan mavzu nomlari "Asosiy mavzular"ga tushadi.
+      if (malformed) {
+        if (!otherGroup) {
+          otherGroup = { id: 'section:other', title: 'Boshqa mavzular', topics: [], grouped: true };
+          groups.push(otherGroup);
+        }
+        otherGroup.topics.push(topic);
+        return;
+      }
+      // Tire ishlatilmagan odatiy sarlavhalar "Asosiy mavzular"ga tushadi.
       if (!basicsGroup) {
         basicsGroup = { id: 'section:basics', title: 'Asosiy mavzular', topics: [], grouped: true };
         groups.push(basicsGroup);
