@@ -221,6 +221,7 @@ export default function AiTutorScreen({
   const [subtitleText, setSubtitleText] = useState('');
   const [boardVisibleLines, setBoardVisibleLines] = useState(0);
   const [speechErrorId, setSpeechErrorId] = useState<string | null>(null);
+  const [speechErrorText, setSpeechErrorText] = useState('');
   const speechSubscription = useRef<{ remove: () => void } | null>(null);
   const speechRequestId = useRef(0);
   const speechAbortController = useRef<AbortController | null>(null);
@@ -590,6 +591,7 @@ export default function AiTutorScreen({
     const lines = lessonContext ? tutorDisplayLines(content) : [];
     const sentences = (lessonContext ? tutorLessonSpeechSegments(content) : [content]).slice(0, 80);
     setSpeechErrorId(null);
+    setSpeechErrorText('');
     setSpeechLoadingId(messageId);
     if (lessonContext) setBoardVisibleLines(0);
     try {
@@ -669,6 +671,7 @@ export default function AiTutorScreen({
         setSpeakingMessageId(null);
         setSubtitleText('');
         setSpeechErrorId(messageId);
+        setSpeechErrorText(failure instanceof Error ? failure.message : 'Ovoz tayyorlanmadi. Qayta urinib ko‘ring.');
         setSpeechCompletedMessageId(messageId);
         setBoardVisibleLines(lines.length);
         console.error('[AI Tutor TTS] playback failed:', failure);
@@ -736,6 +739,9 @@ export default function AiTutorScreen({
       stopTutorSpeech();
       setSpeechCompletedMessageId(latestAssistantMessage?.id ?? null);
       setBoardVisibleLines(boardLines.length);
+    } else if (latestAssistantMessage) {
+      lastAutoSpokenMessage.current = latestAssistantMessage.id;
+      void playTutorSpeech(latestAssistantMessage.id, latestAssistantMessage.content);
     }
   };
 
@@ -771,6 +777,7 @@ export default function AiTutorScreen({
 
   const retryMessage = async (item: AiTutorMessage) => {
     if (sending) return;
+    stopTutorSpeech();
     await submitMessage(item.content, item.id);
   };
 
@@ -818,7 +825,7 @@ export default function AiTutorScreen({
               </Pressable>
               {speechErrorId === item.id ? (
                 <Pressable onPress={() => void playTutorSpeech(item.id, item.content)} style={styles.speechRetry}>
-                  <LocalizedText style={styles.speechRetryText}>Ovoz yuklanmadi, qayta urining</LocalizedText>
+                  <LocalizedText style={styles.speechRetryText}>{speechErrorText || 'Ovoz tayyorlanmadi'} · Qayta urinib ko‘rish</LocalizedText>
                 </Pressable>
               ) : null}
               <Pressable onPress={() => void Clipboard.setStringAsync(item.content)} style={styles.messageAction} accessibilityRole="button" accessibilityLabel="Javobni nusxalash">
@@ -937,7 +944,7 @@ export default function AiTutorScreen({
                 accessibilityRole="button"
               >
                 <Ionicons name="volume-high-outline" size={15} color={colors.primary} />
-                <LocalizedText style={styles.speechRetryText}>Ovoz ishga tushmadi — qayta tinglash</LocalizedText>
+                <LocalizedText style={styles.speechRetryText}>{speechErrorText || 'Ovoz ishga tushmadi'} — Qayta urinib ko‘rish</LocalizedText>
               </Pressable>
             ) : null}
             {stageConfirmationPending ? (
