@@ -623,7 +623,7 @@ function AppContent() {
                 const wide = learningSubjects.length % 2 === 1 && index === learningSubjects.length - 1;
                 const percent = homeSubjectProgress[subject.id] ?? 0;
                 return (
-                  <GlassCard key={subject.id} onPress={() => openTab('learn', () => setSelectedSubject(subject))} accessibilityLabel={subject.name + ', ' + subject.topics.length + ' ta mavzu'} radius={22} padding={14} style={[styles.homeSubjectCard, wide && styles.homeSubjectCardWide]}>
+                  <GlassCard key={subject.id} onPress={() => openTab('learn', () => setSelectedSubject(subject))} accessibilityLabel={subject.name + ', ' + subject.topics.length + ' ta mavzu'} radius={22} padding={12} style={[styles.homeSubjectCard, wide && styles.homeSubjectCardWide]}>
                     <View style={[styles.homeSubjectIcon, wide && styles.homeSubjectIconWide, { backgroundColor: subject.color + '22' }]}><LocalizedText style={[styles.homeSubjectGlyph, { color: subject.color }]}>{subject.icon}</LocalizedText></View>
                     <View style={wide ? styles.homeSubjectContentWide : styles.homeSubjectContent}>
                       <LocalizedText style={[styles.homeSubjectTitle, { color: homeTextColor }]} numberOfLines={1}>{subject.name}</LocalizedText>
@@ -668,9 +668,9 @@ function AppContent() {
                   <Ionicons name="open-outline" size={14} color="#55B7F0" />
                 </Pressable>
                 <Pressable style={({ pressed }) => [styles.instagramHomeButton, { backgroundColor: 'rgba(225,48,108,0.12)', borderColor: 'rgba(225,48,108,0.28)' }, pressed && styles.homeFeaturePressed]} onPress={openInstagramChannel} accessibilityRole="button" accessibilityLabel={language === 'ru' ? 'Открыть Instagram' : language === 'en' ? 'Open Instagram' : 'Instagram sahifasini ochish'}>
-                  <Ionicons name="logo-instagram" size={18} color="#F06A9A" />
+                  <Ionicons name="logo-instagram" size={18} color="#FF8AB5" />
                   <LocalizedText style={styles.instagramHomeButtonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>{language === 'ru' ? 'Наш Instagram' : language === 'en' ? 'Our Instagram' : 'Instagram kanalimiz'}</LocalizedText>
-                  <Ionicons name="open-outline" size={14} color="#F06A9A" />
+                  <Ionicons name="open-outline" size={14} color="#FF8AB5" />
                 </Pressable>
               </View>
             </View>
@@ -1399,9 +1399,9 @@ const styles = StyleSheet.create({
   telegramWelcomeLater: { paddingHorizontal: 18, paddingVertical: 12, marginTop: 3 },
   telegramWelcomeLaterText: { fontSize: 12, fontWeight: '700' },
   homeSocialLinks: { flexDirection: 'row', alignItems: 'stretch', flexWrap: 'nowrap', gap: 12, marginTop: 0, marginBottom: 16 },
-  instagramHomeButton: { flex: 1, minWidth: 0, minHeight: 48, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 8 },
-  instagramHomeButtonText: { color: '#F06A9A', fontSize: 12, lineHeight: 16, fontWeight: '800', flexShrink: 1, textAlign: 'center' },
-  telegramHomeButton: { flex: 1, minWidth: 0, minHeight: 48, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 8 },
+  instagramHomeButton: { flex: 1, minWidth: 0, minHeight: 48, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 8 }, 
+  instagramHomeButtonText: { color: '#FF8AB5', fontSize: 12, lineHeight: 16, fontWeight: '800', flexShrink: 1, textAlign: 'center' }, 
+  telegramHomeButton: { flex: 1, minWidth: 0, minHeight: 48, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 8 }, 
   telegramHomeButtonText: { color: '#55B7F0', fontSize: 12, lineHeight: 16, fontWeight: '800', flexShrink: 1, textAlign: 'center' },
   homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14, marginBottom: 12, position: 'relative', zIndex: 5 },
   homeBrand: { flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1, minWidth: 0 },
@@ -1456,7 +1456,7 @@ const styles = StyleSheet.create({
   homeViewAll: { color: '#8BCBFF', fontSize: 13, lineHeight: 16, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, overflow: 'hidden', backgroundColor: 'rgba(139,203,255,0.12)', borderWidth: 1, borderColor: 'rgba(139,203,255,0.22)' },
   homeSubjectGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginBottom: 22 },
   homeSubjectCard: { width: '48.5%', minHeight: 116, borderRadius: 22, padding: 14, position: 'relative', overflow: 'hidden' },
-  homeSubjectIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  homeSubjectIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }, 
   homeSubjectGlyph: { fontSize: 20, fontWeight: '900' },
   homeSubjectTitle: { fontSize: 16, lineHeight: 20, fontWeight: '700' },
   homeSubjectMeta: { fontSize: 12, lineHeight: 16, marginTop: 0 },
