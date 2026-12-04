@@ -113,6 +113,13 @@ function TopicTitle({ value, query, accent }: { value: string; query: string; ac
   );
 }
 
+function getTopicLessonName(name: string): string {
+  const match = name.match(/\\s+(—|–|-)\\s+/);
+  return match && match.index !== undefined
+    ? name.slice(match.index + match[0].length).trim()
+    : name;
+}
+
 const TopicGroupCard = React.memo(function TopicGroupCard({
   group, index, expanded, onToggle, onTopicSelect, subject, query, accent,
 }: {
@@ -122,46 +129,58 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
   const rotation = useSharedValue(expanded ? 180 : 0);
   useEffect(() => { rotation.value = withTiming(expanded ? 180 : 0, { duration: 180 }); }, [expanded, rotation]);
   const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: rotation.value + 'deg' }] }));
+  const rows = group.topics.map((topic, rowIndex) => {
+    const lessonName = getTopicLessonName(topic.name);
+    const row = (
+      <View style={detailStyles.lessonRow}>
+        <IconTile icon={lessonIcon(lessonName)} color={accent} size="XS" />
+        <View style={detailStyles.lessonCopy}><TopicTitle value={lessonName} query={query} accent={accent} /></View>
+        <Ionicons name="chevron-forward" size={15} color="rgba(255,255,255,0.42)" />
+      </View>
+    );
+    return (
+      <Animated.View key={String(topic.id)} entering={FadeInDown.delay(Math.min(rowIndex, 8) * 20).duration(180)}>
+        <Pressable onPress={() => onTopicSelect?.(subject, topic)} accessibilityRole="button" accessibilityLabel={topic.name} style={({ pressed }) => [detailStyles.lessonPressable, pressed && detailStyles.pressed]}>
+          {row}
+        </Pressable>
+      </Animated.View>
+    );
+  });
+
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 7) * 35).duration(240)} style={{ marginHorizontal: 16, marginBottom: 10 }}>
       {group.grouped ? (
-        <Pressable onPress={() => onToggle(group.id)} accessibilityRole="button" accessibilityLabel={group.title + (expanded ? ', yoyilgan' : ', yig‘ilgan')} accessibilityState={{ expanded }} style={({ pressed }) => pressed ? detailStyles.pressed : undefined}>
-          <GlassCard radius={22} padding={13}>
+        <GlassCard radius={22} padding={13}>
+          <Pressable onPress={() => onToggle(group.id)} accessibilityRole="button" accessibilityLabel={group.title + (expanded ? ', yoyilgan' : ', yig‘ilgan')} accessibilityState={{ expanded }} style={({ pressed }) => [pressed && detailStyles.pressed]}>
             <View style={detailStyles.groupHeader}>
               <View style={[detailStyles.groupNumber, { backgroundColor: accent + '26' }]}><AppText style={[detailStyles.groupNumberText, { color: accent }]}>{String(index + 1).padStart(2, '0')}</AppText></View>
               <View style={detailStyles.groupCopy}>
                 <AppText style={detailStyles.groupTitle} numberOfLines={2}>{group.title}</AppText>
-                <AppText variant="secondary" style={detailStyles.groupSubtitle}>{group.topics.length} ta dars</AppText>
+                <AppText variant="tertiary" style={detailStyles.groupSubtitle}>{group.topics.length} ta dars</AppText>
               </View>
+              <Pill label={String(group.topics.length)} />
               <Animated.View style={chevronStyle}><Ionicons name="chevron-down" size={17} color="rgba(255,255,255,0.65)" /></Animated.View>
             </View>
-          </GlassCard>
-        </Pressable>
-      ) : null}
-      {(!group.grouped || expanded) ? (
-        <Animated.View entering={FadeInDown.duration(180)} exiting={FadeOutUp.duration(130)} layout={LinearTransition.duration(230)} style={group.grouped ? detailStyles.lessonList : undefined}>
-          {group.topics.map((topic, rowIndex) => {
-            const row = (
+          </Pressable>
+          {expanded ? (
+            <Animated.View entering={FadeInDown.duration(180)} exiting={FadeOutUp.duration(130)} layout={LinearTransition.duration(230)} style={detailStyles.lessonList}>
+              {rows}
+            </Animated.View>
+          ) : null}
+        </GlassCard>
+      ) : (
+        <GlassCard radius={18} padding={11}>
+          {group.topics.map((topic) => (
+            <Pressable key={String(topic.id)} onPress={() => onTopicSelect?.(subject, topic)} accessibilityRole="button" accessibilityLabel={topic.name} style={({ pressed }) => [detailStyles.lessonPressable, pressed && detailStyles.pressed]}>
               <View style={detailStyles.lessonRow}>
-                <IconTile icon={lessonIcon(topic.name.split(' — ').pop() ?? topic.name)} color={accent} size="XS" />
-                <View style={detailStyles.lessonCopy}><TopicTitle value={topic.name.includes(' — ') ? topic.name.split(' — ').slice(1).join(' — ') : topic.name} query={query} accent={accent} /></View>
+                <IconTile icon="book-outline" color={accent} size="XS" />
+                <View style={detailStyles.lessonCopy}><TopicTitle value={topic.name} query={query} accent={accent} /></View>
                 <Ionicons name="chevron-forward" size={15} color="rgba(255,255,255,0.42)" />
               </View>
-            );
-            return group.grouped ? (
-              <Animated.View key={topic.id} entering={FadeInDown.delay(rowIndex * 25).duration(180)}>
-                <Pressable onPress={() => onTopicSelect?.(subject, topic)} accessibilityRole="button" accessibilityLabel={topic.name} style={({ pressed }) => [detailStyles.lessonPressable, pressed && detailStyles.pressed]}>
-                  {row}
-                </Pressable>
-              </Animated.View>
-            ) : (
-              <GlassCard key={topic.id} onPress={() => onTopicSelect?.(subject, topic)} accessibilityLabel={topic.name} radius={18} padding={11} style={detailStyles.flatTopic}>
-                {row}
-              </GlassCard>
-            );
-          })}
-        </Animated.View>
-      ) : null}
+            </Pressable>
+          ))}
+        </GlassCard>
+      )}
     </Animated.View>
   );
 });
@@ -193,7 +212,7 @@ const detailStyles = StyleSheet.create({
   groupCopy: { flex: 1, minWidth: 0 },
   groupTitle: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
   groupSubtitle: { fontSize: 12, lineHeight: 15, marginTop: 2 },
-  lessonList: { marginTop: 6, marginLeft: 20, paddingLeft: 12, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.10)' },
+  lessonList: { marginTop: 8, paddingLeft: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.12)' },
   lessonPressable: { minHeight: 52, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.10)' },
   lessonRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, paddingRight: 4 },
   lessonCopy: { flex: 1, minWidth: 0 },
