@@ -666,6 +666,7 @@ export default function AiTutorScreen({
       }
     } catch (failure) {
       if (speechRequestId.current === requestId && !controller.signal.aborted) {
+        controller.abort();
         speechAbortController.current = null;
         speechFileCleanup.current?.();
         speechFileCleanup.current = null;
