@@ -142,6 +142,8 @@ const detailStyles = StyleSheet.create({
   stickyIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   stickyTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
   stickyCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  stickySearch: { position: 'absolute', top: 58, left: 0, right: 0, zIndex: 5, overflow: 'hidden', backgroundColor: 'rgba(10,28,48,0.94)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(205,228,250,0.12)' },
+  stickySearchInner: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8 },
   heroWrap: { paddingHorizontal: 20, paddingTop: 8 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, marginBottom: 12 },
   heroIcon: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
@@ -209,6 +211,10 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
   const stickyIdentityStyle = useAnimatedStyle(() => ({
     opacity: interpolate(detailScrollY.value, [35, 105], [0, 1], 'clamp'),
     transform: [{ translateY: interpolate(detailScrollY.value, [35, 105], [7, 0], 'clamp') }],
+  }));
+  const stickySearchStyle = useAnimatedStyle(() => ({
+    height: interpolate(detailScrollY.value, [70, 118], [0, 58], 'clamp'),
+    opacity: interpolate(detailScrollY.value, [70, 112], [0, 1], 'clamp'),
   }));
   const detailScrollHandler = useAnimatedScrollHandler({ onScroll: (event) => { detailScrollY.value = event.contentOffset.y; } });
   useEffect(() => {
@@ -346,7 +352,29 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
  if (selectedSubject) {
     const accent = selectedSubject.color || '#8BCBFF';
     const filteredCount = visibleTopicGroups.reduce((sum, group) => sum + group.topics.length, 0);
-    const detailHeader = (
+    const renderDetailSearch = () => (
+      <View style={[detailStyles.search, focusedSearch && { borderColor: accent, shadowColor: accent, shadowOpacity: 0.22, shadowRadius: 9, elevation: 2 }, { borderColor: focusedSearch ? accent : 'rgba(205,228,250,0.16)' }]}>
+        <Ionicons name="search-outline" size={19} color="rgba(255,255,255,0.62)" />
+        <LocalizedTextInput
+          value={detailQuery}
+          onChangeText={setDetailQuery}
+          placeholder="Mavzularni qidiring..."
+          placeholderTextColor="rgba(255,255,255,0.48)"
+          style={detailStyles.searchInput}
+          returnKeyType="search"
+          autoCorrect={false}
+          onFocus={() => setFocusedSearch(true)}
+          onBlur={() => setFocusedSearch(false)}
+          accessibilityLabel="Mavzularni qidiring"
+        />
+        {detailQuery.length > 0 ? (
+          <Pressable onPress={() => setDetailQuery('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Qidiruvni tozalash" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="close-circle" size={19} color="rgba(255,255,255,0.68)" />
+          </Pressable>
+        ) : null}
+      </View>
+    );
+    const detailHeader = (    const detailHeader = (
       <View>
         <Animated.View style={[detailStyles.heroCollapse, detailHeaderStyle]}>
           <Animated.View entering={FadeInDown.duration(260)} style={detailStyles.heroWrap}>
@@ -365,28 +393,7 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
         <View style={detailStyles.stats}>
           <Pill label={selectedSubject.topics.length + ' ta mavzu'} />
         </View>
-        <View style={detailStyles.searchWrap}>
-          <View style={[detailStyles.search, focusedSearch && { borderColor: accent, shadowColor: accent, shadowOpacity: 0.22, shadowRadius: 9, elevation: 2 }, { borderColor: focusedSearch ? accent : 'rgba(205,228,250,0.16)' }]}>
-            <Ionicons name="search-outline" size={19} color="rgba(255,255,255,0.62)" />
-            <LocalizedTextInput
-              value={detailQuery}
-              onChangeText={setDetailQuery}
-              placeholder="Mavzularni qidiring..."
-              placeholderTextColor="rgba(255,255,255,0.48)"
-              style={detailStyles.searchInput}
-              returnKeyType="search"
-              autoCorrect={false}
-              onFocus={() => setFocusedSearch(true)}
-              onBlur={() => setFocusedSearch(false)}
-              accessibilityLabel="Mavzularni qidiring"
-            />
-            {detailQuery.length > 0 ? (
-              <Pressable onPress={() => setDetailQuery('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Qidiruvni tozalash" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="close-circle" size={19} color="rgba(255,255,255,0.68)" />
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
+        <View style={detailStyles.searchWrap}>{renderDetailSearch()}</View>
         <View style={detailStyles.section}>
           <SectionHeader title="BARCHA MAVZULAR" />
           <View style={{ position: 'absolute', right: 0, top: -1 }}>
@@ -406,6 +413,9 @@ export default function LearnScreen({ initialSubject, onTopicSelect, onAuthRequi
             <AppText style={detailStyles.stickyTitle} numberOfLines={1}>{selectedSubject.name}</AppText>
           </Animated.View>
         </View>
+        <Animated.View style={[detailStyles.stickySearch, stickySearchStyle]} pointerEvents="box-none">
+          <View style={detailStyles.stickySearchInner}>{renderDetailSearch()}</View>
+        </Animated.View>
         <Animated.FlatList
           data={visibleTopicGroups}
           keyExtractor={(group) => group.id}
