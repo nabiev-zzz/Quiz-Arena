@@ -92,13 +92,28 @@ export class AiTutorService {
     return { text: language === 'uz' ? normalizeUzbekLatin(transcript) : transcript };
   }
 
-  async synthesizeSpeech(text: string, voice = 'alloy') {
+  async synthesizeSpeech(text: string, voice = 'nova', language: 'uz' | 'ru' | 'en' = 'uz') {
     const apiKey = this.configService.get<string>('OPENAI_API_KEY');
     if (!apiKey) throw new ServiceUnavailableException('Ovozli javob xizmati hozircha sozlanmagan.');
     const clean = String(text ?? '').trim().slice(0, 3500);
     if (!clean) throw new HttpException('Ovozga aylantirish uchun matn bo‘sh.', HttpStatus.BAD_REQUEST);
     const client = new OpenAI({ apiKey });
-    const response = await client.audio.speech.create({ model: 'gpt-4o-mini-tts', voice: ['alloy','echo','fable','onyx','nova','shimmer'].includes(voice) ? voice as 'alloy' : 'alloy', input: clean, response_format: 'mp3' });
+    const selectedVoice = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'].includes(voice)
+      ? voice as 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer'
+      : 'nova';
+    const instructions = language === 'uz'
+      ? 'Speak entirely in natural, fluent Uzbek using the Latin alphabet. Use clear standard Uzbek pronunciation and native Uzbek rhythm, stress, and intonation. Pronounce Uzbek letters O‘, G‘, Sh, Ch, Q, X and H distinctly and correctly. Do not use a Russian or English accent. Read numbers, abbreviations, mathematical symbols, and formulas naturally in Uzbek words. Preserve the meaning; do not translate, add commentary, or omit anything. Sound like a warm, patient, confident female classroom teacher. Speak clearly at a measured, conversational pace.'
+      : language === 'ru'
+        ? 'Speak entirely in natural, clear Russian with native pronunciation and a calm, patient teaching tone.'
+        : 'Speak entirely in natural, clear English with native pronunciation and a calm, patient teaching tone.';
+    const response = await client.audio.speech.create({
+      model: 'gpt-4o-mini-tts',
+      voice: selectedVoice,
+      input: clean,
+      instructions,
+      speed: language === 'uz' ? 0.95 : 1,
+      response_format: 'mp3',
+    });
     return Buffer.from(await response.arrayBuffer()).toString('base64');
   }
 
