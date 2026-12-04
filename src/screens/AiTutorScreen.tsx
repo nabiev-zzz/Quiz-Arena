@@ -554,13 +554,19 @@ export default function AiTutorScreen({
       .replace(/[’‘`]/g, "'")
       .includes("keyingi bosqichga o'tamizmi"),
   );
+  const failedLessonMessage = lessonContext
+    ? [...messages].reverse().find((item) => item.role === 'user' && failedMessageIds.includes(item.id))
+    : undefined;
   const canLearnerRespond = Boolean(
     !lessonContext || (
-      latestAssistantMessage &&
-      speechCompletedMessageId === latestAssistantMessage.id &&
-      !sending &&
-      !stageConfirmationPending &&
-      tutorIsWaitingForLearner(latestAssistantMessage.content)
+      (!sending && Boolean(failedLessonMessage)) ||
+      (
+        latestAssistantMessage &&
+        speechCompletedMessageId === latestAssistantMessage.id &&
+        !sending &&
+        !stageConfirmationPending &&
+        tutorIsWaitingForLearner(latestAssistantMessage.content)
+      )
     )
   );
   useEffect(() => {
@@ -852,11 +858,22 @@ export default function AiTutorScreen({
         {!!error && (
           <View style={styles.errorContainer}>
             <LocalizedText style={styles.errorText}>{error}</LocalizedText>
-            {historyFailed && (
+            {lessonContext && failedLessonMessage ? (
+              <Pressable
+                onPress={() => void retryMessage(failedLessonMessage)}
+                disabled={sending}
+                style={styles.messageRetryButton}
+                accessibilityRole="button"
+              >
+                <LocalizedText style={styles.messageRetryText}>
+                  {sending ? 'Yuborilmoqda...' : 'Qayta urinib ko‘rish'}
+                </LocalizedText>
+              </Pressable>
+            ) : historyFailed ? (
               <Pressable onPress={() => void loadHistory()}>
                 <LocalizedText style={styles.retryText}>Qayta urinish</LocalizedText>
               </Pressable>
-            )}
+            ) : null}
           </View>
         )}
 
