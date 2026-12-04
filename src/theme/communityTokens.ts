@@ -48,7 +48,7 @@ const shared = {
  notifications:{
   radius:{card:24,icon:17,header:15,modal:26,pill:999},
   spacing:{screen:16,cardPadding:15,cardGap:11,headerGap:9,listTop:12,bottom:28,detailPadding:18,modalInset:20,detailHeaderBottom:12,detailContentBottom:16,detailButtonTop:8},
-  size:{headerAction:42,icon:48,tileSmall:36,tileMedium:44,tileLarge:56,progressHeight:7},
+  size:{headerAction:42,icon:48,tileExtraSmall:32,tileSmall:36,tileMedium:44,tileLarge:56,progressHeight:7},
   type:{
    title:{size:22,lineHeight:27,weight:'800',letterSpacing:-0.45},
    subtitle:{size:13,lineHeight:18,weight:'400'},
