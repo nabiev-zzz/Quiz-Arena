@@ -373,7 +373,7 @@ function ProfileSkeleton({ styles }: { styles: ReturnType<typeof makeStyles> }) 
 }
 
 function makeStyles(palette: ReturnType<typeof getCommunityTokens>['publicProfile']) {
-  const { spacing, radius, size, colors, type, motion } = palette;
+  const { spacing, radius, size, colors, type } = palette;
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.screenBase },
     navigationBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
