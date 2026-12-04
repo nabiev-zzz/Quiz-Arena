@@ -158,10 +158,7 @@ export default function AiTutorScreen({
     setError('');
 
     try {
-      const history = await getTutorHistory(
-        controller.signal,
-        lessonContext ? { subjectId: lessonContext.subjectId, topicId: lessonContext.topicId } : undefined,
-      );
+      const history = await getTutorHistory(controller.signal);
       setMessages(history);
     } catch (err) {
       console.log('AI Tutor history error:', err);
