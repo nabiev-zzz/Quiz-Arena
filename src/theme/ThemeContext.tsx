@@ -35,11 +35,11 @@ export function ThemeProvider({
     const base = themeTokens[theme];
     const glassColors = isLiquidGlass ? (theme === 'dark' ? {
       ...base.colors,
-      background: '#07111F',
-      backgroundSecondary: '#0B1930',
-      surface: 'rgba(16,31,51,0.88)',
-      surfaceElevated: 'rgba(20,41,67,0.92)',
-      surfaceGlass: 'rgba(16,31,51,0.94)',
+      background: '#000000',
+      backgroundSecondary: '#090A0D',
+      surface: 'rgba(20,22,27,0.78)',
+      surfaceElevated: 'rgba(29,32,39,0.88)',
+      surfaceGlass: 'rgba(16,18,22,0.84)',
       text: '#F5F7FA',
       textSecondary: '#B8C0CC',
       textMuted: '#818A98',
@@ -47,7 +47,7 @@ export function ThemeProvider({
       border: 'rgba(255,255,255,0.08)',
       borderStrong: 'rgba(255,255,255,0.14)',
       glassBorder: 'rgba(255,255,255,0.14)',
-      inputBackground: 'rgba(16,31,51,0.82)',
+      inputBackground: 'rgba(20,22,27,0.88)',
     } : {
       ...base.colors,
       background: '#FFFFFF',

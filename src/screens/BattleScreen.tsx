@@ -54,14 +54,14 @@ interface BattleScreenProps {
 }
 
 const COLORS = {
-  background: '#F5F8FC',
+  background: '#F5F8F4',
   card: '#FFFFFF',
-  text: '#172A40',
-  muted: '#61758B',
-  primary: '#247DB8',
-  border: '#D7E4EF',
-  success: '#258A69',
-  danger: '#B4233B',
+  text: '#202B24',
+  muted: '#7D8C80',
+  primary: '#A8324B',
+  border: '#E2EAE1',
+  success: '#287D59',
+  danger: '#B83D52',
 };
 
 export default function BattleScreen({
@@ -155,14 +155,14 @@ export default function BattleScreen({
   const dark = isDark;
 
   const colors = {
-    background: dark ? '#07111F' : COLORS.background,
-    card: dark ? 'rgba(16,31,51,0.94)' : 'rgba(255,255,255,0.90)',
-    text: dark ? '#F5F8FC' : COLORS.text,
-    muted: dark ? 'rgba(205,220,238,0.70)' : COLORS.muted,
-    primary: dark ? '#8BCBFF' : COLORS.primary,
-    border: dark ? 'rgba(255,255,255,0.085)' : 'rgba(48,92,61,0.14)',
-    success: dark ? '#42C99A' : COLORS.success,
-    danger: dark ? '#F17C91' : COLORS.danger,
+    background: dark ? '#091410' : COLORS.background,
+    card: dark ? '#15241D' : 'rgba(255,255,255,0.90)',
+    text: dark ? '#F7F8F3' : COLORS.text,
+    muted: dark ? '#91A69A' : COLORS.muted,
+    primary: dark ? '#E5B95C' : COLORS.primary,
+    border: dark ? 'rgba(193,218,198,0.17)' : 'rgba(48,92,61,0.14)',
+    success: dark ? '#65C99A' : COLORS.success,
+    danger: COLORS.danger,
   };
 
   const styles = makeStyles(colors, dark);
@@ -1160,12 +1160,12 @@ export default function BattleScreen({
       <View style={{ gap: 14 }}>
         <View style={{
           padding: 20, borderRadius: 26, overflow: 'hidden',
-          backgroundColor: dark ? '#102139' : '#E7F0FF',
-          borderWidth: 1, borderColor: dark ? 'rgba(139,203,255,0.24)' : 'rgba(36,125,184,0.20)',
+          backgroundColor: dark ? '#25145B' : '#4B32A8',
+          borderWidth: 1, borderColor: 'rgba(191,170,255,0.35)',
         }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
-              <LocalizedText style={{ color: '#DCD4FF', fontSize: 12, fontWeight: '900', letterSpacing: 1.4 }}>
+              <LocalizedText style={{ color: '#DCD4FF', fontSize: 11, fontWeight: '900', letterSpacing: 1.4 }}>
                 BATTLE ARENA · MATCH LOG
               </LocalizedText>
               <LocalizedText style={{ color: '#FFFFFF', fontSize: 25, fontWeight: '900', marginTop: 5 }}>
@@ -1188,7 +1188,7 @@ export default function BattleScreen({
             ].map((metric) => (
               <View key={metric.label} style={{ flex: 1, padding: 9, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.10)' }}>
                 <LocalizedText style={{ color: metric.color, fontSize: 19, fontWeight: '900' }}>{metric.value}</LocalizedText>
-                <LocalizedText style={{ color: '#D8D1F5', fontSize: 12, marginTop: 2 }}>{metric.label}</LocalizedText>
+                <LocalizedText style={{ color: '#D8D1F5', fontSize: 9, marginTop: 2 }}>{metric.label}</LocalizedText>
               </View>
             ))}
           </View>
@@ -1220,7 +1220,7 @@ export default function BattleScreen({
               backgroundColor: historyFilter === value ? colors.primary : colors.card,
               borderWidth: 1, borderColor: historyFilter === value ? colors.primary : colors.border,
             }}>
-              <LocalizedText style={{ color: historyFilter === value ? '#FFFFFF' : colors.muted, fontSize: 12, fontWeight: '800' }}>
+              <LocalizedText style={{ color: historyFilter === value ? '#FFFFFF' : colors.muted, fontSize: 11, fontWeight: '800' }}>
                 {label}
               </LocalizedText>
             </Pressable>
@@ -1247,12 +1247,12 @@ export default function BattleScreen({
                 </View>
                 <View style={{ flex: 1 }}>
                   <LocalizedText style={{ color: colors.text, fontSize: 14, fontWeight: '900' }}>{opponent}</LocalizedText>
-                  <LocalizedText style={{ color: colors.muted, fontSize: 12, marginTop: 3 }}>
+                  <LocalizedText style={{ color: colors.muted, fontSize: 10, marginTop: 3 }}>
                     {item.mode === 'ranked' ? 'Ranked jang' : 'Casual jang'} · {date ? new Date(date).toLocaleString('uz-UZ') : 'Sana yo‘q'}
                   </LocalizedText>
                 </View>
                 <View style={{ paddingHorizontal: 9, paddingVertical: 6, borderRadius: 10, backgroundColor: meta.surface }}>
-                  <LocalizedText style={{ color: meta.color, fontSize: 12, fontWeight: '900' }}>{meta.label}</LocalizedText>
+                  <LocalizedText style={{ color: meta.color, fontSize: 9, fontWeight: '900' }}>{meta.label}</LocalizedText>
                 </View>
               </View>
               <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 13 }} />
@@ -1284,7 +1284,7 @@ export default function BattleScreen({
                   {historyDetailLoading === item.id
                     ? <ActivityIndicator size="small" color={colors.primary} />
                     : <Ionicons name={historyDetail?.id === item.id ? 'chevron-up' : 'analytics-outline'} size={16} color={colors.primary} />}
-                  <LocalizedText style={{ color: colors.primary, fontSize: 12, fontWeight: '900' }}>
+                  <LocalizedText style={{ color: colors.primary, fontSize: 11, fontWeight: '900' }}>
                     {historyDetailLoading === item.id ? 'Tafsilotlar yuklanmoqda...' : historyDetail?.id === item.id ? 'Tafsilotlarni yopish' : 'Jang tafsilotlari'}
                   </LocalizedText>
                 </Pressable>
@@ -1293,10 +1293,10 @@ export default function BattleScreen({
                 <View style={{ marginTop: 13, gap: 10 }}>
                   {historyDetail.rankChange ? (
                     <View style={{ padding: 12, borderRadius: 14, backgroundColor: dark ? 'rgba(117,104,245,0.13)' : '#F0EDFF' }}>
-                      <LocalizedText style={{ color: colors.text, fontSize: 12, fontWeight: '900' }}>Rank o‘zgarishi · {historyDetail.rankChange.rankTier}</LocalizedText>
+                      <LocalizedText style={{ color: colors.text, fontSize: 11, fontWeight: '900' }}>Rank o‘zgarishi · {historyDetail.rankChange.rankTier}</LocalizedText>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
                         <LocalizedText style={{ color: colors.muted, fontSize: 10 }}>{historyDetail.rankChange.previousPoints} RP → {historyDetail.rankChange.rankPoints} RP</LocalizedText>
-                        <LocalizedText style={{ color: historyDetail.rankChange.delta >= 0 ? colors.success : colors.danger, fontSize: 12, fontWeight: '900' }}>
+                        <LocalizedText style={{ color: historyDetail.rankChange.delta >= 0 ? colors.success : colors.danger, fontSize: 11, fontWeight: '900' }}>
                           {historyDetail.rankChange.delta > 0 ? '+' : ''}{historyDetail.rankChange.delta} RP
                         </LocalizedText>
                       </View>
@@ -1308,8 +1308,8 @@ export default function BattleScreen({
                   {historyDetail.questions.map((question) => (
                     <View key={question.index} style={{ padding: 12, borderRadius: 14, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, gap: 7 }}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <LocalizedText style={{ color: colors.muted, fontSize: 12, fontWeight: '900' }}>SAVOL {question.index}</LocalizedText>
-                        <LocalizedText style={{ color: question.isCorrect ? colors.success : colors.danger, fontSize: 12, fontWeight: '900' }}>
+                        <LocalizedText style={{ color: colors.muted, fontSize: 10, fontWeight: '900' }}>SAVOL {question.index}</LocalizedText>
+                        <LocalizedText style={{ color: question.isCorrect ? colors.success : colors.danger, fontSize: 10, fontWeight: '900' }}>
                           {question.isCorrect ? 'TO‘G‘RI' : 'NOTO‘G‘RI'} · +{question.points}
                         </LocalizedText>
                       </View>
@@ -1322,7 +1322,7 @@ export default function BattleScreen({
                           </LocalizedText>
                         </View>
                       ))}
-                      {question.explanation ? <LocalizedText style={{ color: colors.muted, fontSize: 12, lineHeight: 16 }}>Izoh: {question.explanation}</LocalizedText> : null}
+                      {question.explanation ? <LocalizedText style={{ color: colors.muted, fontSize: 10, lineHeight: 16 }}>Izoh: {question.explanation}</LocalizedText> : null}
                     </View>
                   ))}
                   {!historyDetail.questions.length ? <LocalizedText style={{ color: colors.muted, fontSize: 11 }}>Bu jang uchun savollar tahlili saqlanmagan.</LocalizedText> : null}
@@ -1762,10 +1762,10 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
       borderRadius: 30,
       padding: 20,
       minHeight: 350,
-      backgroundColor: dark ? '#102139' : '#E7F0FF',
+      backgroundColor: dark ? '#211052' : '#4B32A8',
       borderWidth: 1,
-      borderColor: dark ? 'rgba(139,203,255,0.24)' : 'rgba(36,125,184,0.20)',
-      shadowColor: '#8BCBFF',
+      borderColor: dark ? 'rgba(188,151,255,0.55)' : 'rgba(255,255,255,0.55)',
+      shadowColor: '#7C35FF',
       shadowOpacity: 0.35,
       shadowRadius: 24,
       shadowOffset: { width: 0, height: 10 },
@@ -1785,10 +1785,10 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
       paddingVertical: 7, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.16)',
       borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)',
     },
-    heroBadgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 1.1 },
+    heroBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
     heroLive: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     liveDot: { width: 7, height: 7, borderRadius: 4 },
-    heroLiveText: { color: '#E5DCFF', fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+    heroLiveText: { color: '#E5DCFF', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
     heroArtwork: { height: 112, alignItems: 'center', justifyContent: 'center', marginTop: 7 },
     trophyHalo: {
       width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center',
@@ -1806,8 +1806,8 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     heroPlayButton: {
       minHeight: 55, borderRadius: 19, flexDirection: 'row', alignItems: 'center',
       justifyContent: 'center', gap: 10, paddingHorizontal: 17,
-      backgroundColor: '#247DB8', borderWidth: 1, borderColor: 'rgba(255,255,255,0.68)',
-      shadowColor: '#247DB8', shadowOpacity: 0.55, shadowRadius: 17,
+      backgroundColor: '#8B3DFF', borderWidth: 1, borderColor: 'rgba(255,255,255,0.68)',
+      shadowColor: '#B14CFF', shadowOpacity: 0.55, shadowRadius: 17,
       shadowOffset: { width: 0, height: 5 }, elevation: 7,
     },
     heroPlayText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', flex: 1, textAlign: 'center' },
@@ -1819,47 +1819,47 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     modeCard: {
       flex: 1, minHeight: 177, borderRadius: 24, padding: 14, overflow: 'hidden',
       borderWidth: 1, justifyContent: 'space-between',
-      shadowColor: '#8BCBFF', shadowOpacity: dark ? 0.20 : 0.08, shadowRadius: 15, elevation: 4,
+      shadowColor: '#7C35FF', shadowOpacity: dark ? 0.20 : 0.08, shadowRadius: 15, elevation: 4,
     },
-    casualMode: { backgroundColor: dark ? 'rgba(139,203,255,0.12)' : '#E7F0FF', borderColor: dark ? 'rgba(139,203,255,0.24)' : '#B9D4FF' },
-    rankedMode: { backgroundColor: dark ? 'rgba(240,180,93,0.12)' : '#FFF0DF', borderColor: dark ? 'rgba(240,180,93,0.24)' : '#F2C99D' },
+    casualMode: { backgroundColor: dark ? '#102653' : '#E7F0FF', borderColor: dark ? 'rgba(105,166,255,0.50)' : '#B9D4FF' },
+    rankedMode: { backgroundColor: dark ? '#382039' : '#FFF0DF', borderColor: dark ? 'rgba(255,183,99,0.42)' : '#F2C99D' },
     modeIconBlue: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(66,145,255,0.17)' },
     modeIconGold: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,190,75,0.17)' },
     modeTitle: { color: colors.text, fontSize: 16, fontWeight: '900', marginTop: 10 },
-    modeSubtitle: { color: colors.muted, fontSize: 12, marginTop: 3 },
+    modeSubtitle: { color: colors.muted, fontSize: 11, marginTop: 3 },
     modeBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13 },
-    modeMeta: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+    modeMeta: { color: colors.muted, fontSize: 10, fontWeight: '700' },
     privateBattleCard: { padding: 16, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, gap: 13 },
     privateBattleHeading: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-    privateBattleIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#247DB8' },
+    privateBattleIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7059D6' },
     privateBattleCopy: { flex: 1, gap: 4 },
     privateBattleTitle: { color: colors.text, fontSize: 14, fontWeight: '900' },
-    privateBattleDescription: { color: colors.muted, fontSize: 12, lineHeight: 15 },
-    privateCreateButton: { minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 13, backgroundColor: '#247DB8' },
+    privateBattleDescription: { color: colors.muted, fontSize: 10, lineHeight: 15 },
+    privateCreateButton: { minHeight: 45, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 13, backgroundColor: '#6653D8' },
     privateCreateText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
     privateJoinRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     privateCodeInput: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 12, paddingHorizontal: 12, color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, fontSize: 12, letterSpacing: 1.2 },
     privateJoinButton: { minHeight: 44, paddingHorizontal: 15, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: dark ? '#3A315F' : '#EDE9FF', borderWidth: 1, borderColor: colors.border },
-    privateJoinText: { color: dark ? '#E4DDFF' : '#5B49B6', fontSize: 12, fontWeight: '900' },
+    privateJoinText: { color: dark ? '#E4DDFF' : '#5B49B6', fontSize: 11, fontWeight: '900' },
     privateRoomBox: { borderRadius: 16, padding: 14, backgroundColor: dark ? 'rgba(117,104,245,0.12)' : '#F2EEFF', borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 8 },
-    privateRoomLabel: { color: colors.muted, fontSize: 12, fontWeight: '900', letterSpacing: 1.2 },
+    privateRoomLabel: { color: colors.muted, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
     privateRoomCode: { color: colors.primary, fontSize: 30, fontWeight: '900', letterSpacing: 5 },
     privateRoomActions: { flexDirection: 'row', gap: 8, width: '100%', marginTop: 5 },
     privateShareButton: { flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, backgroundColor: '#6653D8' },
-    privateShareText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
+    privateShareText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
     privateCancelButton: { minHeight: 42, paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: dark ? 'rgba(220,76,100,0.13)' : '#FFF0F2' },
-    privateCancelText: { color: colors.danger, fontSize: 12, fontWeight: '800' },
+    privateCancelText: { color: colors.danger, fontSize: 11, fontWeight: '800' },
     quickStatsCard: {
       padding: 16, borderRadius: 24, backgroundColor: dark ? 'rgba(27,24,59,0.88)' : 'rgba(255,255,255,0.9)',
       borderWidth: 1, borderColor: dark ? 'rgba(160,135,255,0.36)' : 'rgba(117,104,245,0.18)',
     },
     quickStatsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     quickStatsTitle: { color: colors.text, fontSize: 14, fontWeight: '800' },
-    quickStatsLink: { color: dark ? '#B69AFF' : '#7254E8', fontSize: 12, fontWeight: '800' },
+    quickStatsLink: { color: dark ? '#B69AFF' : '#7254E8', fontSize: 11, fontWeight: '800' },
     quickStatsRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },
     quickStatItem: { flex: 1, alignItems: 'center', gap: 4 },
     quickStatValue: { color: colors.text, fontSize: 23, fontWeight: '900' },
-    quickStatLabel: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+    quickStatLabel: { color: colors.muted, fontSize: 10, fontWeight: '600' },
     quickStatDivider: { width: 1, height: 38, backgroundColor: colors.border },
     latestMatchCard: {
       padding: 16, borderRadius: 24, backgroundColor: dark ? 'rgba(24,28,53,0.86)' : 'rgba(255,255,255,0.9)',
@@ -1869,9 +1869,9 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     latestMatchAvatar: { width: 43, height: 43, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(117,104,245,0.22)' },
     latestMatchCopy: { flex: 1, gap: 3 },
     latestMatchName: { color: colors.text, fontSize: 13, fontWeight: '800' },
-    latestMatchResult: { fontSize: 12, fontWeight: '900' },
+    latestMatchResult: { fontSize: 11, fontWeight: '900' },
     connectionNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8 },
-    connectionNoteText: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+    connectionNoteText: { color: colors.muted, fontSize: 10, fontWeight: '600' },
     arenaBadge: {
       alignSelf: 'center',
       flexDirection: 'row',
@@ -1887,7 +1887,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     arenaBadgeText: {
       color: colors.primary,
-      fontSize: 12,
+      fontSize: 9,
       fontWeight: '900',
       letterSpacing: 1.4,
     },
@@ -1949,7 +1949,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     tabText: {
       color: colors.muted,
-      fontSize: 12,
+      fontSize: 11,
       fontWeight: '700',
     },
     activeTabText: {
@@ -2057,7 +2057,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningEyebrow: {
       color: '#D8D0FF',
-      fontSize: 12,
+      fontSize: 10,
       fontWeight: '800',
       letterSpacing: 1.5,
     },
@@ -2093,7 +2093,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningLevelCaption: {
       color: '#D8D0FF',
-      fontSize: 12,
+      fontSize: 9,
       fontWeight: '800',
       letterSpacing: 1,
     },
@@ -2114,7 +2114,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningXpLabel: {
       color: '#D8D0FF',
-      fontSize: 12,
+      fontSize: 11,
     },
     learningHeroFooter: {
       borderTopWidth: 1,
@@ -2128,7 +2128,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningHeroFooterText: {
       color: '#E0D9FF',
-      fontSize: 12,
+      fontSize: 10,
       fontWeight: '600',
       flex: 1,
     },
@@ -2164,7 +2164,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningMetricLabel: {
       color: colors.muted,
-      fontSize: 12,
+      fontSize: 10,
       fontWeight: '600',
     },
     learningPanel: {
@@ -2190,7 +2190,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningDayCount: {
       color: colors.muted,
-      fontSize: 12,
+      fontSize: 9,
       fontWeight: '700',
       height: 12,
     },
@@ -2209,7 +2209,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningDayLabel: {
       color: colors.muted,
-      fontSize: 12,
+      fontSize: 9,
       fontWeight: '600',
     },
     learningSubjectRow: {
@@ -2230,7 +2230,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningSubjectValue: {
       color: colors.muted,
-      fontSize: 12,
+      fontSize: 10,
       fontWeight: '600',
     },
     learningSubjectTrack: {
@@ -2277,7 +2277,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningRecentMeta: {
       color: colors.muted,
-      fontSize: 12,
+      fontSize: 9,
       marginTop: 4,
     },
     learningRecentScore: {
@@ -2291,7 +2291,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningRecentScoreMeta: {
       color: colors.primary,
-      fontSize: 12,
+      fontSize: 10,
       fontWeight: '700',
     },
     learningNote: {
@@ -2305,7 +2305,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     learningNoteText: {
       flex: 1,
       color: colors.muted,
-      fontSize: 12,
+      fontSize: 10,
       lineHeight: 16,
     },
     learningSummaryText: {
@@ -2332,7 +2332,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     learningQuickLinkText: {
       color: colors.primary,
-      fontSize: 12,
+      fontSize: 10,
       fontWeight: '700',
     },
     statsContent: {
@@ -2376,7 +2376,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     statsEyebrow: {
       color: '#D8D0FF',
-      fontSize: 12,
+      fontSize: 10,
       fontWeight: '800',
       letterSpacing: 1.5,
     },
@@ -2418,7 +2418,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     statsRateCaption: {
       color: '#E2DCFF',
-      fontSize: 12,
+      fontSize: 11,
       fontWeight: '600',
       marginTop: 1,
     },
@@ -2449,7 +2449,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     statsHeroPillText: {
       color: '#FFFFFF',
-      fontSize: 12,
+      fontSize: 11,
       fontWeight: '700',
     },
     statsHeroFooter: {
@@ -2463,7 +2463,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     statsHeroFooterText: {
       color: '#D8D0FF',
-      fontSize: 12,
+      fontSize: 11,
       fontWeight: '600',
     },
     statsSectionHeading: {
@@ -2480,7 +2480,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     statsSectionHint: {
       color: colors.muted,
-      fontSize: 12,
+      fontSize: 11,
       marginTop: 4,
     },
     statsGrid: {
@@ -2515,7 +2515,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     statTileLabel: {
       color: colors.muted,
-      fontSize: 12,
+      fontSize: 11,
       fontWeight: '600',
       marginTop: 3,
     },
@@ -2601,7 +2601,7 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     },
     recentMatchMeta: {
       color: colors.muted,
-      fontSize: 12,
+      fontSize: 10,
       marginTop: 4,
     },
     recentMatchScore: {
@@ -2682,15 +2682,15 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     reviewList: { marginTop: 20, gap: 12 },
     reviewCard: { borderRadius: 16, padding: 13, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, marginTop: 8 },
     reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-    reviewIndex: { color: colors.muted, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
-    reviewStatus: { fontSize: 12, fontWeight: '900', letterSpacing: 0.8 },
+    reviewIndex: { color: colors.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+    reviewStatus: { fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
     reviewQuestion: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '800', marginBottom: 9 },
     reviewOption: { borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 8, marginTop: 5 },
     reviewCorrectOption: { backgroundColor: 'rgba(53,201,138,0.13)', borderColor: '#35C98A' },
     reviewWrongOption: { backgroundColor: 'rgba(240,120,134,0.13)', borderColor: '#F07886' },
     reviewOptionText: { color: colors.text, fontSize: 12, lineHeight: 17 },
     reviewExplanation: { backgroundColor: dark ? 'rgba(139,110,220,0.13)' : 'rgba(120,91,205,0.08)', borderRadius: 11, padding: 10, marginTop: 10, gap: 5 },
-    reviewExplanationTitle: { color: colors.primary, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
+    reviewExplanationTitle: { color: colors.primary, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
     reviewExplanationText: { color: colors.text, fontSize: 12, lineHeight: 18 },
     battleQuestionCard: { flex: 1, paddingTop: 2, paddingBottom: 2 },
     battleQuestionContent: { flexGrow: 1, paddingTop: 154, paddingBottom: 112 },
@@ -2726,14 +2726,14 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
       minWidth: 40, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 9,
       backgroundColor: dark ? '#44336B' : '#E1D7FF',
     },
-    battlePlayerLevelText: { color: dark ? '#E9DFFF' : '#5D429A', fontSize: 12, fontWeight: '900' },
+    battlePlayerLevelText: { color: dark ? '#E9DFFF' : '#5D429A', fontSize: 8, fontWeight: '900' },
     battlePlayerIdentity: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 4 },
     battlePlayerName: { color: colors.text, fontSize: 12, fontWeight: '900' },
     battlePlayerMeta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     battlePlayerRank: { borderWidth: 1, borderRadius: 7, paddingHorizontal: 5, paddingVertical: 2 },
-    battlePlayerRankText: { fontSize: 12, fontWeight: '900', letterSpacing: 0.4 },
-    battlePlayerYou: { color: '#A78BFA', fontSize: 12, fontWeight: '900' },
-    battlePlayerPoints: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+    battlePlayerRankText: { fontSize: 8, fontWeight: '900', letterSpacing: 0.4 },
+    battlePlayerYou: { color: '#A78BFA', fontSize: 8, fontWeight: '900' },
+    battlePlayerPoints: { color: colors.muted, fontSize: 9, fontWeight: '700' },
     battlePlayerScore: { minWidth: 31, alignItems: 'center', justifyContent: 'center' },
     battlePlayerScoreValue: { color: colors.text, fontSize: 17, fontWeight: '900' },
     battlePlayerScoreLabel: { color: colors.muted, fontSize: 7, fontWeight: '800' },

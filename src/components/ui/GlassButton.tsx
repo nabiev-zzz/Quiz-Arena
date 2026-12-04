@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../theme/ThemeContext';
-import { getCommunityTokens } from '../../theme/communityTokens';
 
 type Props = {
   title: string;
@@ -29,14 +28,13 @@ export default function GlassButton({
   loading = false,
   style,
 }: Props) {
-  const { mode, isDark, isLiquidGlass, tokens } = useTheme();
-  const palette = getCommunityTokens(mode, isLiquidGlass).notifications;
+  const { isDark, isLiquidGlass, tokens } = useTheme();
   const inactive = disabled || loading;
 
   const contentColor = isLiquidGlass
     ? (isDark ? '#F4F8FC' : '#172638')
     : variant === 'primary' ? '#FFFFFF' : tokens.colors.text;
-  const glassButtonBackground = isDark ? palette.colors.headerAccentSurface : 'rgba(255,255,255,0.64)';
+  const glassButtonBackground = isDark ? 'rgba(225,238,250,0.22)' : 'rgba(255,255,255,0.64)';
 
   return (
     <Pressable
@@ -48,13 +46,13 @@ export default function GlassButton({
         styles.wrapper,
         {
           minHeight: tokens.component.buttonHeight,
-          borderRadius: palette.radius.header,
+          borderRadius: tokens.radius.md,
           opacity: inactive ? tokens.opacity.disabled : 1,
-          transform: [{ scale: pressed && !inactive ? 0.95 : 1 }],
-          borderWidth: 1,
-          borderColor: variant === 'primary' ? palette.colors.headerAccentBorder : palette.colors.headerBorder,
+          transform: [{ translateY: pressed && !inactive ? 3 : 0 }],
+          borderWidth: 0,
+          borderBottomWidth: 0,
           backgroundColor: isLiquidGlass
-            ? (variant === 'primary' ? glassButtonBackground : palette.colors.headerButton)
+            ? glassButtonBackground
             : variant === 'primary' ? 'transparent' : tokens.colors.surfaceElevated,
           shadowColor: isDark ? '#000000' : '#405A70',
           shadowOpacity: isLiquidGlass ? (inactive ? 0.06 : (isDark ? 0.48 : 0.24)) : 0.06,
@@ -93,8 +91,8 @@ export default function GlassButton({
 
 const styles = StyleSheet.create({
   wrapper: {
-    overflow: 'hidden',
-    borderWidth: 1,
+    overflow: 'visible',
+    borderWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },

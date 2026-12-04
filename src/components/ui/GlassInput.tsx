@@ -8,7 +8,6 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
-import { getCommunityTokens } from '../../theme/communityTokens';
 import { LocalizedTextInput } from '../../i18n/LocalizedText';
 
 type Props = TextInputProps & {
@@ -21,8 +20,7 @@ export default function GlassInput({
   editable = true,
   ...inputProps
 }: Props) {
-  const { mode, isLiquidGlass, tokens } = useTheme();
-  const palette = getCommunityTokens(mode, isLiquidGlass).notifications;
+  const { tokens } = useTheme();
 
   return (
     <View
@@ -30,7 +28,7 @@ export default function GlassInput({
         styles.container,
         {
           minHeight: tokens.component.inputHeight,
-          borderRadius: palette.radius.pill,
+          borderRadius: tokens.radius.lg,
           backgroundColor: tokens.colors.inputBackground,
           borderColor: tokens.colors.glassBorder,
           opacity: editable ? 1 : tokens.opacity.disabled,

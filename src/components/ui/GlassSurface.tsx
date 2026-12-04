@@ -64,7 +64,7 @@ export default function GlassSurface({
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
-    borderRadius: 24,
+    borderRadius: 20,
   },
   highlight: {
     height: '42%',
