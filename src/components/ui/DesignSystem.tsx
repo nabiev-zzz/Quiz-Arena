@@ -1,0 +1,290 @@
+import React from 'react';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../theme/ThemeContext';
+import { getCommunityTokens } from '../../theme/communityTokens';
+import { LocalizedText } from '../../i18n/LocalizedText';
+
+type Tone = 'accent' | 'green' | 'orange' | 'red' | 'purple';
+const toneColors: Record<Tone, { fg: string; bg: string; border: string }> = {
+  accent: { fg: '#8BCBFF', bg: 'rgba(139,203,255,0.13)', border: 'rgba(139,203,255,0.24)' },
+  green: { fg: '#42C99A', bg: 'rgba(66,201,154,0.13)', border: 'rgba(66,201,154,0.24)' },
+  orange: { fg: '#F0B45D', bg: 'rgba(240,180,93,0.14)', border: 'rgba(240,180,93,0.25)' },
+  red: { fg: '#F17C91', bg: 'rgba(241,124,145,0.13)', border: 'rgba(241,124,145,0.24)' },
+  purple: { fg: '#B59AFF', bg: 'rgba(181,154,255,0.14)', border: 'rgba(181,154,255,0.25)' },
+};
+
+export function AppBackground({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { mode, isLiquidGlass } = useTheme();
+  const palette = getCommunityTokens(mode, isLiquidGlass).notifications;
+  return (
+    <View style={[styles.background, style]}>
+      <LinearGradient
+        colors={palette.colors.screenGradient}
+        locations={[0, 0.52, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+      {children}
+    </View>
+  );
+}
+
+export function GlassCard({
+  children,
+  style,
+  onPress,
+  accessibilityLabel,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+}) {
+  const { mode, isLiquidGlass } = useTheme();
+  const p = getCommunityTokens(mode, isLiquidGlass).notifications;
+  const surface = (
+    <>
+      <LinearGradient colors={p.colors.cardGradient} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      {children}
+    </>
+  );
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        android_ripple={{ color: p.colors.ripple, borderless: false }}
+        style={({ pressed }) => [styles.card, {
+          borderRadius: p.radius.card,
+          padding: p.spacing.cardPadding,
+          backgroundColor: p.colors.cardSurface,
+          borderColor: p.colors.cardBorder,
+        }, pressed && styles.cardPressed, style]}
+      >
+        {surface}
+      </Pressable>
+    );
+  }
+  return (
+    <View style={[styles.card, {
+      borderRadius: p.radius.card,
+      padding: p.spacing.cardPadding,
+      backgroundColor: p.colors.cardSurface,
+      borderColor: p.colors.cardBorder,
+    }, style]}>
+      {surface}
+    </View>
+  );
+}
+
+export function GlassIconButton({
+  icon,
+  onPress,
+  accessibilityLabel,
+  accent = false,
+  size = 44,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+  accessibilityLabel: string;
+  accent?: boolean;
+  size?: 40 | 44;
+}) {
+  const { mode, isLiquidGlass, tokens } = useTheme();
+  const p = getCommunityTokens(mode, isLiquidGlass).notifications;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      hitSlop={4}
+      style={({ pressed }) => [{
+        width: size, height: size, minWidth: 44, minHeight: 44,
+        borderRadius: p.radius.header, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: accent ? p.colors.headerAccentSurface : p.colors.headerButton,
+        borderWidth: 1, borderColor: accent ? p.colors.headerAccentBorder : p.colors.headerBorder,
+        overflow: 'hidden',
+      }, pressed && styles.iconButtonPressed]}
+    >
+      <Ionicons name={icon} size={19} color={accent ? p.colors.headerAccent : tokens.colors.text} />
+    </Pressable>
+  );
+}
+
+export function ScreenHeader({
+  title,
+  subtitle,
+  onBack,
+  actions = [],
+}: {
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  actions?: Array<{ icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; accent?: boolean }>;
+}) {
+  return (
+    <View style={styles.header}>
+      {onBack ? <GlassIconButton icon="chevron-back" onPress={onBack} accessibilityLabel="Orqaga" /> : null}
+      <View style={styles.headerCopy}>
+        <LocalizedText style={styles.headerTitle} numberOfLines={1}>{title}</LocalizedText>
+        {subtitle ? <LocalizedText style={styles.headerSubtitle} numberOfLines={2}>{subtitle}</LocalizedText> : null}
+      </View>
+      {actions.slice(0, 2).map((action) => (
+        <GlassIconButton key={action.label} icon={action.icon} onPress={action.onPress} accessibilityLabel={action.label} accent={action.accent} />
+      ))}
+    </View>
+  );
+}
+
+export function IconTile({
+  icon,
+  color = '#8BCBFF',
+  size = 'M',
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  color?: string;
+  size?: 'S' | 'M' | 'L';
+}) {
+  const dimension = size === 'S' ? 36 : size === 'L' ? 56 : 48;
+  return (
+    <View style={{ width: dimension, height: dimension, borderRadius: size === 'S' ? 13 : size === 'L' ? 19 : 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
+      <Ionicons name={icon} size={size === 'S' ? 18 : size === 'L' ? 26 : 22} color={color} />
+    </View>
+  );
+}
+
+export function Pill({ label, tone = 'accent' }: { label: string; tone?: Tone }) {
+  const t = toneColors[tone];
+  return (
+    <View style={{ borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, backgroundColor: t.bg, borderWidth: 1, borderColor: t.border, alignSelf: 'flex-start' }}>
+      <LocalizedText style={{ color: t.fg, fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.45 }}>{label}</LocalizedText>
+    </View>
+  );
+}
+
+export function SectionHeader({
+  title,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  const { tokens } = useTheme();
+  return (
+    <View style={styles.sectionHeader}>
+      <LocalizedText style={[styles.sectionTitle, { color: tokens.colors.textMuted }]}>{title}</LocalizedText>
+      {actionLabel && onAction ? (
+        <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel} style={styles.sectionAction}>
+          <LocalizedText style={{ color: tokens.colors.primary, fontSize: 12, fontWeight: '800' }}>{actionLabel}</LocalizedText>
+          <Ionicons name="chevron-forward" size={13} color={tokens.colors.primary} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export function ProgressBar({
+  progress,
+  color = '#8BCBFF',
+  height = 7,
+}: {
+  progress: number;
+  color?: string;
+  height?: 6 | 7 | 8;
+}) {
+  const value = Math.max(0, Math.min(100, progress));
+  return (
+    <View style={{ height, borderRadius: 999, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.10)' }}>
+      <View style={{ height: '100%', width: value + '%', borderRadius: 999, backgroundColor: color }} />
+    </View>
+  );
+}
+
+export function ListRow({
+  icon,
+  title,
+  subtitle,
+  tone = 'accent',
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  subtitle?: string;
+  tone?: Tone;
+  onPress: () => void;
+}) {
+  const { tokens } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={subtitle ? title + '. ' + subtitle : title} android_ripple={{ color: 'rgba(180,215,245,0.12)' }} style={({ pressed }) => [styles.listRow, pressed && styles.cardPressed]}>
+      <IconTile icon={icon} color={toneColors[tone].fg} size="M" />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <LocalizedText style={{ color: tokens.colors.text, fontSize: 16, fontWeight: '700' }}>{title}</LocalizedText>
+        {subtitle ? <LocalizedText style={{ color: tokens.colors.textMuted, fontSize: 13, lineHeight: 18, marginTop: 3 }}>{subtitle}</LocalizedText> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={15} color="rgba(190,210,230,0.48)" />
+    </Pressable>
+  );
+}
+
+export function Skeleton({ width = '100%', height = 12, radius = 8 }: { width?: number | string; height?: number; radius?: number }) {
+  const opacity = useSharedValue(0.35);
+  React.useEffect(() => {
+    opacity.value = withRepeat(withSequence(
+      withTiming(0.75, { duration: 700, easing: Easing.inOut(Easing.ease) }),
+      withTiming(0.35, { duration: 700, easing: Easing.inOut(Easing.ease) }),
+    ), -1, false);
+  }, [opacity]);
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return <Animated.View style={[{ width, height, borderRadius: radius, backgroundColor: 'rgba(255,255,255,0.14)' }, animatedStyle]} />;
+}
+
+export function Toast({ message, tone = 'accent' }: { message: string; tone?: Tone }) {
+  const t = toneColors[tone];
+  return (
+    <View pointerEvents="none" style={styles.toastPosition} accessibilityRole="alert">
+      <View style={[styles.toast, { borderColor: t.border }]}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.fg }} />
+        <LocalizedText style={{ color: '#F4F8FC', fontSize: 14, fontWeight: '600', flex: 1 }}>{message}</LocalizedText>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  background: { flex: 1, backgroundColor: '#07111F' },
+  card: { width: '100%', borderWidth: 1, overflow: 'hidden', borderCurve: 'continuous' },
+  cardPressed: { backgroundColor: 'rgba(180,215,245,0.08)' },
+  iconButtonPressed: { opacity: 0.84, transform: [{ scale: 0.95 }] },
+  header: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 10 },
+  headerCopy: { flex: 1, minWidth: 0 },
+  headerTitle: { color: '#F5F8FC', fontSize: 22, lineHeight: 27, fontWeight: '800', letterSpacing: -0.45 },
+  headerSubtitle: { color: 'rgba(205,220,238,0.62)', fontSize: 13, lineHeight: 18, marginTop: 2 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  sectionTitle: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.9 },
+  sectionAction: { minHeight: 36, borderRadius: 999, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(139,203,255,0.10)', borderWidth: 1, borderColor: 'rgba(139,203,255,0.20)' },
+  listRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 4 },
+  toastPosition: { position: 'absolute', top: 54, left: 16, right: 16, zIndex: 200 },
+  toast: { minHeight: 54, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(16,31,51,0.96)' },
+});
