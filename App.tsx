@@ -6,6 +6,8 @@ import Animated, {
   useSharedValue,
   withSpring,
   FadeInDown,
+  FadeInUp,
+  FadeOutDown,
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
@@ -1228,12 +1230,19 @@ function AppContent() {
       )}
       {/* Full-screen AI Tutor route owns the viewport; the dock returns on back navigation. */}
       {!battleMatchActive && !showNotificationCenter && !isTutorRoute && !(tab === 'profile' && selectedPublicUsername !== null) && !(selectedTopic && selectedSubject && learningLessonMode) && (
-        <LiquidDock
-          items={navigation}
-          activeKey={isTutorRoute ? 'home' : tab}
-          onSelect={(key) => openTab(key as Tab)}
-          bottomInset={bottomInset}
-        />
+        <Animated.View
+          pointerEvents="box-none"
+          entering={FadeInUp.duration(200)}
+          exiting={FadeOutDown.duration(200)}
+          style={StyleSheet.absoluteFill}
+        >
+          <LiquidDock
+            items={navigation}
+            activeKey={isTutorRoute ? 'home' : tab}
+            onSelect={(key) => openTab(key as Tab)}
+            bottomInset={bottomInset}
+          />
+        </Animated.View>
       )}
     </SafeAreaView>
   );
