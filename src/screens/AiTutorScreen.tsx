@@ -286,6 +286,7 @@ export default function AiTutorScreen({
     }
     setSpeechLoadingId(null);
     setSpeakingMessageId(null);
+    setSubtitleText('');
   };
 
   const transcribeSavedVoice = async (uri: string) => {
@@ -507,6 +508,7 @@ export default function AiTutorScreen({
   const latestAssistantMessage = [...messages].reverse().find((item) => item.role === 'assistant');
   const boardLines = latestAssistantMessage ? tutorDisplayLines(latestAssistantMessage.content) : [];
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset the board when a new topic response arrives.
     setBoardVisibleLines(0);
     if (!lessonContext || boardLines.length === 0) return;
     let visible = 0;
@@ -696,7 +698,7 @@ export default function AiTutorScreen({
                 <LocalizedText style={styles.boardTopic}>{lessonContext.topicName}</LocalizedText>
                 <View style={styles.boardRule} />
               </View>
-              <Animated.ScrollView style={styles.boardWriting} contentContainerStyle={{ paddingBottom: 24 }} onContentSizeChange={() => undefined}>
+              <Animated.ScrollView style={styles.boardWriting} contentContainerStyle={{ paddingBottom: 24 }}>
                 {boardLines.slice(0, boardVisibleLines).map((line, index) => (
                   <NativeText key={index} style={[styles.boardLine, /^#{1,3}\s/.test(line) && styles.boardHeading]}>{line.replace(/^#{1,3}\s*/, '')}</NativeText>
                 ))}
