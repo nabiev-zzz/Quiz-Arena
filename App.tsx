@@ -75,7 +75,7 @@ import {
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import LiquidDock, { type LiquidDockItem } from './src/components/LiquidDock';
-import { AppBackground, GlassCard, GlassIconButton, IconTile, Pill, ProgressBar, SectionHeader, ListRow } from './src/components/ui';
+import { AppBackground, GlassCard, GlassIconButton, IconTile, Pill, ProgressBar, SectionHeader, ListRow, Skeleton } from './src/components/ui';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -573,7 +573,7 @@ function AppContent() {
                 <Pill label={homeDailyLoading ? '...' : completedTasks + '/' + (taskCount || 3)} tone="accent" />
               </View>
               {homeDailyLoading ? (
-                <View style={styles.homeTaskSkeleton}><View style={[styles.homeSkeletonLine, { width: '72%' }]} /><View style={[styles.homeSkeletonLine, { width: '48%' }]} /></View>
+                <View style={styles.homeTaskSkeleton}><Skeleton width="72%" height={12} /><Skeleton width="48%" height={12} /></View>
               ) : visibleTasks.length > 0 ? (
                 <View style={styles.dailyTaskList}>
                   {visibleTasks.map((task) => {
@@ -585,7 +585,7 @@ function AppContent() {
                           <LocalizedText style={[styles.homeTaskMeta, { color: mutedColor }]} numberOfLines={1}>{task.progress}/{task.target}</LocalizedText>
                         </View>
                         <View style={styles.homeTaskProgressWrap}><ProgressBar progress={progress * 100} color="#8BCBFF" height={7} /></View>
-                        <Pill label={'+' + task.reward + ' ZC'} tone={task.completed ? 'green' : 'accent'} />
+                        <View style={styles.homeRewardSlot}>{task.completed ? <Ionicons name="checkmark-circle" size={16} color="#42C99A" /> : null}<Pill label={'+' + task.reward + ' ZC'} tone={task.completed ? 'green' : 'accent'} /></View>
                       </View>
                     );
                   })}
@@ -612,7 +612,7 @@ function AppContent() {
                         <LocalizedText style={[styles.homeSubjectMeta, { color: mutedColor }]}>{subject.topics.length} ta mavzu</LocalizedText>
                         <LocalizedText style={[styles.homeSubjectPercent, { color: subject.color }]}>{percent}%</LocalizedText>
                       </View>
-                      <View style={[styles.homeSubjectProgressTrack, { backgroundColor: 'rgba(255,255,255,0.10)' }]}><View style={[styles.homeSubjectProgressFill, { backgroundColor: subject.color, width: percent + '%' }]} /></View>
+                      <ProgressBar progress={percent} color={subject.color} height={6} />
                     </View>
                   </Pressable>
                 );
@@ -1294,6 +1294,7 @@ const styles = StyleSheet.create({
   homeLevelBalanceValueRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   homeSearchFocused: { borderColor: '#8BCBFF', shadowColor: '#8BCBFF', shadowOpacity: 0.22, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 2 },
   homeTaskProgressWrap: { flex: 1, minWidth: 32 },
+  homeRewardSlot: { width: 78, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
   homeSubjectCardWide: { width: '100%', minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: 14 },
   homeSubjectIconWide: { marginBottom: 0 },
   homeSubjectContent: { width: '100%', minWidth: 0 },
