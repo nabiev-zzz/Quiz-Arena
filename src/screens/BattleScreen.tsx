@@ -54,14 +54,14 @@ interface BattleScreenProps {
 }
 
 const COLORS = {
-  background: '#F5F8F4',
+  background: '#F5F8FC',
   card: '#FFFFFF',
-  text: '#202B24',
-  muted: '#7D8C80',
-  primary: '#A8324B',
-  border: '#E2EAE1',
-  success: '#287D59',
-  danger: '#B83D52',
+  text: '#172A40',
+  muted: '#61758B',
+  primary: '#247DB8',
+  border: '#D7E4EF',
+  success: '#258A69',
+  danger: '#B4233B',
 };
 
 export default function BattleScreen({
@@ -155,14 +155,14 @@ export default function BattleScreen({
   const dark = isDark;
 
   const colors = {
-    background: dark ? '#091410' : COLORS.background,
-    card: dark ? '#15241D' : 'rgba(255,255,255,0.90)',
-    text: dark ? '#F7F8F3' : COLORS.text,
-    muted: dark ? '#91A69A' : COLORS.muted,
-    primary: dark ? '#E5B95C' : COLORS.primary,
-    border: dark ? 'rgba(193,218,198,0.17)' : 'rgba(48,92,61,0.14)',
-    success: dark ? '#65C99A' : COLORS.success,
-    danger: COLORS.danger,
+    background: dark ? '#07111F' : COLORS.background,
+    card: dark ? 'rgba(16,31,51,0.94)' : 'rgba(255,255,255,0.90)',
+    text: dark ? '#F5F8FC' : COLORS.text,
+    muted: dark ? 'rgba(205,220,238,0.70)' : COLORS.muted,
+    primary: dark ? '#8BCBFF' : COLORS.primary,
+    border: dark ? 'rgba(255,255,255,0.085)' : 'rgba(48,92,61,0.14)',
+    success: dark ? '#42C99A' : COLORS.success,
+    danger: dark ? '#F17C91' : COLORS.danger,
   };
 
   const styles = makeStyles(colors, dark);
@@ -1762,10 +1762,10 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
       borderRadius: 30,
       padding: 20,
       minHeight: 350,
-      backgroundColor: dark ? '#211052' : '#4B32A8',
+      backgroundColor: dark ? '#102139' : '#E7F0FF',
       borderWidth: 1,
-      borderColor: dark ? 'rgba(188,151,255,0.55)' : 'rgba(255,255,255,0.55)',
-      shadowColor: '#7C35FF',
+      borderColor: dark ? 'rgba(139,203,255,0.24)' : 'rgba(36,125,184,0.20)',
+      shadowColor: '#8BCBFF',
       shadowOpacity: 0.35,
       shadowRadius: 24,
       shadowOffset: { width: 0, height: 10 },
@@ -1806,8 +1806,8 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
     heroPlayButton: {
       minHeight: 55, borderRadius: 19, flexDirection: 'row', alignItems: 'center',
       justifyContent: 'center', gap: 10, paddingHorizontal: 17,
-      backgroundColor: '#8B3DFF', borderWidth: 1, borderColor: 'rgba(255,255,255,0.68)',
-      shadowColor: '#B14CFF', shadowOpacity: 0.55, shadowRadius: 17,
+      backgroundColor: '#247DB8', borderWidth: 1, borderColor: 'rgba(255,255,255,0.68)',
+      shadowColor: '#247DB8', shadowOpacity: 0.55, shadowRadius: 17,
       shadowOffset: { width: 0, height: 5 }, elevation: 7,
     },
     heroPlayText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', flex: 1, textAlign: 'center' },
@@ -1821,8 +1821,8 @@ function makeStyles(colors: typeof COLORS, dark: boolean) {
       borderWidth: 1, justifyContent: 'space-between',
       shadowColor: '#7C35FF', shadowOpacity: dark ? 0.20 : 0.08, shadowRadius: 15, elevation: 4,
     },
-    casualMode: { backgroundColor: dark ? '#102653' : '#E7F0FF', borderColor: dark ? 'rgba(105,166,255,0.50)' : '#B9D4FF' },
-    rankedMode: { backgroundColor: dark ? '#382039' : '#FFF0DF', borderColor: dark ? 'rgba(255,183,99,0.42)' : '#F2C99D' },
+    casualMode: { backgroundColor: dark ? 'rgba(139,203,255,0.12)' : '#E7F0FF', borderColor: dark ? 'rgba(139,203,255,0.24)' : '#B9D4FF' },
+    rankedMode: { backgroundColor: dark ? 'rgba(240,180,93,0.12)' : '#FFF0DF', borderColor: dark ? 'rgba(240,180,93,0.24)' : '#F2C99D' },
     modeIconBlue: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(66,145,255,0.17)' },
     modeIconGold: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,190,75,0.17)' },
     modeTitle: { color: colors.text, fontSize: 16, fontWeight: '900', marginTop: 10 },
