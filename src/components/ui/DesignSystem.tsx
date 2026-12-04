@@ -202,7 +202,7 @@ export function IconTile({
 }) {
   const { mode, isLiquidGlass } = useTheme();
   const sizeTokens = getCommunityTokens(mode, isLiquidGlass).notifications.size;
-  const dimension = size === 'XS' ? 32 : size === 'S' ? sizeTokens.tileSmall : size === 'L' ? sizeTokens.tileLarge : sizeTokens.tileMedium;
+  const dimension = size === 'XS' ? sizeTokens.tileExtraSmall : size === 'S' ? sizeTokens.tileSmall : size === 'L' ? sizeTokens.tileLarge : sizeTokens.tileMedium;
   return (
     <View style={{ width: dimension, height: dimension, borderRadius: size === 'XS' ? 11 : size === 'S' ? 13 : size === 'L' ? 19 : 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color + '22' }}>
       <Ionicons name={icon} size={size === 'XS' ? 16 : size === 'S' ? 18 : size === 'L' ? 26 : 22} color={color} />
