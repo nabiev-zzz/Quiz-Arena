@@ -27,7 +27,7 @@ interface LearnScreenProps {
 const normalize = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
 
 type TopicGroup = { id: string; title: string; topics: Topic[]; grouped: boolean };
-const normalizeTopicText = (value: string) => value.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase();
+const normalizeTopicText = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
 
 function buildTopicGroups(topics: Topic[]): TopicGroup[] {
   if (!topics.length) return [];
