@@ -122,7 +122,7 @@ export function GlassIconButton({
   size?: 40 | 44;
   iconColor?: string;
 }) {
-  const { mode, isLiquidGlass, tokens } = useTheme();
+  const { mode, isLiquidGlass } = useTheme();
   const p = getCommunityTokens(mode, isLiquidGlass).notifications;
   return (
     <Pressable
@@ -216,7 +216,7 @@ export function SectionHeader({
   actionColor?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { tokens, mode, isLiquidGlass } = useTheme();
+  const { mode, isLiquidGlass } = useTheme();
   const type = getCommunityTokens(mode, isLiquidGlass).notifications.type.overline;
   return (
     <View style={[styles.sectionHeader, style]}>
@@ -271,7 +271,7 @@ export function ListRow({
   textColor?: string;
   subtitleColor?: string;
 }) {
-  const { tokens, mode, isLiquidGlass } = useTheme();
+  const { mode, isLiquidGlass } = useTheme();
   const type = getCommunityTokens(mode, isLiquidGlass).notifications.type;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={subtitle ? title + '. ' + subtitle : title} android_ripple={{ color: 'rgba(180,215,245,0.12)' }} style={({ pressed }) => [styles.listRow, pressed && styles.cardPressed, pressed && styles.cardPressedScale]}>
