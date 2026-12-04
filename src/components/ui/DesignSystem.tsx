@@ -52,17 +52,26 @@ export function GlassCard({
   style,
   onPress,
   accessibilityLabel,
+  padding,
+  radius,
+  intensity,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   accessibilityLabel?: string;
+  padding?: number;
+  radius?: number;
+  intensity?: number;
 }) {
   const { mode, isLiquidGlass } = useTheme();
   const p = getCommunityTokens(mode, isLiquidGlass).notifications;
+  const cardRadius = radius ?? p.radius.card;
+  const cardPadding = padding ?? p.spacing.cardPadding;
+  const gradientOpacity = intensity === undefined ? 1 : Math.max(0.25, Math.min(1, intensity / 50));
   const surface = (
     <>
-      <LinearGradient colors={p.colors.cardGradient} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <LinearGradient colors={p.colors.cardGradient} style={[StyleSheet.absoluteFill, { opacity: gradientOpacity }]} pointerEvents="none" />
       {children}
     </>
   );
@@ -74,8 +83,8 @@ export function GlassCard({
         accessibilityLabel={accessibilityLabel}
         android_ripple={{ color: p.colors.ripple, borderless: false }}
         style={({ pressed }) => [styles.card, {
-          borderRadius: p.radius.card,
-          padding: p.spacing.cardPadding,
+          borderRadius: cardRadius,
+          padding: cardPadding,
           backgroundColor: p.colors.cardSurface,
           borderColor: p.colors.cardBorder,
         }, pressed && styles.cardPressed, pressed && styles.cardPressedScale, style]}
@@ -86,8 +95,8 @@ export function GlassCard({
   }
   return (
     <View style={[styles.card, {
-      borderRadius: p.radius.card,
-      padding: p.spacing.cardPadding,
+      borderRadius: cardRadius,
+      padding: cardPadding,
       backgroundColor: p.colors.cardSurface,
       borderColor: p.colors.cardBorder,
     }, style]}>
