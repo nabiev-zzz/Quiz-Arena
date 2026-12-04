@@ -12,6 +12,8 @@ const shared = {
   motion:{fast:160,base:260,stagger:40,pressScale:0.97,entranceOffset:8,avatarScaleFrom:0.9,collapseStart:72,collapseEnd:132,headerOffset:7,parallaxEnd:220,parallaxOffset:13},
   colors:{
    screenGradient:['#071426','#0A1B31','#081426'] as const,
+   screenBase:'#071426',sheetSurface:'#0B192B',onAccent:'#FFFFFF',decoration:'#F3C96A',
+   avatarRingGradient:['#8BCBFF','#477FB7','#27516F'] as const,
    surface:'#102139',
    surfaceRaised:'#142943',
    border:'rgba(255,255,255,0.08)',
