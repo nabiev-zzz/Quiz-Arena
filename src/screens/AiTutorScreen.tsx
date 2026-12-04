@@ -2,6 +2,7 @@ import { LocalizedText, LocalizedTextInput, LocalizedText as NativeText } from '
 import { Ionicons } from '@expo/vector-icons';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
@@ -18,6 +19,8 @@ import {
   TextInput as NativeTextInput,
   View,
   Share,
+  Alert,
+  BackHandler,
 } from 'react-native';
 import { AudioModule, RecordingPresets, createAudioPlayer, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 
@@ -54,7 +57,14 @@ export default function AiTutorScreen({
   dockStretch,
 }: AiTutorScreenProps) {
   const { tokens } = useTheme();
-  const colors = tokens.colors;
+  const colors = {
+    ...tokens.colors,
+    background: '#0B0F1A', surface: '#131A2B', surfaceGlass: 'rgba(19,26,43,0.88)',
+    text: '#F5F7FF', textSecondary: '#A9B4CC', textMuted: '#A9B4CC',
+    primary: '#8CCBFF', primaryDark: '#8CCBFF', primarySoft: 'rgba(140,203,255,0.14)',
+    border: 'rgba(255,255,255,0.08)', borderStrong: 'rgba(255,255,255,0.08)',
+    danger: '#A9B4CC', dangerSurface: '#131A2B',
+  };
   const styles = makeStyles(colors);
   const lastDockScrollY = useSharedValue(0);
   const dockScrollHandler = useAnimatedScrollHandler({
@@ -126,6 +136,11 @@ export default function AiTutorScreen({
   }, [lessonContext?.subjectId, lessonContext?.topicId]);
 
   useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { onBack(); return true; });
+    return () => subscription.remove();
+  }, [onBack]);
+
+  useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Async history hydration is intentionally triggered on screen entry.
     void loadHistory();
   }, [loadHistory]);
@@ -195,6 +210,13 @@ export default function AiTutorScreen({
     }
   };
 
+  const sendSuggestedPrompt = async (message: string) => {
+    if (sending) return;
+    const temporaryId = `temp-${Date.now()}`;
+    setMessages((previous) => [...previous, { id: temporaryId, userId: '', role: 'user', content: message, createdAt: new Date().toISOString() }]);
+    await submitMessage(message, temporaryId);
+  };
+
   const handleSend = async () => {
     const message = input.trim();
 
@@ -237,6 +259,13 @@ export default function AiTutorScreen({
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Ovozli savolni qayta ishlashda xatolik.');
     } finally { setVoiceBusy(false); }
+  };
+
+  const showTutorMenu = () => {
+    Alert.alert('AI Ustoz', 'Suhbat boshqaruvi', [
+      { text: 'Tarixni yangilash', onPress: () => void loadHistory() },
+      { text: 'Bekor qilish', style: 'cancel' },
+    ]);
   };
 
   const playTutorSpeech = async (content: string) => {
@@ -284,9 +313,10 @@ export default function AiTutorScreen({
     await submitMessage(item.content, item.id);
   };
 
-  const renderMessage = ({ item }: { item: AiTutorMessage }) => {
+  const renderMessage = ({ item, index }: { item: AiTutorMessage; index: number }) => {
     const isUser = item.role === 'user';
     const canRetry = isUser && failedMessageIds.includes(item.id);
+    const showAssistantAvatar = !isUser && (index === 0 || messages[index - 1]?.role !== 'assistant');
 
     return (
       <View
@@ -296,8 +326,8 @@ export default function AiTutorScreen({
         ]}
       >
         {!isUser && (
-          <View style={styles.avatar}>
-            <LocalizedText style={styles.avatarText}>AI</LocalizedText>
+          <View style={[styles.avatar, !showAssistantAvatar && styles.avatarSpacer]}>
+            {showAssistantAvatar ? <Ionicons name="sparkles" size={14} color="#0B0F1A" /> : null}
           </View>
         )}
 
@@ -318,9 +348,16 @@ export default function AiTutorScreen({
           </View>
 
           {!isUser && (
-            <Pressable onPress={() => void playTutorSpeech(item.content)} style={styles.messageRetryButton} accessibilityRole="button">
-              <LocalizedText style={styles.messageRetryText}>🔊 Javobni eshitish</LocalizedText>
-            </Pressable>
+            <View style={styles.messageActions}>
+              <Pressable onPress={() => void playTutorSpeech(item.content)} style={styles.messageAction} accessibilityRole="button" accessibilityLabel="Javobni eshitish">
+                <Ionicons name="volume-high-outline" size={16} color={colors.textMuted} />
+                <LocalizedText style={styles.messageActionText}>Eshitish</LocalizedText>
+              </Pressable>
+              <Pressable onPress={() => void Clipboard.setStringAsync(item.content)} style={styles.messageAction} accessibilityRole="button" accessibilityLabel="Javobni nusxalash">
+                <Ionicons name="copy-outline" size={15} color={colors.textMuted} />
+                <LocalizedText style={styles.messageActionText}>Nusxalash</LocalizedText>
+              </Pressable>
+            </View>
           )}
 
           {canRetry && (
@@ -351,26 +388,20 @@ export default function AiTutorScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={styles.header}>
-          <Pressable onPress={onBack} style={styles.backButton}>
-            <LocalizedText style={styles.backText}>‹</LocalizedText>
+          <Pressable onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Orqaga qaytish">
+            <Ionicons name="arrow-back" size={21} color={colors.text} />
           </Pressable>
-
+          <View style={styles.headerAvatarWrap}>
+            <View style={styles.headerAvatar}><Ionicons name="sparkles" size={14} color="#0B0F1A" /></View>
+            <View style={styles.onlineDot} />
+          </View>
           <View style={styles.headerInfo}>
-            <LocalizedText style={styles.headerTitle}>{lessonContext ? 'Mavzuli AI Ustoz' : 'Asosiy AI Ustoz'}</LocalizedText>
-            <View style={styles.onlineRow}>
-              <View style={styles.onlineDot} />
-              <LocalizedText style={styles.onlineText}>O‘qishga tayyor</LocalizedText>
-            </View>
-            {quotaInfo ? (
-              <LocalizedText style={styles.quotaText}>
-                {quotaInfo.limit === null ? 'AI Ustoz: cheksiz' : `Bugun ${quotaInfo.remaining ?? 0}/${quotaInfo.limit} ta xabar qoldi`}
-              </LocalizedText>
-            ) : null}
+            <LocalizedText style={styles.headerTitle}>AI Ustoz</LocalizedText>
+            <LocalizedText style={styles.onlineText}>O‘qishga tayyor</LocalizedText>
           </View>
-
-          <View style={styles.headerAvatar}>
-            <LocalizedText style={styles.headerAvatarText}>AI</LocalizedText>
-          </View>
+          <Pressable onPress={showTutorMenu} style={styles.menuButton} accessibilityRole="button" accessibilityLabel="AI Ustoz menyusi">
+            <Ionicons name="ellipsis-horizontal" size={22} color={colors.text} />
+          </Pressable>
         </View>
 
         {lessonContext ? (
@@ -417,31 +448,20 @@ export default function AiTutorScreen({
             }
             ListEmptyComponent={
               <View style={styles.welcomeContainer}>
-                <View style={styles.welcomeIcon}>
-                  <LocalizedText style={styles.welcomeIconText}>✦</LocalizedText>
-                </View>
-
-                <LocalizedText style={styles.welcomeTitle}>
-                  Salom! Men sizning AI Ustozingizman.
-                </LocalizedText>
-
-                <LocalizedText style={styles.welcomeDescription}>
-                  Istalgan fan yoki mavzu bo‘yicha savol bering.
-                  Men tushuntiraman, misollar keltiraman va
-                  bilimlaringizni mustahkamlashga yordam beraman.
-                </LocalizedText>
-
-                <View style={styles.suggestion}>
-                  <LocalizedText style={styles.suggestionText}>
-                    Matematikada kasrlarni tushuntirib ber
-                  </LocalizedText>
-                </View>
-
-                <View style={styles.suggestion}>
-                  <LocalizedText style={styles.suggestionText}>
-                    Ingliz tilini qanday o‘rgansam bo‘ladi?
-                  </LocalizedText>
-                </View>
+                <View style={styles.welcomeIcon}><Ionicons name="sparkles" size={26} color={colors.primary} /></View>
+                <LocalizedText style={styles.welcomeTitle}>Salom! Men AI Ustozman.</LocalizedText>
+                <LocalizedText style={styles.welcomeDescription}>Qaysi mavzuni o‘rganamiz? Savolingizni yozing yoki quyidagi takliflardan birini tanlang.</LocalizedText>
+                {[
+                  { label: 'Mavzuni tushuntir', prompt: 'Menga biror mavzuni sodda va bosqichma-bosqich tushuntirib ber.' },
+                  { label: 'Test tuz', prompt: 'Men uchun hozirgi bilim darajamga mos test tuz.' },
+                  { label: 'Misol keltir', prompt: 'Mavzuni tushunishim uchun sodda misol keltir.' },
+                  { label: 'Xatomni tekshir', prompt: 'Yechimimni yuboraman, xatolarimni topib tushuntir.' },
+                ].map((item) => (
+                  <Pressable key={item.label} onPress={() => void sendSuggestedPrompt(item.prompt)} style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]} accessibilityRole="button">
+                    <LocalizedText style={styles.suggestionText}>{item.label}</LocalizedText>
+                    <Ionicons name="arrow-up-right" size={16} color={colors.textMuted} />
+                  </Pressable>
+                ))}
               </View>
             }
             ListFooterComponent={
@@ -483,23 +503,14 @@ export default function AiTutorScreen({
             blurOnSubmit={false}
             returnKeyType="default"
           />
-
-          <Pressable onPress={() => void toggleVoiceInput()} disabled={voiceBusy || sending} style={[styles.sendButton, { backgroundColor: recorderState.isRecording ? '#D9485F' : colors.primary + '22' }]} accessibilityRole="button" accessibilityLabel={recorderState.isRecording ? 'Ovoz yozishni tugatish' : 'Ovozli savol yozish'}>
-            {voiceBusy ? <ActivityIndicator color={colors.primary} size="small" /> : <Ionicons name={recorderState.isRecording ? 'stop' : 'mic'} size={19} color={recorderState.isRecording ? '#FFFFFF' : colors.primary} />}
-          </Pressable>
           <Pressable
-            onPress={() => void handleSend()}
-            disabled={!input.trim() || sending}
-            style={[
-              styles.sendButton,
-              (!input.trim() || sending) && styles.sendButtonDisabled,
-            ]}
+            onPress={() => input.trim() ? void handleSend() : void toggleVoiceInput()}
+            disabled={sending || voiceBusy}
+            style={({ pressed }) => [styles.sendButton, pressed && styles.pressed, !input.trim() && styles.micButton]}
+            accessibilityRole="button"
+            accessibilityLabel={input.trim() ? 'Xabarni yuborish' : 'Ovozli savol yozish'}
           >
-            {sending ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
-            ) : (
-              <LocalizedText style={styles.sendButtonText}>↑</LocalizedText>
-            )}
+            {sending || voiceBusy ? <ActivityIndicator color="#0B0F1A" size="small" /> : <Ionicons name={input.trim() ? 'arrow-up' : recorderState.isRecording ? 'stop' : 'mic'} size={19} color="#0B0F1A" />}
           </Pressable>
         </View>
 
@@ -664,25 +675,28 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surfaceGlass,
+    minHeight: 52,
+    height: 52,
+    paddingHorizontal: 16,
+    gap: 10,
+    backgroundColor: 'rgba(19,26,43,0.88)',
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: 'rgba(255,255,255,0.08)',
   },
   backButton: {
     width: 44,
     height: 44,
-    borderRadius: 15,
-    backgroundColor: colors.primary + '22',
+    borderRadius: 999,
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: {
-    fontSize: 34,
-    lineHeight: 38,
-    color: colors.primary,
-  },
+  backText: { fontSize: 34, lineHeight: 38, color: colors.text },
+  headerAvatarWrap: { width: 28, height: 28, position: 'relative' },
+  menuButton: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   headerInfo: {
     flex: 1,
-    marginLeft: 12,
+    marginLeft: 0,
   },
   headerTitle: {
     fontSize: 16,
@@ -692,14 +706,12 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
   onlineRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 5,
+    marginTop: 0,
   },
   onlineDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: '#25B879',
-    marginRight: 6,
+    position: 'absolute', right: -1, bottom: -1,
+    width: 7, height: 7, borderRadius: 4,
+    backgroundColor: '#A9B4CC', borderWidth: 1, borderColor: '#131A2B',
   },
   quotaText: {
     color: colors.primary,
@@ -712,18 +724,14 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     color: colors.textMuted,
   },
   headerAvatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 15,
-    backgroundColor: colors.primaryDark,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerAvatarText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
-  },
+  headerAvatarText: { color: '#0B0F1A', fontSize: 14, fontWeight: '900' },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -736,15 +744,16 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
   },
   messageScroll: { flex: 1 },
   messageList: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
     paddingBottom: 22,
     flexGrow: 1,
   },
   messageRow: {
     width: '100%',
     flexDirection: 'row',
-    marginBottom: 10,
-    alignItems: 'flex-end',
+    marginBottom: 8,
+    alignItems: 'flex-start',
   },
   userRow: { justifyContent: 'flex-end' },
   assistantRow: { justifyContent: 'flex-start' },
@@ -763,7 +772,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     fontWeight: '900',
   },
   messageContent: {
-    maxWidth: '84%',
+    maxWidth: '80%',
     minWidth: 0,
     flexShrink: 1,
   },
@@ -771,26 +780,31 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     width: '100%',
     maxWidth: '100%',
     minWidth: 0,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    borderRadius: 21,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 20,
   },
   userBubble: {
-    backgroundColor: colors.primaryDark,
-    borderBottomRightRadius: 5,
+    backgroundColor: colors.primary,
+    borderBottomRightRadius: 6,
   },
   assistantBubble: {
-    backgroundColor: colors.surface,
-    borderBottomLeftRadius: 5,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: 'transparent',
+    borderBottomLeftRadius: 0,
+    borderWidth: 0,
+    borderColor: 'transparent',
   },
   messageText: {
     flexShrink: 1,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 16,
+    lineHeight: 24,
   },
-  userMessageText: { color: '#FFFFFF' },
+  userMessageText: { color: '#0B0F1A' },
+  avatarSpacer: { opacity: 0 },
+  messageActions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5 },
+  messageAction: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 6 },
+  messageActionText: { color: colors.textMuted, fontSize: 11 },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
   assistantMessageText: { color: colors.text },
   messageRetryButton: {
     alignSelf: 'flex-end',
@@ -838,15 +852,16 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
   },
   suggestion: {
     width: '100%',
-    minHeight: 46,
+    minHeight: 42,
     justifyContent: 'center',
     paddingHorizontal: 14,
     paddingVertical: 12,
-    borderRadius: 14,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    borderRadius: 12,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    marginTop: 9,
+    marginTop: 8,
   },
   suggestionText: {
     color: colors.primary,
@@ -881,49 +896,53 @@ function makeStyles(colors: ReturnType<typeof useTheme>['tokens']['colors']) {
     marginTop: 5,
   },
   inputContainer: {
-    minHeight: 46,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'flex-end',
-    marginHorizontal: 12,
-    marginTop: 6,
-    paddingHorizontal: 0,
-    paddingVertical: 3,
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    borderRadius: 0,
+    marginHorizontal: 16,
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 24,
   },
   input: {
     flex: 1,
-    minHeight: 38,
-    maxHeight: 112,
-    paddingHorizontal: 4,
+    minHeight: 40,
+    maxHeight: 120,
+    paddingHorizontal: 8,
     paddingVertical: 8,
     color: colors.text,
-    fontSize: 14,
+    fontSize: 16,
+    lineHeight: 22,
     backgroundColor: 'transparent',
     textAlignVertical: 'center',
   },
   sendButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: colors.primaryDark,
+    width: 40,
+    height: 40,
+    borderRadius: 999,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 5,
+    marginLeft: 4,
   },
   sendButtonDisabled: { opacity: 0.45 },
+  micButton: { backgroundColor: colors.primary },
   sendButtonText: {
     color: '#FFFFFF',
     fontSize: 25,
     fontWeight: '700',
   },
   footerText: {
-    fontSize: 10,
+    fontSize: 12,
+    lineHeight: 16,
     color: colors.textMuted,
     textAlign: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 16,
   },
   });
 }
