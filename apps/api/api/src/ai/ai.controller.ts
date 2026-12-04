@@ -10,13 +10,17 @@ import {
   Param,
   Query,
   Request,
+  Res,
   UseGuards,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 
 import { AiTutorService } from './ai-tutor.service';
+import { AiTtsService } from './ai-tts.service';
+import { AiTtsDto } from './dto/ai-tts.dto';
 import { SupportAiService } from './support-ai.service';
 import { SupportAiMessageDto } from './dto/support-ai-message.dto';
 import { GenerateQuestionsDto } from './dto/generate-questions.dto';
@@ -34,6 +38,7 @@ interface AuthenticatedRequest {
 export class AiController {
   constructor(
     private readonly aiTutorService: AiTutorService,
+    private readonly aiTtsService: AiTtsService,
     private readonly supportAiService: SupportAiService,
     private readonly aiQueue: AiGenerationQueueService,
   ) {}
@@ -109,6 +114,18 @@ export class AiController {
     if (!file?.buffer) throw new BadRequestException('Ovoz fayli yuborilmadi.');
     const language = ['uz','ru','en'].includes(String(body.language)) ? String(body.language) : 'uz';
     return this.aiTutorService.transcribeAudio(file.buffer, file.originalname, file.mimetype, language);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('tts')
+  async synthesizeTutorAudio(@Body() body: AiTtsDto, @Res() response: Response) {
+    const result = await this.aiTtsService.synthesize(body);
+    response.setHeader('Content-Type', result.mimeType);
+    response.setHeader('Content-Length', String(result.audio.length));
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('X-TTS-Provider', result.provider);
+    response.status(HttpStatus.OK).send(result.audio);
   }
 
   @UseGuards(JwtAuthGuard)
