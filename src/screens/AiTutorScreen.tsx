@@ -126,6 +126,7 @@ export default function AiTutorScreen({
   const [transcribingVoice, setTranscribingVoice] = useState(false);
   const [voiceError, setVoiceError] = useState('');
   const recordingStartedAt = useRef<number | null>(null);
+  const recordingActiveRef = useRef(false);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordingPanelAnim = useRef(new RNAnimated.Value(0)).current;
   const micPulse = useRef(new RNAnimated.Value(1)).current;
@@ -303,11 +304,12 @@ export default function AiTutorScreen({
   };
 
   const stopVoiceRecording = async (options?: { cancel?: boolean; background?: boolean }) => {
-    if (!recorderState.isRecording && !recordingPanelVisible) return;
+    if (!recordingActiveRef.current && !recordingPanelVisible) return;
     if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
     recordingTimerRef.current = null;
     try {
-      if (recorderState.isRecording) await audioRecorder.stop();
+      if (recordingActiveRef.current) await audioRecorder.stop();
+      recordingActiveRef.current = false;
       Vibration.vibrate(12);
       const uri = audioRecorder.uri || recorderState.url || null;
       setRecordingPanelVisible(false);
@@ -328,6 +330,8 @@ export default function AiTutorScreen({
         setVoiceError('Ovoz yozuvi saqlanmadi. Qayta yozib ko‘ring.');
       }
     } catch (failure) {
+      recordingActiveRef.current = false;
+      setRecordingPanelVisible(false);
       setVoiceError(failure instanceof Error ? failure.message : 'Ovoz yozuvini yakunlab bo‘lmadi.');
     } finally {
       setVoiceBusy(false);
@@ -352,6 +356,7 @@ export default function AiTutorScreen({
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
       await audioRecorder.prepareToRecordAsync();
       audioRecorder.record({ forDuration: 120 });
+      recordingActiveRef.current = true;
       recordingStartedAt.current = Date.now();
       setRecordingSeconds(0);
       setRecordingPanelVisible(true);
@@ -733,7 +738,7 @@ export default function AiTutorScreen({
                 <RNAnimated.View style={{ transform: [{ scale: micPulse }] }}>
                   <View style={styles.recordingMic}><Ionicons name="mic" size={16} color="#FFFFFF" /></View>
                 </RNAnimated.View>
-                <View style={styles.recordingDot} />
+                <RecordingPulseDot />
               </View>
               <View style={styles.waveformWrap}>
                 <View style={styles.waveform}>
@@ -743,14 +748,18 @@ export default function AiTutorScreen({
                     return <View key={index} style={[styles.waveBar, { height: Math.max(4, Math.min(30, shape * 28)), opacity: 0.45 + meter * 0.55 }]} />;
                   })}
                 </View>
-                <LocalizedText style={styles.slideHint} {...voiceSlideResponder.panHandlers}>Bekor qilish uchun suring</LocalizedText>
+                <View {...voiceSlideResponder.panHandlers} style={styles.slideGestureArea}>
+                  <LocalizedText style={styles.slideHint}>Bekor qilish uchun suring</LocalizedText>
+                </View>
               </View>
               <LocalizedText style={styles.recordingTimer}>{formatVoiceTime(recordingSeconds)}</LocalizedText>
               <Pressable onPress={() => void stopVoiceRecording({ cancel: true })} style={styles.recordingAction} accessibilityRole="button" accessibilityLabel="Yozuvni bekor qilish">
-                <Ionicons name="trash-outline" size={18} color="#FF737D" />
+                <Ionicons name="trash-outline" size={15} color="#FF737D" />
+                <LocalizedText style={styles.recordingActionLabel}>Bekor qilish</LocalizedText>
               </Pressable>
-              <Pressable onPress={() => void stopVoiceRecording()} style={[styles.recordingAction, styles.recordingConfirm]} accessibilityRole="button" accessibilityLabel="Yozuvni tugatish">
-                <Ionicons name="checkmark" size={18} color="#0B0F1A" />
+              <Pressable onPress={() => void stopVoiceRecording()} style={[styles.recordingAction, styles.recordingConfirm]} accessibilityRole="button" accessibilityLabel="Yozuvni yuborish">
+                <Ionicons name="checkmark" size={15} color="#0B0F1A" />
+                <LocalizedText style={styles.recordingConfirmLabel}>Yuborish</LocalizedText>
               </Pressable>
               {recordingSeconds >= 110 ? <LocalizedText style={styles.recordingWarning}>Yana {Math.max(0, 120 - recordingSeconds)} soniya</LocalizedText> : null}
             </RNAnimated.View>
@@ -951,6 +960,19 @@ function formatVoiceTime(totalSeconds: number) {
   return `${minutes}:${seconds}`;
 }
 
+function RecordingPulseDot() {
+  const opacity = useRef(new RNAnimated.Value(0.45)).current;
+  useEffect(() => {
+    const loop = RNAnimated.loop(RNAnimated.sequence([
+      RNAnimated.timing(opacity, { toValue: 1, duration: 550, useNativeDriver: true }),
+      RNAnimated.timing(opacity, { toValue: 0.35, duration: 650, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [opacity]);
+  return <RNAnimated.View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FF5966', opacity }} />;
+}
+
 function SpeechWave({ active }: { active: boolean }) {
   const values = useRef(Array.from({ length: 4 }, () => new RNAnimated.Value(0.25))).current;
   useEffect(() => {
@@ -1123,8 +1145,11 @@ function makeStyles(colors: TutorColors) {
   waveBar: { width: 2, minHeight: 4, borderRadius: 2, backgroundColor: '#8CCBFF' },
   slideHint: { color: colors.textMuted, fontSize: 8, marginTop: 1 },
   recordingTimer: { color: colors.text, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  recordingAction: { width: 32, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,115,125,0.10)' },
+  recordingAction: { minWidth: 34, height: 34, paddingHorizontal: 6, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: 'rgba(255,115,125,0.10)' },
+  recordingActionLabel: { color: '#FF929A', fontSize: 8, fontWeight: '800' },
   recordingConfirm: { backgroundColor: colors.primary },
+  recordingConfirmLabel: { color: '#0B0F1A', fontSize: 9, fontWeight: '900' },
+  slideGestureArea: { paddingHorizontal: 4, paddingVertical: 2 },
   recordingWarning: { position: 'absolute', right: 46, top: -17, color: '#FF929A', fontSize: 9, fontWeight: '700' },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
   assistantMessageText: { color: colors.text },
