@@ -257,7 +257,7 @@ export default function PublicProfileScreen({ username, onBack, onMessagePress }
             <View style={styles.emptyAchievementIcon}><Ionicons name="ribbon-outline" size={27} color={palette.colors.textTertiary} /></View>
             <LocalizedText style={styles.emptyAchievementText}>Hozircha yutuqlar yo‘q</LocalizedText>
           </View>}
-        </View>
+        </View></Reveal>
       </Animated.ScrollView>
 
       <Modal visible={confirmUnfollow} transparent animationType="fade" onRequestClose={() => setConfirmUnfollow(false)}>
