@@ -63,7 +63,7 @@ const shared = {
   },
   motion:{press:135,entrance:280,stagger:36,pressScale:0.98},
   colors:{
-   screenGradient:['#07111F','#0B1930','#091426'] as const,
+   screenGradient:['#102B49','#123B63','#0B2540'] as const,
    cardGradient:['rgba(255,255,255,0.10)','rgba(255,255,255,0.035)'] as const,
    cardSurface:'rgba(22,48,76,0.76)',
    cardBorder:'rgba(205,228,250,0.16)',
