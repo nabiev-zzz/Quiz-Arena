@@ -95,9 +95,8 @@ const TopicGroupCard = React.memo(function TopicGroupCard({
               <View style={[detailStyles.groupNumber, { backgroundColor: accent + '26' }]}><AppText style={[detailStyles.groupNumberText, { color: accent }]}>{String(index + 1).padStart(2, '0')}</AppText></View>
               <View style={detailStyles.groupCopy}>
                 <AppText style={detailStyles.groupTitle} numberOfLines={2}>{group.title}</AppText>
-                <AppText variant="tertiary" style={detailStyles.groupSubtitle}>{group.topics.length} ta dars</AppText>
+                <AppText variant="secondary" style={detailStyles.groupSubtitle}>{group.topics.length} ta dars</AppText>
               </View>
-              <Pill label={group.topics.length + ' ta'} />
               <Animated.View style={chevronStyle}><Ionicons name="chevron-down" size={17} color="rgba(255,255,255,0.65)" /></Animated.View>
             </View>
           </GlassCard>
