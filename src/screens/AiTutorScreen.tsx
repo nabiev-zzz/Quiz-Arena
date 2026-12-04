@@ -156,7 +156,7 @@ export default function AiTutorScreen({
       );
       setMessages(history);
     } catch (err) {
-      console.log('AI Tutor history error:', err);
+      if (__DEV__) console.warn('AI Tutor history request failed:', err);
       setHistoryFailed(true);
       setError(CONNECTION_ERROR);
     } finally {
@@ -226,7 +226,7 @@ export default function AiTutorScreen({
         previous.filter((id) => id !== temporaryId),
       );
     } catch (err) {
-      console.log('AI Tutor send error:', err);
+      if (__DEV__) console.warn('AI Tutor message send failed:', err);
 
       if (controller.signal.aborted) {
         setFailedMessageIds((previous) => previous.filter((id) => id !== temporaryId));
